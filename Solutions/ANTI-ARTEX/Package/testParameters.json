@@ -44,11 +44,26 @@
       "description": "Name for the workbook"
     }
   },
+  "workbook4-name": {
+    "type": "string",
+    "defaultValue": "ANTI-ARTEX: Where the attacker aims (EASM)",
+    "minLength": 1,
+    "metadata": {
+      "description": "Name for the workbook"
+    }
+  },
   "DeployAnalyticsRule": {
     "type": "bool",
     "defaultValue": true,
     "metadata": {
-      "description": "Deploy the analytics rule templates. No rule is created or enabled by the deployment. PT-BR: Faz o deploy dos modelos de analytics rules. Nenhuma regra é criada nem habilitada."
+      "description": "Deploy the analytics rule templates. PT-BR: Faz o deploy dos modelos de analytics rules."
+    }
+  },
+  "EnableAnalyticsRules": {
+    "type": "bool",
+    "defaultValue": true,
+    "metadata": {
+      "description": "Creates one enabled rule from each template, so alerts start right away. Deploying again with this on replaces your changes to these rules. If you already created rules from these templates, clear it. PT-BR: Cria uma regra habilitada para cada modelo, e os alertas começam já. Um novo deploy com ela marcada substitui as suas mudanças nessas regras. Se você já criou regras a partir desses modelos, desmarque."
     }
   },
   "DeployWorkbook": {

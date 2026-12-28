@@ -2,7 +2,7 @@
 
 [Start page](README.md) | [Português (Brasil)](CATALOGO.md)
 
-Every item is a template: nothing runs until you run or enable it. The data column lists the tables the item reads; a table you do not have gives nothing for that part.
+Analytics rules are also created enabled by default; hunting queries and workbooks run when you open them. The data column lists the tables the item reads; a table you do not have gives nothing for that part.
 
 ## Analytics rules
 
@@ -18,6 +18,7 @@ Every item is a template: nothing runs until you run or enable it. The data colu
 | ANTI-ARTEX: Linux memfd/persistence and SQL Server shell or xp_cmdshell execution | High | Detects Linux memfd:/dev/shm execution correlated with systemd/cron persistence or external connections, and SQL Server sqlservr.exe spawning shells or succeeded xp_cmdshell/linked server pivot. | DeviceFileEvents, DeviceNetworkEvents, DeviceProcessEvents, SQLSecurityAuditEvents | [YAML](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_08_linux_memfd_and_sql_postexploit.yaml) |
 | ANTI-ARTEX: User token theft and replay across devices (uti, SessionId, anomalousToken) | High | Detects user token replay across devices: same uti from distinct external IPs with ASN, country, client or DeviceId divergence, same SessionId moving from managed to unmanaged or different device or OS, and Entra ID Protection anomalousToken or tokenIssuerAnomaly (P1 even without correlated Graph or Azure activity). Token theft never demotes. | AADNonInteractiveUserSignInLogs, AADUserRiskEvents, AzureActivity, MicrosoftGraphActivityLogs, OfficeActivity, SigninLogs | [YAML](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_09_user_token_replay_cross_device.yaml) |
 | ANTI-ARTEX: Super Rule - Metronomic Cadence, Multi-LLM Failover & Agentic Attack Path | High | Detects metronomic 15s/30s/60s/600s and bimodal LLM cadence (with anti-cron entropy guard), ARTEX noise_profile flags and host artifacts, multi-LLM API failover correlated with host tool execution, and directed multi-stage Attack Paths (S1..S5). | AGWAccessLogs, AzureActivity, CommonSecurityLog, DeviceNetworkEvents, DeviceProcessEvents, SecurityEvent, W3CIISLog | [YAML](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_10_artex_super_rule_attackpath.yaml) |
+| ANTI-ARTEX: New external exposure the attacker can hit (Defender EASM) | Medium | Defender EASM: compared with the previous EASM export, an internet facing asset shows a new high severity finding, a newly open administration or database port or a newly detected web component CVE from the CISA list of exploited vulnerabilities; or a CVE of an already exposed component entered that list yesterday. Needs a daily or weekly EASM data connection with asset data and insights. The first export is the baseline. | EasmAssetWebComponent_CL, EasmHostAsset_CL, EasmIpAddressAsset_CL, EasmRisk_CL | [YAML](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_11_easm_new_exposure.yaml) |
 
 ## Sentinel hunting queries
 
@@ -57,6 +58,7 @@ Every item is a template: nothing runs until you run or enable it. The data colu
 | ANTI-ARTEX hunt 15: User Token Theft and Replay Across Devices (4 behavioral branches + preventive posture) | User token replay across devices, with anti-false-positive guards for egress and same device. | [YAML](Solutions/ANTI-ARTEX/Hunting%20Queries/AntiARTEX_hunt_15_user_token_replay_cross_device.yaml) |
 | ANTI-ARTEX hunt 16: Super Behavioral Hunt: Metronomic Cadence (15s/30s/60s/300s/600s with +-25% jitter margin & anti-cron entropy filter), Agentic Host Tool Bursts &... | Metronomic cadence, tool bursts, LLM API failover and a 5-stage attack path (S1..S5). | [YAML](Solutions/ANTI-ARTEX/Hunting%20Queries/AntiARTEX_hunt_16_artex_metronomic_burst_llm_attackpath.yaml) |
 | ANTI-ARTEX hunt 17: Execution Recurrence (manual, defensive, informational) | Informational: how regularly a parent process starts a child. Not a verdict; no alert. | [YAML](Solutions/ANTI-ARTEX/Hunting%20Queries/AntiARTEX_hunt_17_execution_recurrence.yaml) |
+| ANTI-ARTEX hunt 18: Where the attacker aims (external exposure from Defender EASM and attempts seen) | Exposed assets with an exploited CVE, a risky open port or a high EASM finding, and attempts seen. | [YAML](Solutions/ANTI-ARTEX/Hunting%20Queries/AntiARTEX_hunt_18_easm_exposure.yaml) |
 
 ## Defender XDR hunting queries
 
@@ -65,6 +67,7 @@ Run them in the Microsoft Defender portal, **Advanced hunting**.
 | Query | What it looks for | File |
 |---|---|---|
 | ANTI-ARTEX XDR: hunt 16: Super Behavioral Hunt: Metronomic Cadence (15s/30s/60s/300s/600s with +-25% jitter margin & anti-cron entropy filter), Agentic Host Tool Bursts &... | Defender Advanced Hunting only. Metronomic cadence, LLM failover and attack path. Tables and licenses in the query header. | [YAML](Solutions/ANTI-ARTEX/Hunting%20Queries/AntiARTEX_XDR_16_artex_metronomic_burst_llm_attackpath.yaml) |
+| ANTI-ARTEX XDR: hunt 18: Where the attacker aims (external exposure from Defender EASM and attempts seen) | Defender Advanced Hunting only. Intrusion graph: exposed asset, machine, identity, critical asset. Tables and licenses in the query header. | [YAML](Solutions/ANTI-ARTEX/Hunting%20Queries/AntiARTEX_XDR_18_easm_exposure.yaml) |
 | ANTI-ARTEX XDR: H01-01: Workload Identities (Service Principals & Managed Identities) | Defender Advanced Hunting only. App and managed identities from new origins, then probing. Tables and licenses in the query header. | [YAML](Solutions/ANTI-ARTEX/Hunting%20Queries/AntiARTEX_XDR_H01-01.yaml) |
 | ANTI-ARTEX XDR: H01-02: Entra ID Distributed Spray, Device Code, CA & PIM Abuse | Defender Advanced Hunting only. Password spraying, Device Code theft, CA or PIM changes. Tables and licenses in the query header. | [YAML](Solutions/ANTI-ARTEX/Hunting%20Queries/AntiARTEX_XDR_H01-02.yaml) |
 | ANTI-ARTEX XDR: H01-03: Hybrid Active Directory (MDI), Pre-Rotation Reuse & Azure Lighthouse | Defender Advanced Hunting only. Directory recon then abuse; old keys after rotation. Tables and licenses in the query header. | [YAML](Solutions/ANTI-ARTEX/Hunting%20Queries/AntiARTEX_XDR_H01-03.yaml) |
@@ -89,6 +92,7 @@ Run them in the Microsoft Defender portal, **Advanced hunting**.
 | Anti-ARTEX: Agentic Offensive Frameworks Defense (v8.0) | Conclusion, triage, hunting, timeline, web, identity, cloud, endpoint, intelligence, posture, response and validation views for attacks driven by AI agent frameworks (EN and PT-BR). | [JSON](Solutions/ANTI-ARTEX/Workbooks/AntiARTEXAgenticAttack.json) |
 | Anti-ARTEX Hunting Suite - 16 Dual Queries (v8.0) | The 16 dual behavioral hunts (Microsoft Sentinel variant) by domain, plus the informational execution recurrence hunt (EN and PT-BR). | [JSON](Solutions/ANTI-ARTEX/Workbooks/AntiARTEXHuntingSuite.json) |
 | Anti-ARTEX SOC Wallboard - Live Alerting (v8.0) | Live wallboard for the SOC: alarm strip, KPIs, activity pulse, live queue and data source health (EN and PT-BR). | [JSON](Solutions/ANTI-ARTEX/Workbooks/AntiARTEXSOCWallboard.json) |
+| ANTI-ARTEX: Where the attacker aims (EASM) | External exposure from Defender EASM that an attacker can hit (exploited CVEs, risky open ports, high findings), attempts seen and what to close first (EN and PT-BR). | [JSON](Solutions/ANTI-ARTEX/Workbooks/AntiARTEXExposure.json) |
 
 ## Playbook, watchlists and detections
 

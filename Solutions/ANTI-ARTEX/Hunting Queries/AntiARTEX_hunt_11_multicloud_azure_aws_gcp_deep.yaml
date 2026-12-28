@@ -99,9 +99,10 @@ query: |-
       (AppServiceAuditLogs
        | where TimeGenerated >= ago(Lookback) and Protocol has_any ("Publishing", "Kudu", "FTP", "WebDeploy")
        | project TimeGenerated, Entity = strcat("AppServiceActor: ", coalesce(User, UserAddress)), Op = Protocol, Target = _ResourceId, Sig = "AppServicePublish"),
-      (EasmAsset
-       | where TimeGenerated >= ago(Lookback) and tostring(column_ifexists("RiskLevel", "")) in~ ("High", "Critical")
-       | project TimeGenerated, Entity = strcat("EASM Asset: ", tostring(column_ifexists("AssetName", "unknown"))), Op = "HighRiskExposedAsset", Target = tostring(column_ifexists("AssetType", "")), Sig = "EasmHigh")
+      (EasmRisk_CL
+       | extend A = coalesce(column_ifexists("AssetName_s", ""), column_ifexists("AssetName", ""))
+       | where TimeGenerated >= ago(max_of(Lookback, 8d)) and coalesce(column_ifexists("CategoryName_s", ""), column_ifexists("CategoryName", "")) startswith "High" and isnotempty(A)
+       | project TimeGenerated, Entity = strcat("EASM: ", A), Op = "HighRiskExposedAsset", Target = column_ifexists("AssetType_s", ""), Sig = "EasmHigh")
   | where isnotempty(Entity)
   | summarize LastSeen = max(TimeGenerated), Events = count(), Ops = make_set(Op, 6), Sigs = make_set(Sig, 4), Targets = make_set(Target, 4) by Entity
   | where Sigs has_any ("EasmHigh", "AppServicePublish") or (Sigs has "BlobDelete" and Events >= 10) or Events >= 50
@@ -253,4 +254,4 @@ query: |-
 
   union isfuzzy=true C_Cloud_Azure, C_Azure_DataPlane, C_Cloud_Aws, C_Aws_MachineSpeed, C_Azure_Authz_Probing, C_Aws_CloudWatch_Cognito
   | order by Priority asc, LastSeen desc
-version: '3.3.3'
+version: '3.4.0'

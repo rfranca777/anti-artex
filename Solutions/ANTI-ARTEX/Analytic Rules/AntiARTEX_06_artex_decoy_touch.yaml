@@ -54,6 +54,7 @@ query: |-
   | where isnull(Ing) or (Ing > ago(15m) and Ing <= now())
   | project Priority = iff(Strong > 0, "P1", "P2"), Affected = strcat("Decoy: ", Decoy), Finding = iff(Strong > 0, iff(L, "Toque confirmado em conta, host ou rota decoy (ARTEX_Decoys)", "Confirmed interaction with decoy account, host or URL (ARTEX_Decoys)"), iff(L, "Rota decoy citada só em linha de comando, sem requisição web (pista)", "Decoy route named only in a command line, no web request (lead)")), Action = iff(L, "Iniciar resposta a incidente imediatamente: isolar origem/ator e rastrear toda a atividade em Timeline & Chain", "Trigger incident response immediately: isolate source/actor and trace full activity in Timeline & Chain"), Evidence = strcat("Actors=", tostring(Actors), "; Sources=", tostring(Sources)), LastSeen, Events, Area = iff(L, "Intel e Decoys", "Intel and Decoys"), WhereToLook = "Intel & Decoys (ARTEX_Decoys)", HostName = coalesce(HostName, ""), IpAddr = coalesce(IpAddr, ""), AccountName = coalesce(AccountName, ""), SeverityCol = iff(Strong > 0, "High", "Medium")
   | order by LastSeen desc
+  | extend TimeGenerated = LastSeen
 entityMappings:
   - entityType: Host
     fieldMappings:
@@ -89,5 +90,5 @@ incidentConfiguration:
     groupByCustomDetails: []
 suppressionEnabled: false
 suppressionDuration: '5h'
-version: '3.3.3'
+version: '3.4.0'
 kind: Scheduled

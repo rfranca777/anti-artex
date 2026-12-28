@@ -174,6 +174,7 @@ query: |-
   | order by Priority asc, LastSeen desc
   | extend V = trim(" ", extract(@"^[^:]+:\s*(.*)$", 1, Affected)), K = extract(@"^([^:]+):", 1, Affected)
   | extend HostName = iff(K == "Host", V, ""), IpAddr = iff(K == "IP", V, ""), AccountName = iff(K has_any ("Actor", "ServicePrincipal"), V, ""), SeverityCol = iff(Priority == "P1", "High", "Medium")
+  | extend TimeGenerated = LastSeen
 entityMappings:
   - entityType: Host
     fieldMappings:
@@ -209,5 +210,5 @@ incidentConfiguration:
     groupByCustomDetails: []
 suppressionEnabled: false
 suppressionDuration: '5h'
-version: '3.3.3'
+version: '3.4.0'
 kind: Scheduled

@@ -119,6 +119,7 @@ query: |-
   | where Priority in ("P1", "P2")
   | extend EntityValue = trim(" ", extract(@"^[^:]+:\s*(.*)$", 1, Affected)), EntityKind = extract(@"^([^:]+):", 1, Affected)
   | extend HostName = iff(EntityKind in ("Host", "Server", "EDR Host"), EntityValue, ""), IpAddr = iff(EntityKind == "IP", EntityValue, ""), AccountName = iff(EntityKind has_any ("Actor", "ServicePrincipal", "ManagedIdentity", "Decoy"), EntityValue, ""), SeverityCol = iff(Priority == "P1", "High", "Medium")
+  | extend TimeGenerated = LastSeen
 entityMappings:
   - entityType: Host
     fieldMappings:
@@ -154,5 +155,5 @@ incidentConfiguration:
     groupByCustomDetails: []
 suppressionEnabled: false
 suppressionDuration: '5h'
-version: '3.3.3'
+version: '3.4.0'
 kind: Scheduled

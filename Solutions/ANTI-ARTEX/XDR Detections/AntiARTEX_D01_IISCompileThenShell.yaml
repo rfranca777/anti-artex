@@ -1,5 +1,5 @@
 schemaVersion: '1.0.0'
-version: '3.1.3'
+version: '3.1.4'
 kind: CustomDetection
 resourceType: Microsoft.Security/detectionRules
 apiVersion: '2026-06-01-preview'
@@ -62,7 +62,7 @@ properties:
   detectionAction:
     alertTemplate:
       title: 'ANTI-ARTEX: w3wp.exe compiled or loaded code, then ran shell commands'
-      description: 'w3wp.exe compiled or loaded an ASP.NET dynamic assembly and then, within 60 minutes, the same worker process started a shell or discovery command, consistent with NemesIIS (CVE-2026-142748) exploitation: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/ . Each result is anchored on that command event (Timestamp and ReportId). Derived from the ANTI-ARTEX 8.0 hunt H02-01 with a stricter order. Without the DeviceImageLoadEvents table only the compile path can match. A legitimate application that runs commands after a deployment also matches: confirm before acting. Not validated in production.'
+      description: 'w3wp.exe compiled or loaded an ASP.NET dynamic assembly and then, within 60 minutes, the same worker process started a shell or discovery command, consistent with NemesIIS (CVE-2026-142748) exploitation: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/ . Each result is anchored on that command event (Timestamp and ReportId). Derived from the ANTI-ARTEX 8.0 hunt H02-01 with a stricter order. Without the DeviceImageLoadEvents table only the compile path can match. A legitimate application that runs commands after a deployment also matches: confirm before acting.'
       severity: high
       entityMappings:
         hosts:

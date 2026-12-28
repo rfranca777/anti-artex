@@ -1,0 +1,171 @@
+id: '438cd932-7a5b-56e2-9d84-c3927457daed'
+name: 'ANTI-ARTEX XDR: hunt 18: Where the attacker aims (external exposure from Defender EASM and attempts seen)'
+description: 'Defender Advanced Hunting only. Intrusion graph: exposed asset, machine, identity, critical asset. Tables and licenses in the query header. PT-BR: Só no Defender. Grafo de intrusão: ativo exposto, máquina, identidade, ativo crítico.'
+description-detailed: |-
+  Defender Advanced Hunting (Microsoft Defender portal), not Sentinel Logs: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender
+  Tables: DeviceInfo, EasmAssetWebComponent_CL, EasmHostAsset_CL, EasmIpAddressAsset_CL, EasmRisk_CL, ExposureGraphEdges, ExposureGraphNodes
+  Licenses by table: DeviceInfo: Defender for Endpoint (or Defender for Servers); EasmAssetWebComponent_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmHostAsset_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmIpAddressAsset_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmRisk_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); ExposureGraphEdges: Microsoft Security Exposure Management; ExposureGraphNodes: Microsoft Security Exposure Management
+  Needs the tables and licenses above.
+  Saved with the English texts ({Lang} = en); the language choice exists in the workbooks and in the Teams digest.
+
+  PT-BR:
+  Roda no advanced hunting do portal Defender; precisa das tabelas e licenças acima.
+  Salva com os textos em inglês; a escolha de idioma existe nos workbooks e no resumo do Teams.
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceInfo
+tactics: []
+relevantTechniques: []
+query: |-
+  // Defender Advanced Hunting (Microsoft Defender portal), not Sentinel Logs: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender
+  // Tables: DeviceInfo, EasmAssetWebComponent_CL, EasmHostAsset_CL, EasmIpAddressAsset_CL, EasmRisk_CL, ExposureGraphEdges, ExposureGraphNodes
+  // Licenses by table: DeviceInfo: Defender for Endpoint (or Defender for Servers); EasmAssetWebComponent_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmHostAsset_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmIpAddressAsset_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmRisk_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); ExposureGraphEdges: Microsoft Security Exposure Management; ExposureGraphNodes: Microsoft Security Exposure Management
+  // Needs the tables and licenses above.
+  // Saved with the English texts ({Lang} = en); the language choice exists in the workbooks and in the Teams digest.
+  // PT-BR: Roda no advanced hunting do portal Defender; precisa das tabelas e licenças acima.
+  // PT-BR: Salva com os textos em inglês; a escolha de idioma existe nos workbooks e no resumo do Teams.
+  // ---
+  // ARTEX v8.0 - Hunt 18 (Defender XDR): intrusion graph from the external surface.
+  // Exposure (Defender EASM) -> machine behind it (IP and port scanned by Defender) -> lateral path in the exposure graph
+  // (device -[Can Authenticate As]-> identity -[CanRemoteInteractiveLogonTo]-> device) to a critical asset.
+  // MITRE T1595, T1190, T1133, T1021. Read only.
+  // Shared by the EASM rule and hunts (expanded by the Content Hub build). One row per exposure reason and EASM export.
+  // Data: a Defender EASM data connection to this workspace with both asset data and attack surface insights, approved
+  // assets only: https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections
+  // Column names with the _s and _t suffixes, as in https://github.com/Azure/MDEASM-Solutions; names without suffix are
+  // also read. Exploited CVEs: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  let EasmWindow = 35d;
+  let RiskPorts = dynamic([21, 22, 23, 135, 139, 389, 445, 636, 1433, 1521, 2375, 2376, 3306, 3389, 5432, 5900, 5985, 5986, 6379, 9200, 10250, 27017]);
+  let Kev = externaldata(CveId:string, Vendor:string, Product:string, VulnName:string, Added:datetime)
+      [h@"https://www.cisa.gov/sites/default/files/csv/known_exploited_vulnerabilities.csv"]
+      with (format="csv", ignoreFirstRecord=true)
+      | project CveId = toupper(CveId), Added;
+  // A function over (*) reaches columns only through column_ifexists: a direct reference fails and the union below would
+  // hide that failure, leaving no rows.
+  let Norm = (T:(*), Src:string) {
+      T
+      | extend Seen = column_ifexists("Ingest", datetime(null))
+      | where column_ifexists("TimeGenerated", datetime(null)) > ago(EasmWindow)
+      | project Source = Src,
+          Workspace = coalesce(tostring(column_ifexists("WorkspaceName_s", "")), tostring(column_ifexists("WorkspaceName", ""))),
+          Snapshot = coalesce(todatetime(column_ifexists("SnapshotDateTime_t", datetime(null))), todatetime(column_ifexists("SnapshotDateTime", datetime(null))), startofday(Seen)),
+          Ingest = Seen,
+          Asset = tolower(coalesce(tostring(column_ifexists("AssetName_s", "")), tostring(column_ifexists("AssetName", "")))),
+          AssetType = coalesce(tostring(column_ifexists("AssetType_s", "")), tostring(column_ifexists("AssetType", ""))),
+          Category = coalesce(tostring(column_ifexists("CategoryName_s", "")), tostring(column_ifexists("CategoryName", ""))),
+          Metric = coalesce(tostring(column_ifexists("MetricDisplayName_s", "")), tostring(column_ifexists("MetricDisplayName", ""))),
+          Ports = coalesce(tostring(column_ifexists("Ports_s", "")), tostring(column_ifexists("Ports", ""))),
+          Cves = coalesce(tostring(column_ifexists("WebComponentCves_s", "")), tostring(column_ifexists("WebComponentCves", ""))),
+          Component = strcat_delim(" ", coalesce(tostring(column_ifexists("WebComponentName_s", "")), tostring(column_ifexists("WebComponentName", ""))), coalesce(tostring(column_ifexists("WebComponentVersion_s", "")), tostring(column_ifexists("WebComponentVersion", ""))))
+  };
+  // A table that does not exist drops its leg; the typed empty leg keeps the query valid and the status rows say so.
+  let EasmRaw = materialize(union isfuzzy=true
+      (datatable(Source:string, Workspace:string, Snapshot:datetime, Ingest:datetime, Asset:string, AssetType:string, Category:string, Metric:string, Ports:string, Cves:string, Component:string)[]),
+      (EasmRisk_CL | extend Ingest = ingestion_time() | invoke Norm("insights")),
+      (EasmAssetWebComponent_CL | extend Ingest = ingestion_time() | invoke Norm("components")),
+      (EasmHostAsset_CL | extend Ingest = ingestion_time() | invoke Norm("hosts")),
+      (EasmIpAddressAsset_CL | extend Ingest = ingestion_time() | invoke Norm("ips")));
+  // Why an asset can be hit: a high severity EASM insight, a web component CVE exploited in the wild (CISA KEV; EASM
+  // infers the version) or an administration or database port whose last observed state is open.
+  let EasmReasons = materialize(union
+      (EasmRaw | where Source == "insights" and Category startswith "High" | extend Reason = "finding", Detail = Metric),
+      (EasmRaw | where Source == "components" | extend J = parse_json(Cves) | where gettype(J) == "array" | mv-expand C = J | extend CveId = toupper(tostring(C.Cve)) | join kind=inner Kev on CveId | extend Reason = "kev", Detail = strcat(CveId, " in ", Component)),
+      (EasmRaw | where Source in ("hosts", "ips") | extend J = parse_json(Ports) | where gettype(J) == "array" | mv-expand P = J | extend Port = toint(P.Port) | where tostring(P.LastPortState) =~ "open" and Port in (RiskPorts) | extend Reason = "port", Detail = strcat("TCP ", Port))
+      | where isnotempty(Asset)
+      | project Source, Workspace, Snapshot, Ingest, Asset, AssetType, Reason, Detail, Port, KevAdded = Added);
+  // Each table is compared with its own previous export; the first export seen is the baseline, not a new exposure.
+  let LatestExport = EasmRaw | summarize Latest = max(Snapshot) by Source, Workspace;
+  let PreviousExport = EasmRaw | join kind=inner LatestExport on Source, Workspace | where Snapshot < Latest | summarize Previous = max(Snapshot) by Source, Workspace;
+  let SeenBefore = EasmReasons | join kind=inner PreviousExport on Source, Workspace | where Snapshot == Previous | distinct Source, Workspace, Asset, Reason, Detail | extend Seen = true;
+  let Exposure = materialize(EasmReasons
+      | join kind=inner LatestExport on Source, Workspace
+      | where Snapshot == Latest
+      | summarize Ingest = min(Ingest), AssetType = take_any(AssetType), KevAdded = max(KevAdded), Port = max(Port) by Source, Workspace, Asset, Reason, Detail, Snapshot
+      | join kind=leftouter SeenBefore on Source, Workspace, Asset, Reason, Detail
+      | join kind=leftouter PreviousExport on Source, Workspace
+      | extend IsNew = isnull(Seen) and isnotnull(Previous)
+      | project Source, Workspace, Snapshot, Ingest, Asset, AssetType, Reason, Detail, Port, KevAdded, IsNew);
+  let L = ("en" == "pt");
+  let Windows = Exposure
+      | summarize Reasons = make_set(Reason, 5), Details = make_set(Detail, 10), Ports = make_set_if(Port, isnotnull(Port), 20),
+          Kevs = make_set_if(Detail, Reason == "kev"), AssetType = take_any(AssetType) by Asset
+      | extend ExploitedCves = array_length(Kevs)
+      | extend Key = iff(Asset contains "://", tolower(tostring(parse_url(Asset).Host)), Asset);
+  // IP and port scanned by Defender is the strong link; the IP alone or the same name is only a candidate.
+  let Scanned = union isfuzzy=true
+      (datatable(DeviceId:string, DeviceName:string, ScanIp:string, ScanPort:int)[]),
+      (DeviceInfo
+      | where Timestamp > ago(7d) and IsInternetFacing == true
+      | extend A = parse_json(AdditionalFields)
+      | summarize arg_max(Timestamp, DeviceName) by DeviceId, ScanIp = tostring(A.InternetFacingPublicScannedIp), ScanPort = toint(A.InternetFacingPublicScannedPort)
+      | project DeviceId, DeviceName, ScanIp, ScanPort);
+  let Names = union isfuzzy=true
+      (datatable(DeviceId:string, DeviceName:string)[]),
+      (DeviceInfo | where Timestamp > ago(7d) | summarize arg_max(Timestamp, DeviceName) by DeviceId | project DeviceId, DeviceName);
+  let Links = union
+      (Windows | join kind=inner (Scanned | where isnotempty(ScanIp)) on $left.Key == $right.ScanIp | extend Link = iff(set_has_element(Ports, ScanPort), 1, 2)),
+      (Windows | join kind=inner (Names | extend Name = tolower(DeviceName)) on $left.Key == $right.Name | extend Link = 3)
+      | summarize Link = min(Link) by Asset, DeviceId, DeviceName;
+  // Lateral movement edges documented by Microsoft; a missing criticality is not critical.
+  let Lateral = ExposureGraphEdges
+      | where EdgeLabel in~ ("Can Authenticate As", "CanRemoteInteractiveLogonTo")
+      | project SourceNodeId, TargetNodeId, EdgeLabel, TargetNodeName;
+  let Critical = ExposureGraphNodes
+      | extend Level = toint(NodeProperties.rawData.criticalityLevel.criticalityLevel)
+      | where isnotnull(Level) and Level < 4
+      | project NodeId, Target = NodeName, Level;
+  let Entry = ExposureGraphNodes
+      | where set_has_element(Categories, "device")
+      | mv-expand E = EntityIds
+      | extend DeviceId = tolower(tostring(E.id))
+      | join kind=inner (Links | summarize by DeviceId = tolower(DeviceId)) on DeviceId
+      | distinct NodeId, DeviceId;
+  let H1 = Entry | join kind=inner Lateral on $left.NodeId == $right.SourceNodeId
+      | summarize Path = take_any(strcat(" -[", EdgeLabel, "]-> ", TargetNodeName)) by DeviceId, Origin = NodeId, Node = TargetNodeId;
+  let H2 = H1 | join kind=inner Lateral on $left.Node == $right.SourceNodeId | where TargetNodeId != Origin
+      | summarize Path = take_any(strcat(Path, " -[", EdgeLabel, "]-> ", TargetNodeName)) by DeviceId, Origin, Node = TargetNodeId;
+  let H3 = H2 | join kind=inner Lateral on $left.Node == $right.SourceNodeId | where TargetNodeId != Origin
+      | summarize Path = take_any(strcat(Path, " -[", EdgeLabel, "]-> ", TargetNodeName)) by DeviceId, Origin, Node = TargetNodeId;
+  let H4 = H3 | join kind=inner Lateral on $left.Node == $right.SourceNodeId | where TargetNodeId != Origin
+      | summarize Path = take_any(strcat(Path, " -[", EdgeLabel, "]-> ", TargetNodeName)) by DeviceId, Origin, Node = TargetNodeId;
+  let Reach = union
+      (Entry | join kind=inner Critical on NodeId | project DeviceId, Hops = 0, Path = "", Target),
+      (H1 | join kind=inner Critical on $left.Node == $right.NodeId | project DeviceId, Hops = 1, Path, Target),
+      (H2 | join kind=inner Critical on $left.Node == $right.NodeId | project DeviceId, Hops = 2, Path, Target),
+      (H3 | join kind=inner Critical on $left.Node == $right.NodeId | project DeviceId, Hops = 3, Path, Target),
+      (H4 | join kind=inner Critical on $left.Node == $right.NodeId | project DeviceId, Hops = 4, Path, Target);
+  let LinkedReach = Links | extend Id = tolower(DeviceId) | join kind=leftouter Reach on $left.Id == $right.DeviceId
+      | project-away DeviceId1;
+  // The strongest link first (IP and port, then IP, then name), then the shortest path from that same device: a candidate
+  // device never lends its path to a confirmed one.
+  let Best = LinkedReach | extend Score = Link * 10 + coalesce(Hops, 9) | summarize arg_min(Score, Link, Hops, Path, DeviceName) by Asset;
+  let Chosen = LinkedReach | join kind=inner (Best | project Asset, BestLink = Link) on Asset | where Link == BestLink;
+  let CriticalByAsset = Chosen | where isnotempty(Target) | summarize CriticalTargets = make_set(Target, 10) by Asset;
+  let Machines = Chosen | summarize Devices = make_set(DeviceName, 5) by Asset;
+  let Results = Windows
+      | join kind=leftouter Best on Asset
+      | join kind=leftouter Machines on Asset
+      | join kind=leftouter CriticalByAsset on Asset
+      | extend HasKev = ExploitedCves > 0, Reaches = isnotnull(Hops)
+      | extend Rank = case(HasKev and Reaches and Link == 1, 1, HasKev or Reaches, 2, 3)
+      | extend Priority = strcat("P", Rank)
+      | extend MachineLink = case(
+          Link == 1, iff(L, "IP e porta vistos na varredura do Defender", "IP and port scanned by Defender"),
+          Link == 2, iff(L, "mesmo IP público, porta diferente (candidata)", "same public IP, port not matched (candidate)"),
+          Link == 3, iff(L, "mesmo nome (candidata)", "same name (candidate)"),
+          iff(L, "sem vínculo confirmado", "no confirmed device link"))
+      | extend GraphPath = iff(Reaches, strcat(Asset, " => ", DeviceName, Path, iff(Hops == 0, iff(L, " (já é crítico)", " (critical itself)"), ""), iff(Link > 1, iff(L, " [máquina candidata: confirme]", " [candidate device: confirm]"), "")), "")
+      | extend BreakIt = case(
+          isnull(Link), iff(L, "Sem máquina confirmada atrás: achar o dono, fechar a exposição ou incluir no Defender", "No confirmed device behind it: find the owner, then close the exposure or onboard it to Defender"),
+          Reaches and Link > 1, iff(L, "1) Confirmar se essa máquina está mesmo atrás da exposição. 2) Se estiver, fechar a entrada e quebrar o caminho: encerrar a sessão privilegiada ou remover a credencial", "1) Confirm this device is really behind the exposure. 2) If it is, close the entry and break the path: end the privileged session or remove the credential"),
+          Reaches, iff(L, "1) Fechar a exposição na entrada. 2) Quebrar o caminho: encerrar a sessão privilegiada ou remover a credencial na máquina de entrada", "1) Close the exposure at the entry. 2) Break the path: end the privileged session or remove the credential on the entry device"),
+          iff(L, "Fechar a exposição: corrigir, remover acesso público ou restringir IPs de origem", "Close the exposure: patch, remove public access or restrict source IPs"))
+      | project Rank, Priority, Asset, AssetType, Reasons, Details, Ports, ExploitedCves, MachineLink, Devices, CriticalTargets, GraphPath, BreakIt;
+  let NoData = print Rank = 9, Priority = "INFO", Asset = "EASM data",
+          BreakIt = iff(L, "Sem dados do Defender EASM em 35 dias: exposição desconhecida, não limpa", "No Defender EASM data in 35 days: exposure is unknown, not clean")
+      | where toscalar(EasmRaw | count) == 0;
+  union Results, NoData
+  | order by Rank asc, ExploitedCves desc
+  | project-away Rank
+version: '3.4.0'

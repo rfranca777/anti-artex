@@ -3,32 +3,46 @@
 
 **English** | [Português (Brasil)](LEIA-ME.md)
 
-Community content that helps you find and investigate behavior seen in attacks driven by AI agents: fast tool bursts, token theft and replay, abuse of cloud identities and secrets, web and CI/CD exploitation. It installs into your Microsoft Sentinel workspace as a solution: **templates only, nothing turns on by itself**.
+Community content that helps you find and investigate behavior seen in attacks driven by AI agents: fast tool bursts, token theft and replay, abuse of cloud identities and secrets, web and CI/CD exploitation. It installs into your Microsoft Sentinel workspace as one solution, with the **analytics rules already enabled**, so it starts working on your data right away. With Defender EASM, it also shows **where an attacker can hit you from outside** and the path from that door to your critical assets.
 
-This is a community project, not a Microsoft product, with no official support. **Nothing here has been validated in production.** License: [MIT](LICENSE).
+This is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE).
 
 [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Frfranca777%2Fanti-artex%2Fmain%2FSolutions%2FANTI-ARTEX%2FPackage%2FmainTemplate.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2Frfranca777%2Fanti-artex%2Fmain%2FSolutions%2FANTI-ARTEX%2FPackage%2FcreateUiDefinition.json)
 
 ```mermaid
 flowchart LR
-  A[Install from this page] --> B[Templates in your Sentinel workspace]
-  B --> C[You enable rules one by one]
-  B --> D[You run hunting queries]
-  B --> E[You open workbooks]
-  C --> F[Alerts and incidents]
+  A[Deploy from this page] --> B[Rules enabled in your Sentinel workspace]
+  B --> C[Alerts and incidents]
+  A --> D[Hunting queries and workbooks]
+  E[Defender EASM] --> F[Where the attacker aims]
+  F --> G[Path to the critical asset]
 ```
 
 ## What you get
 
 | Content | Count | What it is for |
 |---|---|---|
-| [Analytics rule templates](CATALOG.md#analytics-rules) | 10 | Alerts, once you create and enable a rule. |
-| [Sentinel hunting queries](CATALOG.md#sentinel-hunting-queries) | 34 | Questions you run when you investigate. |
-| [Defender XDR hunting queries](CATALOG.md#defender-xdr-hunting-queries) | 17 | The same hunts over Defender data, in Advanced hunting. |
-| [Workbooks](CATALOG.md#workbooks) | 3 | Dashboards, English and Portuguese. |
+| [Analytics rules](CATALOG.md#analytics-rules) | 11 | Alerts from the first day; one option keeps only the templates. |
+| [Sentinel hunting queries](CATALOG.md#sentinel-hunting-queries) | 35 | Questions you run when you investigate. |
+| [Defender XDR hunting queries](CATALOG.md#defender-xdr-hunting-queries) | 18 | The same hunts over Defender data, in Advanced hunting, and the intrusion graph. |
+| [Workbooks](CATALOG.md#workbooks) | 4 | Dashboards, English and Portuguese, including where the attacker aims. |
 | [Teams digest playbook](CATALOG.md#playbook-watchlists-and-detections) | 1 | Optional summary posted to a Teams channel. |
 | [Watchlists](CATALOG.md#playbook-watchlists-and-detections) | 4 | Optional lists the queries read. Off unless you choose them. |
 | [Defender custom detections](CATALOG.md#playbook-watchlists-and-detections) | 2 | Optional, preview. Off, and created disabled. |
+
+## Where the attacker aims
+
+A log tells you where you were hit. [Defender EASM](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/overview) shows your organization the way the attacker sees it, so you can close the window before the shot:
+
+- **What can be hit now:** exposed assets with a CVE [known to be exploited](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), an open administration or database port or a high severity finding, with the attempts seen in your WAF and firewall logs.
+- **The alert:** a new door (compared with the previous EASM export) raises an incident.
+- **The intrusion graph:** exposed IP and port, the machine behind them, the identities that can move from it and the critical asset they reach, with what to cut first.
+
+It needs a Defender EASM data connection to your workspace: [how to set it up](GUIDE.md#external-attack-surface-defender-easm).
+
+## Your appliances and third-party tools
+
+The content reads standard Sentinel tables, so most firewalls, proxies and servers work through CEF or syslog with no changes. For products with their own tables or APIs, including third-party EDRs, the manual shows each path, with tested examples: **[Connect your appliances and third-party tools](DATA-SOURCES.md)**.
 
 ## Before you install
 
@@ -45,9 +59,7 @@ flowchart LR
 
    ![Basics tab with subscription, resource group and workspace](images/portal-1-basics.png)
 
-4. On **Content selection**, keep the defaults. Defender custom detections stay off.
-
-   ![Content selection tab](images/portal-2-content.png)
+4. On **Content selection**, keep the defaults: the analytics rules are **created enabled**. Clear **Create the analytics rules enabled** to keep only the templates, or if you already created ANTI-ARTEX rules by hand (to avoid duplicates). Defender custom detections stay off.
 
 5. On **Watchlists**, everything is off. Read [watchlists](GUIDE.md#watchlists) before you turn one on.
 6. **Review + create**, wait for the validation, then **Create**.
@@ -60,11 +72,11 @@ flowchart LR
 
 ### Option 2: Microsoft Defender portal
 
-The Defender portal does not deploy templates, and this solution does not appear in its **Content hub**, because it is not in the Microsoft catalog. Install it with option 1 or 3, then work with it here (your workspace must be connected to the Defender portal; pick it in **Workspace** at the top of the page):
+The Defender portal does not deploy templates. Install with option 1 or 3, then work with it here (your workspace must be connected to the Defender portal; pick it in **Workspace** at the top of the page). [About Content hub](#content-hub-shows-deprecated-or-no-items):
 
 | What | Where |
 |---|---|
-| Analytics rules | **Investigation & response** > **Detection** > **Analytics** > **Rule templates**, search `ANTI-ARTEX` |
+| Analytics rules | **Investigation & response** > **Detection** > **Analytics** > **Active rules** (enabled) and **Rule templates**, search `ANTI-ARTEX` |
 | Hunting queries | **Investigation & response** > **Hunts** > **Queries**, search `ANTI-ARTEX` |
 | Workbooks | **Dashboards & reports** > **Workbooks** > **Templates**, search `ANTI-ARTEX` |
 | Teams digest | **Automation** > **Playbook templates** |
@@ -94,16 +106,46 @@ Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/rfranca777/anti-artex/
 New-AzResourceGroupDeployment -ResourceGroupName $group -TemplateFile ./antiartex.json -TemplateParameterObject @{ workspace = $workspace; 'workspace-location' = $region }
 ```
 
-It installs the same templates as option 1: watchlists and Defender detections stay off.
+It installs the same as option 1, with the rules enabled. Add `EnableAnalyticsRules = $false` to the parameters to keep only the templates.
 
-## Turn it on
+## After installing
 
-1. **Rules:** open a rule template and select **Create rule**. On **General**, **Status** comes as **Enabled**: switch it to **Disabled**, run the query, count the alerts per day, and only then enable the rule.
+1. **Rules:** they are already enabled. Check them in **Analytics** > **Active rules** (search `ANTI-ARTEX`). In the first days, watch the alerts per day and tune or disable the noisy ones.
 2. **Hunting:** open a query in **Queries** and run it. The ones named `ANTI-ARTEX XDR` run in **Advanced hunting**.
 3. **Workbooks:** open a template, then **View template** or **Save**.
 4. **Teams digest:** create a playbook from the template and follow [the steps](GUIDE.md#teams-digest-playbook).
 
 To remove or update it, see [update and remove](GUIDE.md#update-and-remove).
+
+## Content hub shows DEPRECATED or No items
+
+Content hub lists solutions from the Microsoft catalog, and this one is not there. After the deployment, the Azure portal can show **ANTI-ARTEX** as installed, with a **DEPRECATED** label and **No items** when you expand it; the Defender portal may not list it at all. The content is installed: check **Analytics** > **Rule templates** and **Active rules**, **Hunting** > **Queries**, **Workbooks** > **Templates** and **Automation** > **Playbook templates**, searching `ANTI-ARTEX`. Deleting the solution in Content hub removes the templates, not the active rules ([delete installed solutions](https://learn.microsoft.com/azure/sentinel/sentinel-solutions-delete)).
+
+## How we built it
+
+**In plain words.** In late 2026, public reports described attackers using AI agent frameworks such as ARTEX: software that plans and runs an intrusion at machine speed. We did not start from a blank page. We studied those reports and the Microsoft documentation, turned the behaviors they describe into detections and hunting queries a SOC can run in Sentinel and Defender, installed them in a lab and fixed what failed there.
+
+**In technical terms:**
+
+- **Behavior over indicator lists:** machine cadence and tool bursts, user token replay across devices, cloud identity use after SSRF, federated credential tampering, web worker process chains and decoys.
+- **Evidence before P1:** a chain is P1 only when the same identity, process or session links it; a link by IP alone is a P2 lead.
+- **Noise control:** a rule alerts only on evidence ingested since its previous run; watchlists describe your own egress addresses, analyst machines and decoys.
+- **Silent failures:** `union isfuzzy=true` keeps a query running when a table is missing, and also hides a broken part. We run the parts on a workspace and compare column names with the real schema; that is how we found parts that returned nothing without any error.
+- **Attack surface:** Defender EASM exposure compared export by export, exploited CVEs from CISA KEV and the Defender exposure graph, to show which open door leads to a critical asset.
+- **Checks:** offline tests rebuild the package and compare it byte by byte with the sources; queries run in an isolated lab workspace; test data proves the EASM logic; an independent AI reviewer from a different model family challenges the design.
+
+**Built on public work.** Queries and rules cite their sources. The main ones:
+
+| Topic | Sources |
+|---|---|
+| AI agent intrusions | [Microsoft](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/), [Google Threat Intelligence](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks), [Sophos](https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign), [NVISO](https://blog.nviso.eu/2026/11/23/artex-fog0003-zqagent-backdoor), [CISA](https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks) |
+| ASP.NET and IIS exploitation | [Microsoft](https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/), [CISA](https://www.cisa.gov/news-events/alerts/2026/12/10/critical-vulnerabilities-impacting-aspnet-and-net-framework-require-immediate-patching), [Huntress](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet), [Unit 42](https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748) |
+| Identity and tokens | [Microsoft](https://www.microsoft.com/en-us/security/blog/2026/04/06/ai-enabled-device-code-phishing-campaign-april-2026), [Huntress](https://www.huntress.com/blog/device-code-phishing-m365-registrations), [Cisco Talos](https://blog.talosintelligence.com/artoken-inside-an-eviltokens-affiliate-panel-targeting-microsoft-365), [FBI IC3](https://www.ic3.gov/PSA/2026/PSA261205) |
+| CI/CD and secrets | [StepSecurity](https://www.stepsecurity.io/blog/wfx-phantom-the-github-actions-secret-stealer), [Wiz](https://www.wiz.io/blog/gheist-attempted-scaled-abuse-of-stolen-github-tokens-stumbles), [Microsoft](https://www.microsoft.com/en-us/security/blog/2026/11/05/threat-actors-use-agentic-ai-tooling-to-find-and-abuse-exposed-secrets) |
+| External attack surface | [Defender EASM data connections](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections), [Azure/MDEASM-Solutions](https://github.com/Azure/MDEASM-Solutions), [mr-mongo/MDEASM](https://github.com/mr-mongo/MDEASM), [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), [Exposure graph](https://learn.microsoft.com/en-us/security-exposure-management/query-enterprise-exposure-graph) |
+| Techniques | [MITRE ATT&CK](https://attack.mitre.org/), [OWASP GenAI Security Project](https://genai.owasp.org/) |
+
+Built by [@rfranca777](https://github.com/rfranca777) with GitHub Copilot agents working in separate roles (build, adversarial check, review).
 
 ## What is in this repository
 
@@ -113,7 +155,7 @@ To remove or update it, see [update and remove](GUIDE.md#update-and-remove).
 | [CATALOG.md](CATALOG.md), [CATALOGO.md](CATALOGO.md) | Every rule, query and workbook, what it looks for and its file. |
 | [GUIDE.md](GUIDE.md), [GUIA.md](GUIA.md) | Noise, known limits, watchlists, playbook, detections, update and removal. |
 | [Solutions/ANTI-ARTEX/](Solutions/ANTI-ARTEX/) | The solution: the package you deploy and the source of each item. |
-| [Solutions/ANTI-ARTEX/Package/](Solutions/ANTI-ARTEX/Package/) | `mainTemplate.json` (what gets deployed), `createUiDefinition.json` (the portal form) and `3.3.3.zip` (both). |
+| [Solutions/ANTI-ARTEX/Package/](Solutions/ANTI-ARTEX/Package/) | `mainTemplate.json` (what gets deployed), `createUiDefinition.json` (the portal form) and `3.4.0.zip` (both). |
 | [Solutions/ANTI-ARTEX/ReleaseNotes.md](Solutions/ANTI-ARTEX/ReleaseNotes.md) | Version history. |
 | [coverage/](coverage/) | For each attack scenario: data source, table, license and cost. |
 | [images/](images/) | The screenshots on this page, with sample names. |
@@ -121,4 +163,4 @@ To remove or update it, see [update and remove](GUIDE.md#update-and-remove).
 ## Limits
 
 - A query only sees the data you have connected, and no result is not proof that nothing happened.
-- Read the [known limits](GUIDE.md#known-limits) and [how to avoid noise](GUIDE.md#how-to-avoid-noise) before you enable a rule.
+- Read the [known limits](GUIDE.md#known-limits) and [how to avoid noise](GUIDE.md#how-to-avoid-noise) to tune the rules to your environment.

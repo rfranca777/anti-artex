@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "3.3.3",
+  "version": "3.4.0",
   "scenarios": [
     {
       "id": "S01",
@@ -4183,6 +4183,40 @@
           ]
         },
         {
+          "table": "EasmRisk_CL",
+          "connectors": [
+            "DefenderEASM"
+          ],
+          "schema": "https://github.com/Azure/MDEASM-Solutions",
+          "license": [
+            {
+              "pt": "Recurso Defender EASM no Azure, cobrado por ativo faturável (30 dias de teste)",
+              "en": "Defender EASM Azure resource, billed per billable asset (30 day trial)",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/understanding-billable-assets"
+            }
+          ],
+          "scope": [
+            "Recurso Defender EASM com data connection para o workspace (ativos aprovados)"
+          ],
+          "scopeEn": [
+            "Defender EASM resource with a data connection to the workspace (approved assets)"
+          ],
+          "latency": [
+            {
+              "pt": "Exportação diária, semanal ou mensal; a primeira carga começa em cerca de 30 minutos",
+              "en": "Daily, weekly or monthly export; the first load starts in about 30 minutes",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections"
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Ingestão cobrada no workspace, além do Defender EASM",
+              "en": "Workspace ingestion is billed, on top of Defender EASM",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections"
+            }
+          ]
+        },
+        {
           "table": "EntraIdSpnSignInEvents",
           "connectors": [
             "DefenderXdrOnly"
@@ -8000,6 +8034,422 @@
               "pt": "Ingestão cobrada",
               "en": "Ingestion is billed",
               "url": "https://learn.microsoft.com/en-us/azure/sentinel/billing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S18",
+      "name": "Superfície externa: onde o atacante mira (Defender EASM) e o caminho até o ativo crítico",
+      "nameEn": "External surface: where the attacker aims (Defender EASM) and the path to the critical asset",
+      "rules": [
+        "11"
+      ],
+      "hunts": [
+        "18_easm_exposure"
+      ],
+      "xdrHunts": [
+        "18_easm_exposure.xdr"
+      ],
+      "workbookTabs": [
+        "easm"
+      ],
+      "defender": [],
+      "note": "Precisa da data connection do Defender EASM para o workspace (ativos e insights, diária ou semanal). O caminho até o ativo crítico usa o exposure graph no advanced hunting do portal Defender.",
+      "noteEn": "Needs the Defender EASM data connection to the workspace (asset data and insights, daily or weekly). The path to the critical asset uses the exposure graph in Defender portal advanced hunting.",
+      "sources": [
+        {
+          "table": "AGWFirewallLogs",
+          "connectors": [
+            "Azure Web Application Firewall (WAF) (WAF)"
+          ],
+          "schema": "https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/agwfirewalllogs",
+          "license": [
+            {
+              "pt": "Sem licença adicional além do recurso",
+              "en": "No additional license beyond the resource",
+              "url": "https://learn.microsoft.com/en-us/azure/web-application-firewall/ag/application-gateway-waf-metrics"
+            }
+          ],
+          "scope": [
+            "Recurso: Application Gateway ou Front Door com diagnostic setting"
+          ],
+          "scopeEn": [
+            "Resource: Application Gateway or Front Door with a diagnostic setting"
+          ],
+          "latency": [
+            {
+              "pt": "3 a 10 minutos (logs de recurso)",
+              "en": "3 to 10 minutes (resource logs)",
+              "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-ingestion-time"
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Ingestão cobrada",
+              "en": "Ingestion is billed",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/billing"
+            }
+          ]
+        },
+        {
+          "table": "AzureDiagnostics",
+          "connectors": [
+            "ResourceDiagnostics",
+            "Azure Key Vault (AzureKeyVault)",
+            "Azure Web Application Firewall (WAF) (WAF)"
+          ],
+          "schema": "https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azurediagnostics",
+          "license": [
+            {
+              "pt": "Sem licença adicional",
+              "en": "No additional license",
+              "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings"
+            },
+            {
+              "pt": "Sem licença adicional",
+              "en": "No additional license",
+              "url": "https://learn.microsoft.com/en-us/azure/key-vault/general/logging"
+            },
+            {
+              "pt": "Sem licença adicional além do recurso",
+              "en": "No additional license beyond the resource",
+              "url": "https://learn.microsoft.com/en-us/azure/web-application-firewall/ag/application-gateway-waf-metrics"
+            }
+          ],
+          "scope": [
+            "Recurso: diagnostic setting para o workspace",
+            "Recurso: diagnostic setting de cada Key Vault",
+            "Recurso: Application Gateway ou Front Door com diagnostic setting"
+          ],
+          "scopeEn": [
+            "Resource: diagnostic setting to the workspace",
+            "Resource: diagnostic setting of each Key Vault",
+            "Resource: Application Gateway or Front Door with a diagnostic setting"
+          ],
+          "latency": [
+            {
+              "pt": "3 a 10 minutos (logs de recurso)",
+              "en": "3 to 10 minutes (resource logs)",
+              "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-ingestion-time"
+            },
+            {
+              "pt": "3 a 10 minutos (logs de recurso)",
+              "en": "3 to 10 minutes (resource logs)",
+              "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-ingestion-time"
+            },
+            {
+              "pt": "3 a 10 minutos (logs de recurso)",
+              "en": "3 to 10 minutes (resource logs)",
+              "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-ingestion-time"
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Ingestão cobrada",
+              "en": "Ingestion is billed",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/billing"
+            },
+            {
+              "pt": "Ingestão cobrada",
+              "en": "Ingestion is billed",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/billing"
+            },
+            {
+              "pt": "Ingestão cobrada",
+              "en": "Ingestion is billed",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/billing"
+            }
+          ]
+        },
+        {
+          "table": "CommonSecurityLog",
+          "connectors": [
+            "Common Event Format (CEF)",
+            "Common Event Format (CefAma)"
+          ],
+          "schema": "https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/commonsecuritylog",
+          "license": [
+            {
+              "pt": "Sem licença adicional",
+              "en": "No additional license",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/cef-syslog-ama-overview"
+            },
+            {
+              "pt": "Sem licença adicional",
+              "en": "No additional license",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/cef-syslog-ama-overview"
+            }
+          ],
+          "scope": [
+            "Appliances que enviam CEF (agente legado)",
+            "Appliances que enviam CEF (Azure Monitor Agent)"
+          ],
+          "scopeEn": [
+            "Appliances sending CEF (legacy agent)",
+            "Appliances sending CEF (Azure Monitor Agent)"
+          ],
+          "latency": [
+            {
+              "pt": "não comprovada (depende do coletor)",
+              "en": "not confirmed (depends on the collector)",
+              "url": ""
+            },
+            {
+              "pt": "não comprovada (depende do coletor)",
+              "en": "not confirmed (depends on the collector)",
+              "url": ""
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Ingestão cobrada",
+              "en": "Ingestion is billed",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/billing"
+            },
+            {
+              "pt": "Ingestão cobrada",
+              "en": "Ingestion is billed",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/billing"
+            }
+          ]
+        },
+        {
+          "table": "DeviceInfo",
+          "connectors": [
+            "Microsoft Defender XDR (MicrosoftThreatProtection)"
+          ],
+          "schema": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceinfo-table",
+          "license": [
+            {
+              "pt": "Defender for Endpoint (ou Defender for Servers)",
+              "en": "Defender for Endpoint (or Defender for Servers)",
+              "url": "https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-endpoint"
+            }
+          ],
+          "scope": [
+            "Tenant: eventos e alertas do Defender XDR transmitidos ao workspace"
+          ],
+          "scopeEn": [
+            "Tenant: Defender XDR events and alerts streamed to the workspace"
+          ],
+          "latency": [
+            {
+              "pt": "não comprovada para eventos de advanced hunting",
+              "en": "not confirmed for advanced hunting events",
+              "url": ""
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Alertas e incidentes sem cobrança; eventos de advanced hunting cobrados na ingestão",
+              "en": "Alerts and incidents are free; advanced hunting events are billed at ingestion",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/microsoft-365-defender-sentinel-integration#ingestion-costs"
+            }
+          ]
+        },
+        {
+          "table": "EasmAssetWebComponent_CL",
+          "connectors": [
+            "DefenderEASM"
+          ],
+          "schema": "https://github.com/Azure/MDEASM-Solutions",
+          "license": [
+            {
+              "pt": "Recurso Defender EASM no Azure, cobrado por ativo faturável (30 dias de teste)",
+              "en": "Defender EASM Azure resource, billed per billable asset (30 day trial)",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/understanding-billable-assets"
+            }
+          ],
+          "scope": [
+            "Recurso Defender EASM com data connection para o workspace (ativos aprovados)"
+          ],
+          "scopeEn": [
+            "Defender EASM resource with a data connection to the workspace (approved assets)"
+          ],
+          "latency": [
+            {
+              "pt": "Exportação diária, semanal ou mensal; a primeira carga começa em cerca de 30 minutos",
+              "en": "Daily, weekly or monthly export; the first load starts in about 30 minutes",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections"
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Ingestão cobrada no workspace, além do Defender EASM",
+              "en": "Workspace ingestion is billed, on top of Defender EASM",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections"
+            }
+          ]
+        },
+        {
+          "table": "EasmHostAsset_CL",
+          "connectors": [
+            "DefenderEASM"
+          ],
+          "schema": "https://github.com/Azure/MDEASM-Solutions",
+          "license": [
+            {
+              "pt": "Recurso Defender EASM no Azure, cobrado por ativo faturável (30 dias de teste)",
+              "en": "Defender EASM Azure resource, billed per billable asset (30 day trial)",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/understanding-billable-assets"
+            }
+          ],
+          "scope": [
+            "Recurso Defender EASM com data connection para o workspace (ativos aprovados)"
+          ],
+          "scopeEn": [
+            "Defender EASM resource with a data connection to the workspace (approved assets)"
+          ],
+          "latency": [
+            {
+              "pt": "Exportação diária, semanal ou mensal; a primeira carga começa em cerca de 30 minutos",
+              "en": "Daily, weekly or monthly export; the first load starts in about 30 minutes",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections"
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Ingestão cobrada no workspace, além do Defender EASM",
+              "en": "Workspace ingestion is billed, on top of Defender EASM",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections"
+            }
+          ]
+        },
+        {
+          "table": "EasmIpAddressAsset_CL",
+          "connectors": [
+            "DefenderEASM"
+          ],
+          "schema": "https://github.com/Azure/MDEASM-Solutions",
+          "license": [
+            {
+              "pt": "Recurso Defender EASM no Azure, cobrado por ativo faturável (30 dias de teste)",
+              "en": "Defender EASM Azure resource, billed per billable asset (30 day trial)",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/understanding-billable-assets"
+            }
+          ],
+          "scope": [
+            "Recurso Defender EASM com data connection para o workspace (ativos aprovados)"
+          ],
+          "scopeEn": [
+            "Defender EASM resource with a data connection to the workspace (approved assets)"
+          ],
+          "latency": [
+            {
+              "pt": "Exportação diária, semanal ou mensal; a primeira carga começa em cerca de 30 minutos",
+              "en": "Daily, weekly or monthly export; the first load starts in about 30 minutes",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections"
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Ingestão cobrada no workspace, além do Defender EASM",
+              "en": "Workspace ingestion is billed, on top of Defender EASM",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections"
+            }
+          ]
+        },
+        {
+          "table": "EasmRisk_CL",
+          "connectors": [
+            "DefenderEASM"
+          ],
+          "schema": "https://github.com/Azure/MDEASM-Solutions",
+          "license": [
+            {
+              "pt": "Recurso Defender EASM no Azure, cobrado por ativo faturável (30 dias de teste)",
+              "en": "Defender EASM Azure resource, billed per billable asset (30 day trial)",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/understanding-billable-assets"
+            }
+          ],
+          "scope": [
+            "Recurso Defender EASM com data connection para o workspace (ativos aprovados)"
+          ],
+          "scopeEn": [
+            "Defender EASM resource with a data connection to the workspace (approved assets)"
+          ],
+          "latency": [
+            {
+              "pt": "Exportação diária, semanal ou mensal; a primeira carga começa em cerca de 30 minutos",
+              "en": "Daily, weekly or monthly export; the first load starts in about 30 minutes",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections"
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Ingestão cobrada no workspace, além do Defender EASM",
+              "en": "Workspace ingestion is billed, on top of Defender EASM",
+              "url": "https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections"
+            }
+          ]
+        },
+        {
+          "table": "ExposureGraphEdges",
+          "connectors": [
+            "DefenderXdrOnly"
+          ],
+          "schema": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-exposuregraphedges-table",
+          "license": [
+            {
+              "pt": "Microsoft Security Exposure Management",
+              "en": "Microsoft Security Exposure Management",
+              "url": "https://learn.microsoft.com/en-us/security-exposure-management/microsoft-security-exposure-management"
+            }
+          ],
+          "scope": [
+            "Somente no advanced hunting do Defender XDR (o conector não transmite ao workspace)"
+          ],
+          "scopeEn": [
+            "Only in Defender XDR advanced hunting (the connector does not stream it to the workspace)"
+          ],
+          "latency": [
+            {
+              "pt": "não comprovada",
+              "en": "not confirmed",
+              "url": ""
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Não entra no workspace; consulta no advanced hunting",
+              "en": "Not ingested into the workspace; query it in advanced hunting",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/connect-microsoft-365-defender"
+            }
+          ]
+        },
+        {
+          "table": "ExposureGraphNodes",
+          "connectors": [
+            "DefenderXdrOnly"
+          ],
+          "schema": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-exposuregraphnodes-table",
+          "license": [
+            {
+              "pt": "Microsoft Security Exposure Management",
+              "en": "Microsoft Security Exposure Management",
+              "url": "https://learn.microsoft.com/en-us/security-exposure-management/microsoft-security-exposure-management"
+            }
+          ],
+          "scope": [
+            "Somente no advanced hunting do Defender XDR (o conector não transmite ao workspace)"
+          ],
+          "scopeEn": [
+            "Only in Defender XDR advanced hunting (the connector does not stream it to the workspace)"
+          ],
+          "latency": [
+            {
+              "pt": "não comprovada",
+              "en": "not confirmed",
+              "url": ""
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Não entra no workspace; consulta no advanced hunting",
+              "en": "Not ingested into the workspace; query it in advanced hunting",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/connect-microsoft-365-defender"
             }
           ]
         }
