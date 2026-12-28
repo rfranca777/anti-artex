@@ -2,7 +2,7 @@
 
 [Português (Brasil)](LEIA-ME.md)
 
-Version 3.3.1 of a solution in the [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions) format, generated from ANTI-ARTEX 8.0. **It is not listed in the Content Hub catalog and nothing here has been validated in production.** It is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE).
+Version 3.3.2 of a solution in the [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions) format, generated from ANTI-ARTEX 8.0. **It is not listed in the Content Hub catalog and nothing here has been validated in production.** It is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE).
 
 ## Start here
 
@@ -25,7 +25,7 @@ Version 3.3.1 of a solution in the [Content Hub](https://learn.microsoft.com/en-
 | Defender custom detections (preview) | 2 | [XDR Detections](Solutions/ANTI-ARTEX/XDR%20Detections/) | **Off.** If chosen, created **disabled**. |
 | Coverage by scenario | 16 scenarios | [COVERAGE.md](coverage/COVERAGE.md) | Source, schema, license, scope, latency and cost. |
 
-Package: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) and `3.3.1.zip` (both files), described in the [release notes](Solutions/ANTI-ARTEX/ReleaseNotes.md). 3.3.0 added watchlists, the playbook template, the Defender queries and detections and both languages, and carried the detection changes of 27 December 2026 (see [Known limits](#known-limits)); 3.3.1 only removes an internal reference from a query comment.
+Package: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) and `3.3.2.zip` (both files), described in the [release notes](Solutions/ANTI-ARTEX/ReleaseNotes.md). 3.3.0 added watchlists, the playbook template, the Defender queries and detections and both languages, and carried the detection changes of 27 December 2026 (see [Known limits](#known-limits)); 3.3.1 removed an internal reference from a query comment, and 3.3.2 fixes the deployment form in the Azure portal.
 
 In the main workbook, the SOC tab became a card that points to the **SOC Wallboard** workbook, which has the same panels. This keeps each resource under the [1 MB limit of Azure Resource Manager](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/best-practices#template-limits); no panel left the solution.
 

@@ -28,7 +28,7 @@
     },
     "releaseNotes": [
       {
-        "version": "3.3.1",
+        "version": "3.3.2",
         "title": "ANTI-ARTEX: Teams digest",
         "notes": [
           "Packaged in the ANTI-ARTEX solution. PT-BR: Incluído na solução ANTI-ARTEX."
@@ -225,7 +225,7 @@
       "location": "[resourceGroup().location]",
       "tags": {
         "hidden-SentinelTemplateName": "ARTEX-Teams-Digest",
-        "hidden-SentinelTemplateVersion": "3.3.1"
+        "hidden-SentinelTemplateVersion": "3.3.2"
       },
       "identity": {
         "type": "SystemAssigned"

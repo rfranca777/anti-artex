@@ -87,7 +87,7 @@
     "XDR Detections/AntiARTEX_D02_DefenderProtectionReduced.yaml"
   ],
   "BasePath": "C:\\GitHub\\Azure-Sentinel\\Solutions\\ANTI-ARTEX",
-  "Version": "3.3.1",
+  "Version": "3.3.2",
   "Metadata": "SolutionMetadata.json",
   "TemplateSpec": true
 }

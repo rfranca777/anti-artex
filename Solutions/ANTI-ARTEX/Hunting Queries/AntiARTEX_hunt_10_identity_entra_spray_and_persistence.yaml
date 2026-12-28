@@ -252,4 +252,4 @@ query: |-
 
   union isfuzzy=true C_Identity_Spray, C_Identity_PrivPersist, C_Identity_Risk, C_Identity_DeviceCode_Rogue, C_Identity_SprayRhythm, C_Identity_SpChange, C_Identity_CredentialPlusRole, C_Identity_PostContainment
   | order by Priority asc, LastSeen desc
-version: '3.3.1'
+version: '3.3.2'

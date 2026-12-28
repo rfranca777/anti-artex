@@ -154,5 +154,5 @@ incidentConfiguration:
     groupByCustomDetails: []
 suppressionEnabled: false
 suppressionDuration: '5h'
-version: '3.3.1'
+version: '3.3.2'
 kind: Scheduled

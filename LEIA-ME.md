@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Versão 3.3.1 de uma solução no formato do [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions), gerada a partir do ANTI-ARTEX 8.0. **Não está no catálogo da Content Hub e nada aqui foi validado em produção.** É um projeto da comunidade, não um produto da Microsoft, e não tem suporte oficial. Licença: [MIT](LICENSE).
+Versão 3.3.2 de uma solução no formato do [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions), gerada a partir do ANTI-ARTEX 8.0. **Não está no catálogo da Content Hub e nada aqui foi validado em produção.** É um projeto da comunidade, não um produto da Microsoft, e não tem suporte oficial. Licença: [MIT](LICENSE).
 
 ## Comece aqui
 
@@ -25,7 +25,7 @@ Versão 3.3.1 de uma solução no formato do [Content Hub](https://learn.microso
 | Custom detections do Defender (prévia) | 2 | [XDR Detections](Solutions/ANTI-ARTEX/XDR%20Detections/) | **Desligadas.** Se escolhidas, nascem **desabilitadas**. |
 | Cobertura por cenário | 16 cenários | [COBERTURA.md](coverage/COBERTURA.md) | Fonte, esquema, licença, escopo, latência e custo. |
 
-Pacote: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) e `3.3.1.zip` (os dois arquivos), descritos nas [notas de versão](Solutions/ANTI-ARTEX/ReleaseNotes.md). A 3.3.0 acrescentou watchlists, o modelo de playbook, as consultas e detections do Defender e os dois idiomas, e levou as mudanças de detecção de 27/12/2026 (veja [Limites conhecidos](#limites-conhecidos)); a 3.3.1 só tira uma referência interna de um comentário de consulta.
+Pacote: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) e `3.3.2.zip` (os dois arquivos), descritos nas [notas de versão](Solutions/ANTI-ARTEX/ReleaseNotes.md). A 3.3.0 acrescentou watchlists, o modelo de playbook, as consultas e detections do Defender e os dois idiomas, e levou as mudanças de detecção de 27/12/2026 (veja [Limites conhecidos](#limites-conhecidos)); a 3.3.1 tirou uma referência interna de um comentário de consulta, e a 3.3.2 corrige o formulário de instalação no portal do Azure.
 
 No workbook principal, a aba SOC virou um cartão que aponta para o workbook **SOC Wallboard**, que tem os mesmos painéis. Isso mantém cada recurso abaixo do [limite de 1 MB do Azure Resource Manager](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/best-practices#template-limits); nenhum painel saiu da solução.
 

@@ -161,4 +161,4 @@ query: |-
       WhereToLook = "Hunt by area > Human Baseline Disparity (14d Self-Baseline + UEBA Peer + Cadence)"
   | order by Priority asc, Events desc
   | take 50
-version: '3.3.1'
+version: '3.3.2'
