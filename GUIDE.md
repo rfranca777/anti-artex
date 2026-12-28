@@ -1,0 +1,127 @@
+# ANTI-ARTEX: guide
+
+[Start page](README.md) | [Português (Brasil)](GUIA.md)
+
+Version 3.3.3 of a solution in the [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions) format, generated from ANTI-ARTEX 8.0. **It is not listed in the Content Hub catalog and nothing here has been validated in production.** It is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE).
+
+## What is included
+
+| Item | Count | Where | How it arrives |
+|---|---|---|---|
+| Analytics rules (names `ANTI-ARTEX: ...`) | 10 | [Analytic Rules](Solutions/ANTI-ARTEX/Analytic%20Rules/) | Templates. No rule is created or enabled. |
+| Sentinel hunting queries | 34 (18 from the 8.0 hunts and 16 from the suite) | [Hunting Queries](Solutions/ANTI-ARTEX/Hunting%20Queries/) | Read-only hunting query templates; run or clone them. |
+| Defender Advanced Hunting queries (`ANTI-ARTEX XDR`) | 17 | [Hunting Queries](Solutions/ANTI-ARTEX/Hunting%20Queries/) | Read-only hunting query templates; copy the query to Defender Advanced hunting. |
+| Workbooks (EN and PT-BR) | 3 | [Workbooks](Solutions/ANTI-ARTEX/Workbooks/) | Templates; they open in English. |
+| Watchlists | 4 | [Watchlists](Solutions/ANTI-ARTEX/Watchlists/) | **Off.** Created only if you choose them. |
+| Teams digest playbook | 1 template | [Playbooks](Solutions/ANTI-ARTEX/Playbooks/) | Template only; its Logic App is created disabled. |
+| Defender custom detections (preview) | 2 | [XDR Detections](Solutions/ANTI-ARTEX/XDR%20Detections/) | **Off.** If chosen, created **disabled**. |
+| Coverage by scenario | 16 scenarios | [COVERAGE.md](coverage/COVERAGE.md) | Source, schema, license, scope, latency and cost. |
+
+Package: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) and `3.3.3.zip` (both files), described in the [release notes](Solutions/ANTI-ARTEX/ReleaseNotes.md). 3.3.0 added watchlists, the playbook template, the Defender queries and detections and both languages, and carried the detection changes of 27 December 2026 (see [Known limits](#known-limits)); 3.3.1 removed an internal reference from a query comment, 3.3.2 fixes the deployment form in the Azure portal and 3.3.3 lets the Defender portal list rule 08.
+
+In the main workbook, the SOC tab became a card that points to the **SOC Wallboard** workbook, which has the same panels. This keeps each resource under the [1 MB limit of Azure Resource Manager](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/best-practices#template-limits); no panel left the solution.
+
+## What turns on
+
+Nothing by itself:
+
+- Rules are [templates](https://learn.microsoft.com/en-us/azure/sentinel/create-analytics-rule-from-template): a rule exists only after you create it.
+- Hunting queries and workbooks run only when you open or run them.
+- Watchlists are created only if you select them.
+- Defender custom detections are created only if you select `DeployCustomDetection`, and are created disabled.
+- The playbook is a [template](https://learn.microsoft.com/en-us/azure/sentinel/automation/use-playbook-templates): no Logic App, role or automation rule is created by the deployment.
+
+## What you need
+
+- **Microsoft Sentinel Contributor** on the workspace resource group to [install content](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions-deploy#prerequisites).
+- **Data.** The solution brings no connector and requires no set of solutions. Install, from Content Hub, the Microsoft solutions for the sources you have (16, in 8 categories listed in the package description and in [COVERAGE.md](coverage/COVERAGE.md)). For AWS, prefer CloudTrail through the [S3/SQS connector with a federated role](https://learn.microsoft.com/en-us/azure/sentinel/connect-aws).
+- **Defender queries.** A Sentinel workspace [onboarded to the Defender portal](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender) and the Defender products that produce each table (listed in each query header; the YAML `description-detailed` repeats them). They arrive as read-only templates under Microsoft Sentinel > Hunting > Queries: run one there, or clone it to keep a saved copy in the workspace (not tested with this package). For the `ANTI-ARTEX XDR` queries, the tested path is to copy the query from the YAML file into Defender Advanced hunting (all 17 ran in a lab on 27 December 2026 with this code, H01-02 and H01-03 on a second attempt because the screen failed; cloning from the installed item was not tested). The texts are in English; the language choice exists in the workbooks and the Teams digest. Vulnerability (TVM) tables [do not reach Sentinel](https://learn.microsoft.com/en-us/azure/sentinel/connect-microsoft-365-defender#which-defender-xdr-tables-arent-supported-in-microsoft-sentinel); one query (H02-01) uses them.
+- **Defender detections.** Defender XDR and the workspace onboarded to the Defender portal; permission to [manage detections](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules#required-permissions-for-managing-custom-detections).
+- **GitHub.** Rule 04, hunt 03 and the workbook read the three audit log tables of the [connectors](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-tables-connectors-reference): `GitHubAuditLogsV2_CL`, `GitHubAuditLogsV3_CL` and the legacy `GitHubAuditLogPolling_CL`. Install only the one you use. In H06-01, GitHub is coverage only.
+- **Cost.** In the Analytics plan, the [query price is included](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-platform-logs#table-plans); what costs money is ingestion and retention ([Sentinel billing](https://learn.microsoft.com/en-us/azure/sentinel/billing)).
+
+## How to avoid noise
+
+- Enable one rule at a time, after running its query over the real window and counting alerts per day.
+- **One producer per signal:** do not run a rule and a Defender custom detection for the same behavior, and do not count a Sentinel query and its `ANTI-ARTEX XDR` variant as two findings.
+- A rule alerts only on evidence [ingested](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay) since its previous run, so the same activity does not alert again on every run.
+- In the analytics rules and hunting queries, a generic count (secret reads, `listKeys`) or a Device Code sign-in without a risk signal is P2: a lead, not an incident.
+- Also P2 now, not P1, when the link is not proven: chains linked only by IP (rule 10, hunt 16); credential plus role on another object or in reverse order (rule 07); IIS execution without a proven worker process (rule 01); an IMDS probe against another app (rule 03); short and full host names (rule 08); different identities (hunt 12); loopback traffic near Defender collection (hunt 16).
+- `EgressIPs`: add your known egress and proxy addresses, so normal traffic is not read as a new origin.
+- `ARTEX_Decoys`: put only real decoys there, because a touch on an account, host or web route is P1 (a route seen only in a command line is P2).
+- `ARTEX_AnalystWorkstations`: only valid, non-expired entries lower sample handling candidates from P1 to P2.
+- `ARTEX_IOCs`: indicator hits are enrichment, never P1 on their own.
+- H07-01: without an approved list, only agents with privileged writes are findings, plus an Info row with the inventory count. To list your approved agents, clone it and fill `let ApprovedAgentIds = dynamic([...]);` in the copy.
+- Hunting results are leads to review, not verdicts.
+- Teams digest: keep `Priorities` at P1 first.
+
+## Known limits
+
+- Rules 02 and 10 can repeat an alert once when a mirrored copy of the same data arrives late.
+- The P1 of rule 02 links the marker and the secret reads by IP within 60 minutes, not by identity.
+- Rule 10 does not alert again when only a late earlier event completes a chain it had already seen.
+- A missed or failed rule run is not covered by the ingestion filter.
+- A rule only covers late data up to its window minus its frequency: about 1 h 45 min in rule 10, 2 h in rules 02 and 05, 2 h 45 min in rules 06, 07 and 08 and 5 h in rule 01. Data arriving later does not alert.
+- The workbook conclusion and the Teams digest did not change: there every successful Device Code sign-in, and a chain of 4 or more stages linked only by IP, are still P1.
+- The Defender XDR variant of H01-02 does not declare missing signals, and its `graph-match` was not handled for large graphs.
+- Nothing has been validated in production.
+
+## Watchlists
+
+Before turning any list on, check that none of the aliases `ARTEX_IOCs`, `ARTEX_Decoys`, `EgressIPs` and `ARTEX_AnalystWorkstations` exists in the workspace: the deployment creates or updates it ([watchlist create or update](https://learn.microsoft.com/en-us/rest/api/securityinsights/watchlists/create-or-update)). Use only [incremental mode](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes), never Complete. All lists are off by default.
+
+- `ARTEX_IOCs` (public indicators of ANTI-ARTEX 8.0, sent as CSV): Use only on the first install. If you deploy it again with this option on, rows you removed come back and rows you edited appear twice; rows you added stay. (Seen in a lab test with the REST API on a test list; not tested through the package.)
+- `ARTEX_Decoys`, `EgressIPs`, `ARTEX_AnalystWorkstations` (created empty, sent without CSV, and need `confirmCreateNewOrgWatchlists`): If the alias already exists, leave this unchecked. In a lab test with the REST API, a redeploy without CSV rewrote the settings and kept the items; this was not tested through the package.
+- The files in [Watchlists](Solutions/ANTI-ARTEX/Watchlists/) are direct PUTs of one list, with the same switches, off by default.
+
+In `ARTEX_Decoys`, add a `Kind` column: `account`, `host` or `path`. Without it, a value matches account names, web path segments and command lines; a value starting with `/` is a route.
+
+Without a list, the parts that look for its entries (IOCs, decoys) find nothing, and the filters that use it are not applied (`EgressIPs`: more rows; `ARTEX_AnalystWorkstations`: no priority demotion). A query with several sources can return partial results instead of empty. No result is not proof that nothing happened.
+
+## Teams digest playbook
+
+Deploying the solution stores a playbook template (**Automation** > **Playbook templates**) and creates no Logic App. The digest runs on a schedule, not on incidents, so it needs no automation rule. Each step is separate, with its own confirmation:
+
+1. Create a playbook from the template. The Logic App is created **disabled** (`EnableAfterDeploy` false).
+2. Give its managed identity only [Log Analytics Reader](https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles/monitor#log-analytics-reader), on the workspace only. The packaged template does not assign roles.
+3. Confirm the destination with its owner, then authorize the [Microsoft Teams connection](https://learn.microsoft.com/en-us/connectors/teams/).
+4. Turn the schedule on only with a separate approval. Turning it on (or creating it with `EnableAfterDeploy` true) can send the digest immediately, because the [Recurrence trigger](https://learn.microsoft.com/en-us/azure/connectors/connectors-native-recurrence) has no `startTime`; do not run the trigger manually afterwards.
+
+`MessageLanguage` is `en` (default) or `pt`. With the default 70 minute recency and hourly schedule, **the same row can be posted twice**. Each of the five queries carries the whole conclusion guard; the connector allows [100 seconds per query](https://learn.microsoft.com/en-us/connectors/azuremonitorlogs/), and the real duration has not been measured. Creating it from the gallery has not been tested in a tenant.
+
+## Defender custom detections (preview)
+
+With `DeployCustomDetection` true, the package creates the 2 detections, **disabled**, and registers them as [Defender-level content](https://learn.microsoft.com/en-us/defender-xdr/content-hub-defender#install-defender-level-content), the way official solutions do (a deployment with the MicrosoftSecurity extension plus a `CustomDetection` template). If Defender shows the detection as read-only solution content, create a copy, enable the copy, and undo by disabling or deleting the copy.
+
+| Detection | What it looks for | Overlaps |
+|---|---|---|
+| D01 | each shell, recon or discovery command started by `w3wp.exe` up to 60 min **after** the same instance compiled or loaded `App_Web_*` (derived from hunt H02-01) | rule 01 |
+| D02 | each command that creates a Defender exclusion, turns protection off, changes another Defender preference or deletes shadow copies, **followed** by a protection change recorded on the same device within 15 min: **time correlation**; the `Correlation` column says whether the change is of the command's class (derived from hunt H04-01) | rule 01 |
+
+Each result is the command event itself (its `Timestamp` and `ReportId`). D01 requires `DeviceProcessEvents`; without `DeviceImageLoadEvents` it runs with the compile trigger only ([`union isfuzzy=true`](https://learn.microsoft.com/en-us/kusto/query/union-operator)). A custom detection requires [Timestamp, ReportId and the entity identifier from the same event](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules#required-columns-in-the-query-results), so the other hunts do not become detections.
+
+Requirements: a license with Defender XDR and a workspace onboarded to the Defender portal; permission to [manage detections](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules#required-permissions-for-managing-custom-detections). Schedule: 1 hour, with a [fixed 4 hour lookback](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules#lookback).
+
+Known limits:
+
+- **D01:** a legitimate application command right after a deployment or restart also alerts.
+- **D02:** time correlation per device, not proof of cause. A change is a write (`RegistryValueSet`) under `Windows Defender\Exclusions` or a `DefenderDisabled` event. `TamperingAttempt` is an attempt, not a change ([tamper protection](https://learn.microsoft.com/en-us/defender-endpoint/tamper-protection-overview)). `Correlation = temporal_same_class` when the change is of the command's class, `temporal_only` otherwise.
+
+## Before you enable any rule or detection
+
+1. Run the query over the real window and count alerts per day; set a ceiling.
+2. Test legitimate cases (deployment, maintenance, management agents) and missing sources.
+3. Measure the source delay ([ingestion latency](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-ingestion-time)) and the billable volume per source.
+4. Write down each item you enable, so you can undo it:
+
+| Enabled item | Where | Date and who | How to undo |
+|---|---|---|---|
+| (rule or detection) | (workspace or Defender) | | disable or delete; the original template rule stays as it was |
+
+Updating the solution does not fix rules or copies you already created or enabled ([copies are not overwritten](https://learn.microsoft.com/en-us/defender-xdr/content-hub-defender#update-an-installed-solution)).
+
+## Update and remove
+
+- New version: deploy the new `mainTemplate.json` again, keeping the watchlist options off (see the warning above).
+- Incremental deployment [does not delete](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes) what left the package: delete removed items separately.
+- Remove: [delete the solution from Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions-delete) (not checked for a package deployed outside the catalog). Created rules, saved workbooks, watchlists, playbooks and custom detections are removed separately.

@@ -146,4 +146,4 @@ query: |-
 
   union isfuzzy=true C_MachineKey_Search, C_ThirdParty_Edr, C_Linux_Memfd_Persist, C_Sql_PostExploit
   | order by Priority asc, LastSeen desc
-version: '3.3.2'
+version: '3.3.3'

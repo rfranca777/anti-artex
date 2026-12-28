@@ -434,4 +434,4 @@ query: |-
   | project Priority = iff(Near and Priority == "P1", "P2", Priority), Affected, Finding, Action, Evidence = iff(Near, strcat(Evidence, "; loopback near a Defender collection (SenseIR), origin not proven"), Evidence), LastSeen, Events, Area, WhereToLook, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed)
   | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, LastSeen desc
   | take 100
-version: '3.3.2'
+version: '3.3.3'

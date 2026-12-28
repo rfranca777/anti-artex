@@ -216,4 +216,4 @@ query: |-
   union isfuzzy=true BranchA, BranchB, BranchC, BranchD
   | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, LastSeen desc
   | take 100
-version: '3.3.2'
+version: '3.3.3'

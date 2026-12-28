@@ -124,350 +124,350 @@
   },
   "variables": {
     "_solutionName": "ANTI-ARTEX",
-    "_solutionVersion": "3.3.2",
+    "_solutionVersion": "3.3.3",
     "solutionId": "anti-artex-community.azure-sentinel-solution-anti-artex",
     "_solutionId": "[variables('solutionId')]",
     "workspaceResourceId": "[resourceId('microsoft.OperationalInsights/Workspaces', parameters('workspace'))]",
-    "workbookVersion1": "3.3.2",
+    "workbookVersion1": "3.3.3",
     "workbookContentId1": "AntiARTEXAgenticAttackWorkbook",
     "workbookId1": "[resourceId('Microsoft.Insights/workbooks', variables('workbookContentId1'))]",
     "workbookTemplateSpecName1": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-wb-',uniquestring(variables('_workbookContentId1'))))]",
     "_workbookContentId1": "[variables('workbookContentId1')]",
     "_workbookcontentProductId1": "[concat(take(variables('_solutionId'),50),'-','wb','-', uniqueString(concat(variables('_solutionId'),'-','Workbook','-',variables('_workbookContentId1'),'-', variables('workbookVersion1'))))]",
-    "workbookVersion2": "3.3.2",
+    "workbookVersion2": "3.3.3",
     "workbookContentId2": "AntiARTEXHuntingSuiteWorkbook",
     "workbookId2": "[resourceId('Microsoft.Insights/workbooks', variables('workbookContentId2'))]",
     "workbookTemplateSpecName2": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-wb-',uniquestring(variables('_workbookContentId2'))))]",
     "_workbookContentId2": "[variables('workbookContentId2')]",
     "_workbookcontentProductId2": "[concat(take(variables('_solutionId'),50),'-','wb','-', uniqueString(concat(variables('_solutionId'),'-','Workbook','-',variables('_workbookContentId2'),'-', variables('workbookVersion2'))))]",
-    "workbookVersion3": "3.3.2",
+    "workbookVersion3": "3.3.3",
     "workbookContentId3": "AntiARTEXSOCWallboardWorkbook",
     "workbookId3": "[resourceId('Microsoft.Insights/workbooks', variables('workbookContentId3'))]",
     "workbookTemplateSpecName3": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-wb-',uniquestring(variables('_workbookContentId3'))))]",
     "_workbookContentId3": "[variables('workbookContentId3')]",
     "_workbookcontentProductId3": "[concat(take(variables('_solutionId'),50),'-','wb','-', uniqueString(concat(variables('_solutionId'),'-','Workbook','-',variables('_workbookContentId3'),'-', variables('workbookVersion3'))))]",
     "analyticRuleObject1": {
-      "analyticRuleVersion1": "3.3.2",
+      "analyticRuleVersion1": "3.3.3",
       "_analyticRulecontentId1": "3f0c5ca1-21f2-5a53-a5fb-aca40dc447e1",
       "analyticRuleId1": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '3f0c5ca1-21f2-5a53-a5fb-aca40dc447e1')]",
       "analyticRuleTemplateSpecName1": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-ar-',uniquestring('3f0c5ca1-21f2-5a53-a5fb-aca40dc447e1')))]",
-      "_analyticRulecontentProductId1": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','3f0c5ca1-21f2-5a53-a5fb-aca40dc447e1','-', '3.3.2')))]"
+      "_analyticRulecontentProductId1": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','3f0c5ca1-21f2-5a53-a5fb-aca40dc447e1','-', '3.3.3')))]"
     },
     "analyticRuleObject2": {
-      "analyticRuleVersion2": "3.3.2",
+      "analyticRuleVersion2": "3.3.3",
       "_analyticRulecontentId2": "306605b0-f2ee-521e-a2a6-2aebbfe43baa",
       "analyticRuleId2": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '306605b0-f2ee-521e-a2a6-2aebbfe43baa')]",
       "analyticRuleTemplateSpecName2": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-ar-',uniquestring('306605b0-f2ee-521e-a2a6-2aebbfe43baa')))]",
-      "_analyticRulecontentProductId2": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','306605b0-f2ee-521e-a2a6-2aebbfe43baa','-', '3.3.2')))]"
+      "_analyticRulecontentProductId2": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','306605b0-f2ee-521e-a2a6-2aebbfe43baa','-', '3.3.3')))]"
     },
     "analyticRuleObject3": {
-      "analyticRuleVersion3": "3.3.2",
+      "analyticRuleVersion3": "3.3.3",
       "_analyticRulecontentId3": "3b9651ce-f16a-5652-897a-3c33c0f1b327",
       "analyticRuleId3": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '3b9651ce-f16a-5652-897a-3c33c0f1b327')]",
       "analyticRuleTemplateSpecName3": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-ar-',uniquestring('3b9651ce-f16a-5652-897a-3c33c0f1b327')))]",
-      "_analyticRulecontentProductId3": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','3b9651ce-f16a-5652-897a-3c33c0f1b327','-', '3.3.2')))]"
+      "_analyticRulecontentProductId3": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','3b9651ce-f16a-5652-897a-3c33c0f1b327','-', '3.3.3')))]"
     },
     "analyticRuleObject4": {
-      "analyticRuleVersion4": "3.3.2",
+      "analyticRuleVersion4": "3.3.3",
       "_analyticRulecontentId4": "ec138e0d-b27e-5371-ad7d-e7ed7ccd33a5",
       "analyticRuleId4": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', 'ec138e0d-b27e-5371-ad7d-e7ed7ccd33a5')]",
       "analyticRuleTemplateSpecName4": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-ar-',uniquestring('ec138e0d-b27e-5371-ad7d-e7ed7ccd33a5')))]",
-      "_analyticRulecontentProductId4": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','ec138e0d-b27e-5371-ad7d-e7ed7ccd33a5','-', '3.3.2')))]"
+      "_analyticRulecontentProductId4": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','ec138e0d-b27e-5371-ad7d-e7ed7ccd33a5','-', '3.3.3')))]"
     },
     "analyticRuleObject5": {
-      "analyticRuleVersion5": "3.3.2",
+      "analyticRuleVersion5": "3.3.3",
       "_analyticRulecontentId5": "54d07a81-aae9-5f3a-b4a4-48a69d2b0ee7",
       "analyticRuleId5": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '54d07a81-aae9-5f3a-b4a4-48a69d2b0ee7')]",
       "analyticRuleTemplateSpecName5": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-ar-',uniquestring('54d07a81-aae9-5f3a-b4a4-48a69d2b0ee7')))]",
-      "_analyticRulecontentProductId5": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','54d07a81-aae9-5f3a-b4a4-48a69d2b0ee7','-', '3.3.2')))]"
+      "_analyticRulecontentProductId5": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','54d07a81-aae9-5f3a-b4a4-48a69d2b0ee7','-', '3.3.3')))]"
     },
     "analyticRuleObject6": {
-      "analyticRuleVersion6": "3.3.2",
+      "analyticRuleVersion6": "3.3.3",
       "_analyticRulecontentId6": "8c27b0d5-ece5-5d31-9467-83f5d974eec8",
       "analyticRuleId6": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '8c27b0d5-ece5-5d31-9467-83f5d974eec8')]",
       "analyticRuleTemplateSpecName6": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-ar-',uniquestring('8c27b0d5-ece5-5d31-9467-83f5d974eec8')))]",
-      "_analyticRulecontentProductId6": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','8c27b0d5-ece5-5d31-9467-83f5d974eec8','-', '3.3.2')))]"
+      "_analyticRulecontentProductId6": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','8c27b0d5-ece5-5d31-9467-83f5d974eec8','-', '3.3.3')))]"
     },
     "analyticRuleObject7": {
-      "analyticRuleVersion7": "3.3.2",
+      "analyticRuleVersion7": "3.3.3",
       "_analyticRulecontentId7": "6d7216e5-8325-5121-bca7-fd522ece1e4d",
       "analyticRuleId7": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '6d7216e5-8325-5121-bca7-fd522ece1e4d')]",
       "analyticRuleTemplateSpecName7": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-ar-',uniquestring('6d7216e5-8325-5121-bca7-fd522ece1e4d')))]",
-      "_analyticRulecontentProductId7": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','6d7216e5-8325-5121-bca7-fd522ece1e4d','-', '3.3.2')))]"
+      "_analyticRulecontentProductId7": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','6d7216e5-8325-5121-bca7-fd522ece1e4d','-', '3.3.3')))]"
     },
     "analyticRuleObject8": {
-      "analyticRuleVersion8": "3.3.2",
+      "analyticRuleVersion8": "3.3.3",
       "_analyticRulecontentId8": "231ad401-1f4d-5607-9c4c-1ac7d66b7f23",
       "analyticRuleId8": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '231ad401-1f4d-5607-9c4c-1ac7d66b7f23')]",
       "analyticRuleTemplateSpecName8": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-ar-',uniquestring('231ad401-1f4d-5607-9c4c-1ac7d66b7f23')))]",
-      "_analyticRulecontentProductId8": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','231ad401-1f4d-5607-9c4c-1ac7d66b7f23','-', '3.3.2')))]"
+      "_analyticRulecontentProductId8": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','231ad401-1f4d-5607-9c4c-1ac7d66b7f23','-', '3.3.3')))]"
     },
     "analyticRuleObject9": {
-      "analyticRuleVersion9": "3.3.2",
+      "analyticRuleVersion9": "3.3.3",
       "_analyticRulecontentId9": "130bea11-b5d3-5672-bd8c-824199970fff",
       "analyticRuleId9": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '130bea11-b5d3-5672-bd8c-824199970fff')]",
       "analyticRuleTemplateSpecName9": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-ar-',uniquestring('130bea11-b5d3-5672-bd8c-824199970fff')))]",
-      "_analyticRulecontentProductId9": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','130bea11-b5d3-5672-bd8c-824199970fff','-', '3.3.2')))]"
+      "_analyticRulecontentProductId9": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','130bea11-b5d3-5672-bd8c-824199970fff','-', '3.3.3')))]"
     },
     "analyticRuleObject10": {
-      "analyticRuleVersion10": "3.3.2",
+      "analyticRuleVersion10": "3.3.3",
       "_analyticRulecontentId10": "165bf816-4ab2-55d9-84dd-5cb4d29b9228",
       "analyticRuleId10": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '165bf816-4ab2-55d9-84dd-5cb4d29b9228')]",
       "analyticRuleTemplateSpecName10": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-ar-',uniquestring('165bf816-4ab2-55d9-84dd-5cb4d29b9228')))]",
-      "_analyticRulecontentProductId10": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','165bf816-4ab2-55d9-84dd-5cb4d29b9228','-', '3.3.2')))]"
+      "_analyticRulecontentProductId10": "[concat(take(variables('_solutionId'),50),'-','ar','-', uniqueString(concat(variables('_solutionId'),'-','AnalyticsRule','-','165bf816-4ab2-55d9-84dd-5cb4d29b9228','-', '3.3.3')))]"
     },
     "huntingQueryObject1": {
-      "huntingQueryVersion1": "3.3.2",
+      "huntingQueryVersion1": "3.3.3",
       "_huntingQuerycontentId1": "f68245e4-2091-52b9-97e5-1e146d65d70c",
       "huntingQueryTemplateSpecName1": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('f68245e4-2091-52b9-97e5-1e146d65d70c')))]"
     },
     "huntingQueryObject2": {
-      "huntingQueryVersion2": "3.3.2",
+      "huntingQueryVersion2": "3.3.3",
       "_huntingQuerycontentId2": "6e80857f-e382-5cfd-b394-bf3eade40230",
       "huntingQueryTemplateSpecName2": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('6e80857f-e382-5cfd-b394-bf3eade40230')))]"
     },
     "huntingQueryObject3": {
-      "huntingQueryVersion3": "3.3.2",
+      "huntingQueryVersion3": "3.3.3",
       "_huntingQuerycontentId3": "61a9a484-0ac9-5b21-bc32-6116090e2a43",
       "huntingQueryTemplateSpecName3": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('61a9a484-0ac9-5b21-bc32-6116090e2a43')))]"
     },
     "huntingQueryObject4": {
-      "huntingQueryVersion4": "3.3.2",
+      "huntingQueryVersion4": "3.3.3",
       "_huntingQuerycontentId4": "8a018cc5-0693-5124-bea5-c2adae1416c4",
       "huntingQueryTemplateSpecName4": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('8a018cc5-0693-5124-bea5-c2adae1416c4')))]"
     },
     "huntingQueryObject5": {
-      "huntingQueryVersion5": "3.3.2",
+      "huntingQueryVersion5": "3.3.3",
       "_huntingQuerycontentId5": "c88d24d4-dc36-53f8-bfa0-cd5e806706ab",
       "huntingQueryTemplateSpecName5": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('c88d24d4-dc36-53f8-bfa0-cd5e806706ab')))]"
     },
     "huntingQueryObject6": {
-      "huntingQueryVersion6": "3.3.2",
+      "huntingQueryVersion6": "3.3.3",
       "_huntingQuerycontentId6": "6dc8482f-c244-578d-a25e-102fa04ff706",
       "huntingQueryTemplateSpecName6": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('6dc8482f-c244-578d-a25e-102fa04ff706')))]"
     },
     "huntingQueryObject7": {
-      "huntingQueryVersion7": "3.3.2",
+      "huntingQueryVersion7": "3.3.3",
       "_huntingQuerycontentId7": "e282b8df-2e1a-59f8-8c03-64b31bed7d2e",
       "huntingQueryTemplateSpecName7": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('e282b8df-2e1a-59f8-8c03-64b31bed7d2e')))]"
     },
     "huntingQueryObject8": {
-      "huntingQueryVersion8": "3.3.2",
+      "huntingQueryVersion8": "3.3.3",
       "_huntingQuerycontentId8": "b13a0145-1932-5509-9014-46f1c041bb37",
       "huntingQueryTemplateSpecName8": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('b13a0145-1932-5509-9014-46f1c041bb37')))]"
     },
     "huntingQueryObject9": {
-      "huntingQueryVersion9": "3.3.2",
+      "huntingQueryVersion9": "3.3.3",
       "_huntingQuerycontentId9": "8049011e-f9b1-5b18-8bf7-2cd0623703b4",
       "huntingQueryTemplateSpecName9": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('8049011e-f9b1-5b18-8bf7-2cd0623703b4')))]"
     },
     "huntingQueryObject10": {
-      "huntingQueryVersion10": "3.3.2",
+      "huntingQueryVersion10": "3.3.3",
       "_huntingQuerycontentId10": "6d05c0bc-19eb-5502-8474-69c4413184d7",
       "huntingQueryTemplateSpecName10": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('6d05c0bc-19eb-5502-8474-69c4413184d7')))]"
     },
     "huntingQueryObject11": {
-      "huntingQueryVersion11": "3.3.2",
+      "huntingQueryVersion11": "3.3.3",
       "_huntingQuerycontentId11": "5d8d57be-ec60-57e9-95d7-052b0a2658f9",
       "huntingQueryTemplateSpecName11": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('5d8d57be-ec60-57e9-95d7-052b0a2658f9')))]"
     },
     "huntingQueryObject12": {
-      "huntingQueryVersion12": "3.3.2",
+      "huntingQueryVersion12": "3.3.3",
       "_huntingQuerycontentId12": "1768fd05-17eb-57ab-9bbe-0f48026e25d0",
       "huntingQueryTemplateSpecName12": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('1768fd05-17eb-57ab-9bbe-0f48026e25d0')))]"
     },
     "huntingQueryObject13": {
-      "huntingQueryVersion13": "3.3.2",
+      "huntingQueryVersion13": "3.3.3",
       "_huntingQuerycontentId13": "9f76bc44-e5a3-595a-9989-383bc95ecd4e",
       "huntingQueryTemplateSpecName13": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('9f76bc44-e5a3-595a-9989-383bc95ecd4e')))]"
     },
     "huntingQueryObject14": {
-      "huntingQueryVersion14": "3.3.2",
+      "huntingQueryVersion14": "3.3.3",
       "_huntingQuerycontentId14": "f51f21b5-61b7-52aa-bcb8-a5ac12038361",
       "huntingQueryTemplateSpecName14": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('f51f21b5-61b7-52aa-bcb8-a5ac12038361')))]"
     },
     "huntingQueryObject15": {
-      "huntingQueryVersion15": "3.3.2",
+      "huntingQueryVersion15": "3.3.3",
       "_huntingQuerycontentId15": "afb9389f-9e90-5355-8fc1-76096e50603a",
       "huntingQueryTemplateSpecName15": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('afb9389f-9e90-5355-8fc1-76096e50603a')))]"
     },
     "huntingQueryObject16": {
-      "huntingQueryVersion16": "3.3.2",
+      "huntingQueryVersion16": "3.3.3",
       "_huntingQuerycontentId16": "c65c7431-f4fc-5187-9ce5-32a0988dc2c2",
       "huntingQueryTemplateSpecName16": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('c65c7431-f4fc-5187-9ce5-32a0988dc2c2')))]"
     },
     "huntingQueryObject17": {
-      "huntingQueryVersion17": "3.3.2",
+      "huntingQueryVersion17": "3.3.3",
       "_huntingQuerycontentId17": "79a8bf84-82f2-59ca-968c-4f9a7c994076",
       "huntingQueryTemplateSpecName17": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('79a8bf84-82f2-59ca-968c-4f9a7c994076')))]"
     },
     "huntingQueryObject18": {
-      "huntingQueryVersion18": "3.3.2",
+      "huntingQueryVersion18": "3.3.3",
       "_huntingQuerycontentId18": "c41577ed-49fa-5787-8cc9-09f34cca2227",
       "huntingQueryTemplateSpecName18": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('c41577ed-49fa-5787-8cc9-09f34cca2227')))]"
     },
     "huntingQueryObject19": {
-      "huntingQueryVersion19": "3.3.2",
+      "huntingQueryVersion19": "3.3.3",
       "_huntingQuerycontentId19": "0e247f83-6ba1-5db0-9828-723a1ed3edd3",
       "huntingQueryTemplateSpecName19": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('0e247f83-6ba1-5db0-9828-723a1ed3edd3')))]"
     },
     "huntingQueryObject20": {
-      "huntingQueryVersion20": "3.3.2",
+      "huntingQueryVersion20": "3.3.3",
       "_huntingQuerycontentId20": "e4f2eb8d-eaf4-57f3-af65-622dbddad8b7",
       "huntingQueryTemplateSpecName20": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('e4f2eb8d-eaf4-57f3-af65-622dbddad8b7')))]"
     },
     "huntingQueryObject21": {
-      "huntingQueryVersion21": "3.3.2",
+      "huntingQueryVersion21": "3.3.3",
       "_huntingQuerycontentId21": "bf73c4b4-9751-565d-b69d-d909043afa5c",
       "huntingQueryTemplateSpecName21": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('bf73c4b4-9751-565d-b69d-d909043afa5c')))]"
     },
     "huntingQueryObject22": {
-      "huntingQueryVersion22": "3.3.2",
+      "huntingQueryVersion22": "3.3.3",
       "_huntingQuerycontentId22": "6dfa63f6-b789-50c1-8156-d941880e8d7c",
       "huntingQueryTemplateSpecName22": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('6dfa63f6-b789-50c1-8156-d941880e8d7c')))]"
     },
     "huntingQueryObject23": {
-      "huntingQueryVersion23": "3.3.2",
+      "huntingQueryVersion23": "3.3.3",
       "_huntingQuerycontentId23": "bf0bd2e2-d5bb-5c8d-b2c8-74fa4d0daa8c",
       "huntingQueryTemplateSpecName23": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('bf0bd2e2-d5bb-5c8d-b2c8-74fa4d0daa8c')))]"
     },
     "huntingQueryObject24": {
-      "huntingQueryVersion24": "3.3.2",
+      "huntingQueryVersion24": "3.3.3",
       "_huntingQuerycontentId24": "d6d62b61-90e3-5653-819d-f4d441bcdf32",
       "huntingQueryTemplateSpecName24": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('d6d62b61-90e3-5653-819d-f4d441bcdf32')))]"
     },
     "huntingQueryObject25": {
-      "huntingQueryVersion25": "3.3.2",
+      "huntingQueryVersion25": "3.3.3",
       "_huntingQuerycontentId25": "f5c5052b-3f47-58b0-95ed-7b0215720ec1",
       "huntingQueryTemplateSpecName25": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('f5c5052b-3f47-58b0-95ed-7b0215720ec1')))]"
     },
     "huntingQueryObject26": {
-      "huntingQueryVersion26": "3.3.2",
+      "huntingQueryVersion26": "3.3.3",
       "_huntingQuerycontentId26": "88fe18e9-54c2-5bc0-882c-779fb7a0312d",
       "huntingQueryTemplateSpecName26": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('88fe18e9-54c2-5bc0-882c-779fb7a0312d')))]"
     },
     "huntingQueryObject27": {
-      "huntingQueryVersion27": "3.3.2",
+      "huntingQueryVersion27": "3.3.3",
       "_huntingQuerycontentId27": "788ccf74-c36b-5fae-a650-6f4b30ab5900",
       "huntingQueryTemplateSpecName27": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('788ccf74-c36b-5fae-a650-6f4b30ab5900')))]"
     },
     "huntingQueryObject28": {
-      "huntingQueryVersion28": "3.3.2",
+      "huntingQueryVersion28": "3.3.3",
       "_huntingQuerycontentId28": "bc9c389e-c4e6-5b7a-8767-0c2294573a31",
       "huntingQueryTemplateSpecName28": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('bc9c389e-c4e6-5b7a-8767-0c2294573a31')))]"
     },
     "huntingQueryObject29": {
-      "huntingQueryVersion29": "3.3.2",
+      "huntingQueryVersion29": "3.3.3",
       "_huntingQuerycontentId29": "24ae9d59-5fba-5e2e-ab00-3d6d938caaf3",
       "huntingQueryTemplateSpecName29": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('24ae9d59-5fba-5e2e-ab00-3d6d938caaf3')))]"
     },
     "huntingQueryObject30": {
-      "huntingQueryVersion30": "3.3.2",
+      "huntingQueryVersion30": "3.3.3",
       "_huntingQuerycontentId30": "17dd1645-b61d-50c3-be34-5cf9209c1613",
       "huntingQueryTemplateSpecName30": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('17dd1645-b61d-50c3-be34-5cf9209c1613')))]"
     },
     "huntingQueryObject31": {
-      "huntingQueryVersion31": "3.3.2",
+      "huntingQueryVersion31": "3.3.3",
       "_huntingQuerycontentId31": "295e7c91-6441-5014-8250-78fd51e23671",
       "huntingQueryTemplateSpecName31": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('295e7c91-6441-5014-8250-78fd51e23671')))]"
     },
     "huntingQueryObject32": {
-      "huntingQueryVersion32": "3.3.2",
+      "huntingQueryVersion32": "3.3.3",
       "_huntingQuerycontentId32": "61bb2077-b82c-5bc7-9827-7847beeadd40",
       "huntingQueryTemplateSpecName32": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('61bb2077-b82c-5bc7-9827-7847beeadd40')))]"
     },
     "huntingQueryObject33": {
-      "huntingQueryVersion33": "3.3.2",
+      "huntingQueryVersion33": "3.3.3",
       "_huntingQuerycontentId33": "7cfbb489-b01e-5415-b26a-7bdd34e11a40",
       "huntingQueryTemplateSpecName33": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('7cfbb489-b01e-5415-b26a-7bdd34e11a40')))]"
     },
     "huntingQueryObject34": {
-      "huntingQueryVersion34": "3.3.2",
+      "huntingQueryVersion34": "3.3.3",
       "_huntingQuerycontentId34": "b6fc60d9-f299-5c69-bd1b-5b15f15a05ef",
       "huntingQueryTemplateSpecName34": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('b6fc60d9-f299-5c69-bd1b-5b15f15a05ef')))]"
     },
     "huntingQueryObject35": {
-      "huntingQueryVersion35": "3.3.2",
+      "huntingQueryVersion35": "3.3.3",
       "_huntingQuerycontentId35": "23a005ca-1424-5dbf-9023-42968d9d3b1a",
       "huntingQueryTemplateSpecName35": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('23a005ca-1424-5dbf-9023-42968d9d3b1a')))]"
     },
     "huntingQueryObject36": {
-      "huntingQueryVersion36": "3.3.2",
+      "huntingQueryVersion36": "3.3.3",
       "_huntingQuerycontentId36": "ed419817-b680-5249-a3f8-737f0ab2609b",
       "huntingQueryTemplateSpecName36": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('ed419817-b680-5249-a3f8-737f0ab2609b')))]"
     },
     "huntingQueryObject37": {
-      "huntingQueryVersion37": "3.3.2",
+      "huntingQueryVersion37": "3.3.3",
       "_huntingQuerycontentId37": "1512a8d3-0f82-565e-9bb8-180c7bde7b28",
       "huntingQueryTemplateSpecName37": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('1512a8d3-0f82-565e-9bb8-180c7bde7b28')))]"
     },
     "huntingQueryObject38": {
-      "huntingQueryVersion38": "3.3.2",
+      "huntingQueryVersion38": "3.3.3",
       "_huntingQuerycontentId38": "ca3748c7-f8ac-5bb4-abb3-47b31b4aca65",
       "huntingQueryTemplateSpecName38": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('ca3748c7-f8ac-5bb4-abb3-47b31b4aca65')))]"
     },
     "huntingQueryObject39": {
-      "huntingQueryVersion39": "3.3.2",
+      "huntingQueryVersion39": "3.3.3",
       "_huntingQuerycontentId39": "077b0c30-b7b4-590a-9a1e-a0a16cfabe81",
       "huntingQueryTemplateSpecName39": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('077b0c30-b7b4-590a-9a1e-a0a16cfabe81')))]"
     },
     "huntingQueryObject40": {
-      "huntingQueryVersion40": "3.3.2",
+      "huntingQueryVersion40": "3.3.3",
       "_huntingQuerycontentId40": "e5532b29-8abd-5ec2-afe7-1aa0da5d9bbb",
       "huntingQueryTemplateSpecName40": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('e5532b29-8abd-5ec2-afe7-1aa0da5d9bbb')))]"
     },
     "huntingQueryObject41": {
-      "huntingQueryVersion41": "3.3.2",
+      "huntingQueryVersion41": "3.3.3",
       "_huntingQuerycontentId41": "1729c35d-7bde-50be-b1bf-57a9eda51ad8",
       "huntingQueryTemplateSpecName41": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('1729c35d-7bde-50be-b1bf-57a9eda51ad8')))]"
     },
     "huntingQueryObject42": {
-      "huntingQueryVersion42": "3.3.2",
+      "huntingQueryVersion42": "3.3.3",
       "_huntingQuerycontentId42": "0e734b33-10b4-5014-8cec-bc250bb525f9",
       "huntingQueryTemplateSpecName42": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('0e734b33-10b4-5014-8cec-bc250bb525f9')))]"
     },
     "huntingQueryObject43": {
-      "huntingQueryVersion43": "3.3.2",
+      "huntingQueryVersion43": "3.3.3",
       "_huntingQuerycontentId43": "ddf40299-daf4-5ad3-b774-0db3b08973d5",
       "huntingQueryTemplateSpecName43": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('ddf40299-daf4-5ad3-b774-0db3b08973d5')))]"
     },
     "huntingQueryObject44": {
-      "huntingQueryVersion44": "3.3.2",
+      "huntingQueryVersion44": "3.3.3",
       "_huntingQuerycontentId44": "f6cff9ff-42ee-5114-a907-802c231d2864",
       "huntingQueryTemplateSpecName44": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('f6cff9ff-42ee-5114-a907-802c231d2864')))]"
     },
     "huntingQueryObject45": {
-      "huntingQueryVersion45": "3.3.2",
+      "huntingQueryVersion45": "3.3.3",
       "_huntingQuerycontentId45": "87d8b6e6-8482-5767-8a83-cbf64febb8aa",
       "huntingQueryTemplateSpecName45": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('87d8b6e6-8482-5767-8a83-cbf64febb8aa')))]"
     },
     "huntingQueryObject46": {
-      "huntingQueryVersion46": "3.3.2",
+      "huntingQueryVersion46": "3.3.3",
       "_huntingQuerycontentId46": "ad85554a-53ff-59e7-bd18-e893617e6ad2",
       "huntingQueryTemplateSpecName46": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('ad85554a-53ff-59e7-bd18-e893617e6ad2')))]"
     },
     "huntingQueryObject47": {
-      "huntingQueryVersion47": "3.3.2",
+      "huntingQueryVersion47": "3.3.3",
       "_huntingQuerycontentId47": "8a1bf643-b2f7-5cac-8c2e-2b73c501fd88",
       "huntingQueryTemplateSpecName47": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('8a1bf643-b2f7-5cac-8c2e-2b73c501fd88')))]"
     },
     "huntingQueryObject48": {
-      "huntingQueryVersion48": "3.3.2",
+      "huntingQueryVersion48": "3.3.3",
       "_huntingQuerycontentId48": "fb3ecff5-c014-59d2-a0b5-4b1871910f38",
       "huntingQueryTemplateSpecName48": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('fb3ecff5-c014-59d2-a0b5-4b1871910f38')))]"
     },
     "huntingQueryObject49": {
-      "huntingQueryVersion49": "3.3.2",
+      "huntingQueryVersion49": "3.3.3",
       "_huntingQuerycontentId49": "59c48efb-b4e6-5030-8a33-fa3701af05d0",
       "huntingQueryTemplateSpecName49": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('59c48efb-b4e6-5030-8a33-fa3701af05d0')))]"
     },
     "huntingQueryObject50": {
-      "huntingQueryVersion50": "3.3.2",
+      "huntingQueryVersion50": "3.3.3",
       "_huntingQuerycontentId50": "23b201e3-75b0-5229-88a2-735f53c27278",
       "huntingQueryTemplateSpecName50": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('23b201e3-75b0-5229-88a2-735f53c27278')))]"
     },
     "huntingQueryObject51": {
-      "huntingQueryVersion51": "3.3.2",
+      "huntingQueryVersion51": "3.3.3",
       "_huntingQuerycontentId51": "d49ca4a3-cf51-5386-a01a-b7aaab66ca66",
       "huntingQueryTemplateSpecName51": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-hq-',uniquestring('d49ca4a3-cf51-5386-a01a-b7aaab66ca66')))]"
     },
@@ -475,43 +475,43 @@
       {
         "kind": "CustomDetection",
         "contentId": "anti-artex-d01-w3wp-compile-then-shell",
-        "version": "3.3.2"
+        "version": "3.3.3"
       },
       {
         "kind": "CustomDetection",
         "contentId": "anti-artex-d02-defender-protection-reduced",
-        "version": "3.3.2"
+        "version": "3.3.3"
       }
     ],
     "_watchlistCriteria1": [
       {
         "kind": "Watchlist",
         "contentId": "ARTEX_IOCs",
-        "version": "3.3.2"
+        "version": "3.3.3"
       }
     ],
     "_watchlistCriteria2": [
       {
         "kind": "Watchlist",
         "contentId": "ARTEX_Decoys",
-        "version": "3.3.2"
+        "version": "3.3.3"
       }
     ],
     "_watchlistCriteria3": [
       {
         "kind": "Watchlist",
         "contentId": "EgressIPs",
-        "version": "3.3.2"
+        "version": "3.3.3"
       }
     ],
     "_watchlistCriteria4": [
       {
         "kind": "Watchlist",
         "contentId": "ARTEX_AnalystWorkstations",
-        "version": "3.3.2"
+        "version": "3.3.3"
       }
     ],
-    "playbookVersion1": "3.3.2",
+    "playbookVersion1": "3.3.3",
     "playbookContentId1": "ANTI-ARTEX-TeamsDigest",
     "_playbookContentId1": "[variables('playbookContentId1')]",
     "playbookTemplateSpecName1": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/',concat(parameters('workspace'),'-pl-',uniquestring(variables('_playbookContentId1'))))]",
@@ -861,7 +861,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "AntiARTEXAgenticAttack Workbook with template version 3.3.2",
+        "description": "AntiARTEXAgenticAttack Workbook with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('workbookVersion1')]",
@@ -1211,7 +1211,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "AntiARTEXHuntingSuite Workbook with template version 3.3.2",
+        "description": "AntiARTEXHuntingSuite Workbook with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('workbookVersion2')]",
@@ -1585,7 +1585,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "AntiARTEXSOCWallboard Workbook with template version 3.3.2",
+        "description": "AntiARTEXSOCWallboard Workbook with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('workbookVersion3')]",
@@ -1835,7 +1835,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "01_nemesiis_autohunt_AnalyticalRules Analytics Rule with template version 3.3.2",
+        "description": "01_nemesiis_autohunt_AnalyticalRules Analytics Rule with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('analyticRuleObject1').analyticRuleVersion1]",
@@ -1983,7 +1983,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "02_artex_agentic_toolburst_AnalyticalRules Analytics Rule with template version 3.3.2",
+        "description": "02_artex_agentic_toolburst_AnalyticalRules Analytics Rule with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('analyticRuleObject2').analyticRuleVersion2]",
@@ -2165,7 +2165,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "03_ssrf_imds_external_mi_AnalyticalRules Analytics Rule with template version 3.3.2",
+        "description": "03_ssrf_imds_external_mi_AnalyticalRules Analytics Rule with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('analyticRuleObject3').analyticRuleVersion3]",
@@ -2339,7 +2339,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "04_cicd_github_entra_oidc_AnalyticalRules Analytics Rule with template version 3.3.2",
+        "description": "04_cicd_github_entra_oidc_AnalyticalRules Analytics Rule with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('analyticRuleObject4').analyticRuleVersion4]",
@@ -2514,7 +2514,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "05_multicloud_azure_aws_gcp_AnalyticalRules Analytics Rule with template version 3.3.2",
+        "description": "05_multicloud_azure_aws_gcp_AnalyticalRules Analytics Rule with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('analyticRuleObject5').analyticRuleVersion5]",
@@ -2679,7 +2679,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "06_artex_decoy_touch_AnalyticalRules Analytics Rule with template version 3.3.2",
+        "description": "06_artex_decoy_touch_AnalyticalRules Analytics Rule with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('analyticRuleObject6').analyticRuleVersion6]",
@@ -2836,7 +2836,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "07_identity_post_containment_and_pair_AnalyticalRules Analytics Rule with template version 3.3.2",
+        "description": "07_identity_post_containment_and_pair_AnalyticalRules Analytics Rule with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('analyticRuleObject7').analyticRuleVersion7]",
@@ -2987,7 +2987,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "08_linux_memfd_and_sql_postexploit_AnalyticalRules Analytics Rule with template version 3.3.2",
+        "description": "08_linux_memfd_and_sql_postexploit_AnalyticalRules Analytics Rule with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('analyticRuleObject8').analyticRuleVersion8]",
@@ -3041,15 +3041,17 @@
                   "T1543",
                   "T1505"
                 ],
-                "entityMappings": {
-                  "entityType": "Host",
-                  "fieldMappings": [
-                    {
-                      "identifier": "HostName",
-                      "columnName": "HostName"
-                    }
-                  ]
-                },
+                "entityMappings": [
+                  {
+                    "entityType": "Host",
+                    "fieldMappings": [
+                      {
+                        "identifier": "HostName",
+                        "columnName": "HostName"
+                      }
+                    ]
+                  }
+                ],
                 "eventGroupingSettings": {
                   "aggregationKind": "AlertPerResult"
                 },
@@ -3123,7 +3125,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "09_user_token_replay_cross_device_AnalyticalRules Analytics Rule with template version 3.3.2",
+        "description": "09_user_token_replay_cross_device_AnalyticalRules Analytics Rule with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('analyticRuleObject9').analyticRuleVersion9]",
@@ -3282,7 +3284,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "10_artex_super_rule_attackpath_AnalyticalRules Analytics Rule with template version 3.3.2",
+        "description": "10_artex_super_rule_attackpath_AnalyticalRules Analytics Rule with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('analyticRuleObject10').analyticRuleVersion10]",
@@ -3480,7 +3482,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "01_web_iis_nemesiis_autohunt_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "01_web_iis_nemesiis_autohunt_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject1').huntingQueryVersion1]",
@@ -3544,8 +3546,8 @@
         "contentId": "[variables('huntingQueryObject1')._huntingQuerycontentId1]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 01: Web / IIS / NemesIIS (CVE-2026-142748), IIS Path Equivalence (CVE-2026-105519), NemesIIS Autohunt worm, and IIS Module Persistence (MITRE T1505.004)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject1')._huntingQuerycontentId1,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject1')._huntingQuerycontentId1,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject1')._huntingQuerycontentId1,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject1')._huntingQuerycontentId1,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject1').huntingQueryVersion1]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -3559,7 +3561,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "02_cloud_ssrf_imds_external_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "02_cloud_ssrf_imds_external_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject2').huntingQueryVersion2]",
@@ -3619,8 +3621,8 @@
         "contentId": "[variables('huntingQueryObject2')._huntingQuerycontentId2]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 02: SSRF/XXE targeting Cloud Instance Metadata Service (IMDS) and external credential reuse",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject2')._huntingQuerycontentId2,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject2')._huntingQuerycontentId2,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject2')._huntingQuerycontentId2,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject2')._huntingQuerycontentId2,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject2').huntingQueryVersion2]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -3634,7 +3636,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "03_cicd_github_oidc_pat_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "03_cicd_github_oidc_pat_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject3').huntingQueryVersion3]",
@@ -3694,8 +3696,8 @@
         "contentId": "[variables('huntingQueryObject3')._huntingQuerycontentId3]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 03: CI/CD Supply Chain, GitHub Audit Control Tampering, Mass Archive Download, and OIDC Cloud Federation Abuse",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject3')._huntingQuerycontentId3,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject3')._huntingQuerycontentId3,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject3')._huntingQuerycontentId3,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject3')._huntingQuerycontentId3,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject3').huntingQueryVersion3]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -3709,7 +3711,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "04_edge_direct_origin_fdid_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "04_edge_direct_origin_fdid_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject4').huntingQueryVersion4]",
@@ -3769,8 +3771,8 @@
         "contentId": "[variables('huntingQueryObject4')._huntingQuerycontentId4]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 04: Direct-to-Origin Bypass (missing or mismatched X-Azure-FDID edge header)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject4')._huntingQuerycontentId4,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject4')._huntingQuerycontentId4,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject4')._huntingQuerycontentId4,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject4')._huntingQuerycontentId4,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject4').huntingQueryVersion4]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -3784,7 +3786,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "05_endpoint_hijacked_updater_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "05_endpoint_hijacked_updater_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject5').huntingQueryVersion5]",
@@ -3844,8 +3846,8 @@
         "contentId": "[variables('huntingQueryObject5')._huntingQuerycontentId5]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 05: Hijacked Trusted Software Updater & Confirmed Collector URL Path (Supply Chain)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject5')._huntingQuerycontentId5,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject5')._huntingQuerycontentId5,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject5')._huntingQuerycontentId5,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject5')._huntingQuerycontentId5,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject5').huntingQueryVersion5]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -3859,7 +3861,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "06_sentinel_detection_health_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "06_sentinel_detection_health_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject6').huntingQueryVersion6]",
@@ -3919,8 +3921,8 @@
         "contentId": "[variables('huntingQueryObject6')._huntingQuerycontentId6]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 06: Microsoft Sentinel Detection Health and Silent Data Sources",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject6')._huntingQuerycontentId6,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject6')._huntingQuerycontentId6,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject6')._huntingQuerycontentId6,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject6')._huntingQuerycontentId6,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject6').huntingQueryVersion6]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -3934,7 +3936,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "07_defender_m365_correlation_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "07_defender_m365_correlation_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject7').huntingQueryVersion7]",
@@ -3994,8 +3996,8 @@
         "contentId": "[variables('huntingQueryObject7')._huntingQuerycontentId7]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 07: Cross-Product Protection Correlation (Microsoft Defender XDR, M365, Entra ID Protection, Defender for Cloud)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject7')._huntingQuerycontentId7,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject7')._huntingQuerycontentId7,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject7')._huntingQuerycontentId7,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject7')._huntingQuerycontentId7,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject7').huntingQueryVersion7]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4009,7 +4011,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "08_artex_agentic_cadence_and_toolburst_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "08_artex_agentic_cadence_and_toolburst_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject8').huntingQueryVersion8]",
@@ -4069,8 +4071,8 @@
         "contentId": "[variables('huntingQueryObject8')._huntingQuerycontentId8]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 08: ARTEX and Agentic Offensive Frameworks (HexStrike, PentAGI, Cairn)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject8')._huntingQuerycontentId8,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject8')._huntingQuerycontentId8,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject8')._huntingQuerycontentId8,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject8')._huntingQuerycontentId8,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject8').huntingQueryVersion8]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4084,7 +4086,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "09_artex_machinekey_and_edr_thirdparty_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "09_artex_machinekey_and_edr_thirdparty_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject9').huntingQueryVersion9]",
@@ -4144,8 +4146,8 @@
         "contentId": "[variables('huntingQueryObject9')._huntingQuerycontentId9]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 09: ASP.NET MachineKey Harvesting & Third-Party EDR Normalization",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject9')._huntingQuerycontentId9,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject9')._huntingQuerycontentId9,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject9')._huntingQuerycontentId9,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject9')._huntingQuerycontentId9,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject9').huntingQueryVersion9]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4159,7 +4161,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "10_identity_entra_spray_and_persistence_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "10_identity_entra_spray_and_persistence_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject10').huntingQueryVersion10]",
@@ -4219,8 +4221,8 @@
         "contentId": "[variables('huntingQueryObject10')._huntingQuerycontentId10]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 10: Identity (Entra ID / M365) Password Spray, High-Risk Sign-ins, Privilege Persistence & Rotation Proof",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject10')._huntingQuerycontentId10,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject10')._huntingQuerycontentId10,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject10')._huntingQuerycontentId10,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject10')._huntingQuerycontentId10,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject10').huntingQueryVersion10]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4234,7 +4236,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "11_multicloud_azure_aws_gcp_deep_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "11_multicloud_azure_aws_gcp_deep_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject11').huntingQueryVersion11]",
@@ -4294,8 +4296,8 @@
         "contentId": "[variables('huntingQueryObject11')._huntingQuerycontentId11]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 11: Azure Devices & Resources Deep Hunt (Control Plane, Storage, App Service, VM, AKS, EASM) + Evidence-Backed AWS Detections (CloudTrail, GuardDuty, SSM -...",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject11')._huntingQuerycontentId11,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject11')._huntingQuerycontentId11,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject11')._huntingQuerycontentId11,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject11')._huntingQuerycontentId11,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject11').huntingQueryVersion11]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4309,7 +4311,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "12_ioc_sweep_decoys_and_chain_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "12_ioc_sweep_decoys_and_chain_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject12').huntingQueryVersion12]",
@@ -4369,8 +4371,8 @@
         "contentId": "[variables('huntingQueryObject12')._huntingQuerycontentId12]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 12: Watchlist IOC Sweep (Never P1 Alone), Decoy Touch (Always P1), and Multi-Stage Attack Chain",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject12')._huntingQuerycontentId12,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject12')._huntingQuerycontentId12,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject12')._huntingQuerycontentId12,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject12')._huntingQuerycontentId12,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject12').huntingQueryVersion12]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4384,7 +4386,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "13_graph_api_and_coding_agent_hooks_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "13_graph_api_and_coding_agent_hooks_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject13').huntingQueryVersion13]",
@@ -4444,8 +4446,8 @@
         "contentId": "[variables('huntingQueryObject13')._huntingQuerycontentId13]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 13: Microsoft Graph API Agentic Enumeration & Coding Agent Startup Hooks",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject13')._huntingQuerycontentId13,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject13')._huntingQuerycontentId13,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject13')._huntingQuerycontentId13,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject13')._huntingQuerycontentId13,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject13').huntingQueryVersion13]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4459,7 +4461,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "14_fallback_securityevent_and_tvm_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "14_fallback_securityevent_and_tvm_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject14').huntingQueryVersion14]",
@@ -4519,8 +4521,8 @@
         "contentId": "[variables('huntingQueryObject14')._huntingQuerycontentId14]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 14: Graceful Fallback (Windows SecurityEvent 4688/4698/7045 when MDE is absent), Defender TVM Vulnerability Exposure (NemesIIS/IIS/iis2bleed), and Active...",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject14')._huntingQuerycontentId14,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject14')._huntingQuerycontentId14,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject14')._huntingQuerycontentId14,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject14')._huntingQuerycontentId14,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject14').huntingQueryVersion14]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4534,7 +4536,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "14_human_vs_machine_baseline_disparity_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "14_human_vs_machine_baseline_disparity_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject15').huntingQueryVersion15]",
@@ -4598,8 +4600,8 @@
         "contentId": "[variables('huntingQueryObject15')._huntingQuerycontentId15]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 14: Human Behavioral Baseline (14d) vs. Non-Human / Machine-Speed Disparity",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject15')._huntingQuerycontentId15,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject15')._huntingQuerycontentId15,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject15')._huntingQuerycontentId15,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject15')._huntingQuerycontentId15,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject15').huntingQueryVersion15]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4613,7 +4615,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "15_user_token_replay_cross_device_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "15_user_token_replay_cross_device_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject16').huntingQueryVersion16]",
@@ -4677,8 +4679,8 @@
         "contentId": "[variables('huntingQueryObject16')._huntingQuerycontentId16]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 15: User Token Theft and Replay Across Devices (4 behavioral branches + preventive posture)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject16')._huntingQuerycontentId16,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject16')._huntingQuerycontentId16,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject16')._huntingQuerycontentId16,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject16')._huntingQuerycontentId16,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject16').huntingQueryVersion16]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4692,7 +4694,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "16_artex_metronomic_burst_llm_attackpath_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "16_artex_metronomic_burst_llm_attackpath_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject17').huntingQueryVersion17]",
@@ -4752,8 +4754,8 @@
         "contentId": "[variables('huntingQueryObject17')._huntingQuerycontentId17]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 16: Super Behavioral Hunt: Metronomic Cadence (15s/30s/60s/300s/600s with +-25% jitter margin & anti-cron entropy filter), Agentic Host Tool Bursts &...",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject17')._huntingQuerycontentId17,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject17')._huntingQuerycontentId17,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject17')._huntingQuerycontentId17,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject17')._huntingQuerycontentId17,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject17').huntingQueryVersion17]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4767,7 +4769,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "17_execution_recurrence_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "17_execution_recurrence_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject18').huntingQueryVersion18]",
@@ -4827,8 +4829,8 @@
         "contentId": "[variables('huntingQueryObject18')._huntingQuerycontentId18]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX hunt 17: Execution Recurrence (manual, defensive, informational)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject18')._huntingQuerycontentId18,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject18')._huntingQuerycontentId18,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject18')._huntingQuerycontentId18,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject18')._huntingQuerycontentId18,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject18').huntingQueryVersion18]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4842,7 +4844,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H01-01_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H01-01_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject19').huntingQueryVersion19]",
@@ -4902,8 +4904,8 @@
         "contentId": "[variables('huntingQueryObject19')._huntingQuerycontentId19]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H01-01: Workload Identities (Service Principals & Managed Identities)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject19')._huntingQuerycontentId19,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject19')._huntingQuerycontentId19,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject19')._huntingQuerycontentId19,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject19')._huntingQuerycontentId19,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject19').huntingQueryVersion19]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4917,7 +4919,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H01-02_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H01-02_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject20').huntingQueryVersion20]",
@@ -4977,8 +4979,8 @@
         "contentId": "[variables('huntingQueryObject20')._huntingQuerycontentId20]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H01-02: Entra ID Distributed Spray, Device Code, CA & PIM Abuse",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject20')._huntingQuerycontentId20,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject20')._huntingQuerycontentId20,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject20')._huntingQuerycontentId20,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject20')._huntingQuerycontentId20,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject20').huntingQueryVersion20]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -4992,7 +4994,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H01-03_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H01-03_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject21').huntingQueryVersion21]",
@@ -5052,8 +5054,8 @@
         "contentId": "[variables('huntingQueryObject21')._huntingQuerycontentId21]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H01-03: Hybrid Active Directory (MDI), Pre-Rotation Reuse & Azure Lighthouse",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject21')._huntingQuerycontentId21,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject21')._huntingQuerycontentId21,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject21')._huntingQuerycontentId21,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject21')._huntingQuerycontentId21,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject21').huntingQueryVersion21]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5067,7 +5069,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H02-01_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H02-01_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject22').huntingQueryVersion22]",
@@ -5127,8 +5129,8 @@
         "contentId": "[variables('huntingQueryObject22')._huntingQuerycontentId22]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H02-01: NemesIIS (CVE-2026-142748) With & Without Child Process",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject22')._huntingQuerycontentId22,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject22')._huntingQuerycontentId22,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject22')._huntingQuerycontentId22,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject22')._huntingQuerycontentId22,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject22').huntingQueryVersion22]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5142,7 +5144,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H02-02_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H02-02_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject23').huntingQueryVersion23]",
@@ -5202,8 +5204,8 @@
         "contentId": "[variables('huntingQueryObject23')._huntingQuerycontentId23]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H02-02: Post-Containment ASP.NET ViewState/machineKey & IIS Module Persistence",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject23')._huntingQuerycontentId23,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject23')._huntingQuerycontentId23,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject23')._huntingQuerycontentId23,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject23')._huntingQuerycontentId23,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject23').huntingQueryVersion23]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5217,7 +5219,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H02-03_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H02-03_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject24').huntingQueryVersion24]",
@@ -5277,8 +5279,8 @@
         "contentId": "[variables('huntingQueryObject24')._huntingQuerycontentId24]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H02-03: Autohunt Worm, IIS Path Equivalence (CVE-2026-105519) & Direct-to-Origin",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject24')._huntingQuerycontentId24,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject24')._huntingQuerycontentId24,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject24')._huntingQuerycontentId24,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject24')._huntingQuerycontentId24,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject24').huntingQueryVersion24]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5292,7 +5294,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H02-04_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H02-04_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject25').huntingQueryVersion25]",
@@ -5352,8 +5354,8 @@
         "contentId": "[variables('huntingQueryObject25')._huntingQuerycontentId25]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H02-04: Linux & Non-IIS Web Servers (nginx, Apache, PHP-FPM, Tomcat, Node, Kestrel)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject25')._huntingQuerycontentId25,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject25')._huntingQuerycontentId25,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject25')._huntingQuerycontentId25,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject25')._huntingQuerycontentId25,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject25').huntingQueryVersion25]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5367,7 +5369,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H03-01_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H03-01_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject26').huntingQueryVersion26]",
@@ -5427,8 +5429,8 @@
         "contentId": "[variables('huntingQueryObject26')._huntingQuerycontentId26]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H03-01: Key Vault, Storage & Databases (Control Plane to Data Plane Pivot)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject26')._huntingQuerycontentId26,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject26')._huntingQuerycontentId26,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject26')._huntingQuerycontentId26,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject26')._huntingQuerycontentId26,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject26').huntingQueryVersion26]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5442,7 +5444,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H03-02_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H03-02_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject27').huntingQueryVersion27]",
@@ -5502,8 +5504,8 @@
         "contentId": "[variables('huntingQueryObject27')._huntingQuerycontentId27]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H03-02: App Service Kudu/SCM, Functions, VMs, Azure Arc & IMDS/MI",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject27')._huntingQuerycontentId27,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject27')._huntingQuerycontentId27,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject27')._huntingQuerycontentId27,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject27')._huntingQuerycontentId27,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject27').huntingQueryVersion27]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5517,7 +5519,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H03-03_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H03-03_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject28').huntingQueryVersion28]",
@@ -5577,8 +5579,8 @@
         "contentId": "[variables('huntingQueryObject28')._huntingQuerycontentId28]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H03-03: AKS, Containers, ACR & DNS Exfiltration / Tunneling",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject28')._huntingQuerycontentId28,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject28')._huntingQuerycontentId28,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject28')._huntingQuerycontentId28,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject28')._huntingQuerycontentId28,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject28').huntingQueryVersion28]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5592,7 +5594,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H04-01_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H04-01_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject29').huntingQueryVersion29]",
@@ -5652,8 +5654,8 @@
         "contentId": "[variables('huntingQueryObject29')._huntingQuerycontentId29]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H04-01: Hijacked Signed Updaters, Supply Chain (DEUTZ) & ClickFix",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject29')._huntingQuerycontentId29,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject29')._huntingQuerycontentId29,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject29')._huntingQuerycontentId29,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject29')._huntingQuerycontentId29,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject29').huntingQueryVersion29]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5667,7 +5669,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H05-01_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H05-01_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject30').huntingQueryVersion30]",
@@ -5727,8 +5729,8 @@
         "contentId": "[variables('huntingQueryObject30')._huntingQuerycontentId30]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H05-01: MDO, MDA, Exchange, SharePoint & Purview Credential Hunting",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject30')._huntingQuerycontentId30,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject30')._huntingQuerycontentId30,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject30')._huntingQuerycontentId30,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject30')._huntingQuerycontentId30,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject30').huntingQueryVersion30]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5742,7 +5744,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H06-01_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H06-01_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject31').huntingQueryVersion31]",
@@ -5802,8 +5804,8 @@
         "contentId": "[variables('huntingQueryObject31')._huntingQuerycontentId31]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H06-01: CI/CD Pipelines (GitHub / Azure DevOps OIDC) & AWS SSM Pivot",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject31')._huntingQuerycontentId31,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject31')._huntingQuerycontentId31,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject31')._huntingQuerycontentId31,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject31')._huntingQuerycontentId31,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject31').huntingQueryVersion31]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5817,7 +5819,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H07-01_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H07-01_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject32').huntingQueryVersion32]",
@@ -5877,8 +5879,8 @@
         "contentId": "[variables('huntingQueryObject32')._huntingQuerycontentId32]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H07-01: Shadow AI Agents & MCP Server Credential Access",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject32')._huntingQuerycontentId32,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject32')._huntingQuerycontentId32,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject32')._huntingQuerycontentId32,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject32')._huntingQuerycontentId32,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject32').huntingQueryVersion32]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5892,7 +5894,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H08-01_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H08-01_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject33').huntingQueryVersion33]",
@@ -5952,8 +5954,8 @@
         "contentId": "[variables('huntingQueryObject33')._huntingQuerycontentId33]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H08-01: Telemetry Collection Health, Ingestion Lag & Blind-Spot Audit",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject33')._huntingQuerycontentId33,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject33')._huntingQuerycontentId33,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject33')._huntingQuerycontentId33,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject33')._huntingQuerycontentId33,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject33').huntingQueryVersion33]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -5967,7 +5969,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H08-02_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H08-02_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject34').huntingQueryVersion34]",
@@ -6027,8 +6029,8 @@
         "contentId": "[variables('huntingQueryObject34')._huntingQuerycontentId34]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX H08-02: Cross-Domain Machine-Speed Meta-Hunt, Post-Containment Recurrence & Decoys",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject34')._huntingQuerycontentId34,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject34')._huntingQuerycontentId34,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject34')._huntingQuerycontentId34,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject34')._huntingQuerycontentId34,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject34').huntingQueryVersion34]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6042,7 +6044,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H01-01.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H01-01.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject35').huntingQueryVersion35]",
@@ -6102,8 +6104,8 @@
         "contentId": "[variables('huntingQueryObject35')._huntingQuerycontentId35]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H01-01: Workload Identities (Service Principals & Managed Identities)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject35')._huntingQuerycontentId35,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject35')._huntingQuerycontentId35,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject35')._huntingQuerycontentId35,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject35')._huntingQuerycontentId35,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject35').huntingQueryVersion35]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6117,7 +6119,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H01-02.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H01-02.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject36').huntingQueryVersion36]",
@@ -6177,8 +6179,8 @@
         "contentId": "[variables('huntingQueryObject36')._huntingQuerycontentId36]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H01-02: Entra ID Distributed Spray, Device Code, CA & PIM Abuse",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject36')._huntingQuerycontentId36,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject36')._huntingQuerycontentId36,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject36')._huntingQuerycontentId36,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject36')._huntingQuerycontentId36,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject36').huntingQueryVersion36]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6192,7 +6194,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H01-03.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H01-03.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject37').huntingQueryVersion37]",
@@ -6252,8 +6254,8 @@
         "contentId": "[variables('huntingQueryObject37')._huntingQuerycontentId37]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H01-03: Hybrid Active Directory (MDI), Pre-Rotation Reuse & Azure Lighthouse",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject37')._huntingQuerycontentId37,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject37')._huntingQuerycontentId37,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject37')._huntingQuerycontentId37,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject37')._huntingQuerycontentId37,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject37').huntingQueryVersion37]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6267,7 +6269,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H02-01.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H02-01.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject38').huntingQueryVersion38]",
@@ -6327,8 +6329,8 @@
         "contentId": "[variables('huntingQueryObject38')._huntingQuerycontentId38]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H02-01: NemesIIS (CVE-2026-142748) With & Without Child Process",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject38')._huntingQuerycontentId38,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject38')._huntingQuerycontentId38,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject38')._huntingQuerycontentId38,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject38')._huntingQuerycontentId38,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject38').huntingQueryVersion38]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6342,7 +6344,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H02-02.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H02-02.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject39').huntingQueryVersion39]",
@@ -6402,8 +6404,8 @@
         "contentId": "[variables('huntingQueryObject39')._huntingQuerycontentId39]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H02-02: Post-Containment ASP.NET ViewState/machineKey & IIS Module Persistence",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject39')._huntingQuerycontentId39,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject39')._huntingQuerycontentId39,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject39')._huntingQuerycontentId39,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject39')._huntingQuerycontentId39,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject39').huntingQueryVersion39]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6417,7 +6419,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H02-03.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H02-03.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject40').huntingQueryVersion40]",
@@ -6477,8 +6479,8 @@
         "contentId": "[variables('huntingQueryObject40')._huntingQuerycontentId40]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H02-03: Autohunt Worm, IIS Path Equivalence (CVE-2026-105519) & Direct-to-Origin",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject40')._huntingQuerycontentId40,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject40')._huntingQuerycontentId40,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject40')._huntingQuerycontentId40,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject40')._huntingQuerycontentId40,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject40').huntingQueryVersion40]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6492,7 +6494,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H02-04.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H02-04.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject41').huntingQueryVersion41]",
@@ -6552,8 +6554,8 @@
         "contentId": "[variables('huntingQueryObject41')._huntingQuerycontentId41]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H02-04: Linux & Non-IIS Web Servers (nginx, Apache, PHP-FPM, Tomcat, Node, Kestrel)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject41')._huntingQuerycontentId41,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject41')._huntingQuerycontentId41,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject41')._huntingQuerycontentId41,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject41')._huntingQuerycontentId41,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject41').huntingQueryVersion41]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6567,7 +6569,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H03-01.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H03-01.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject42').huntingQueryVersion42]",
@@ -6627,8 +6629,8 @@
         "contentId": "[variables('huntingQueryObject42')._huntingQuerycontentId42]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H03-01: Key Vault, Storage & Databases (Control Plane to Data Plane Pivot)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject42')._huntingQuerycontentId42,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject42')._huntingQuerycontentId42,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject42')._huntingQuerycontentId42,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject42')._huntingQuerycontentId42,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject42').huntingQueryVersion42]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6642,7 +6644,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H03-02.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H03-02.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject43').huntingQueryVersion43]",
@@ -6702,8 +6704,8 @@
         "contentId": "[variables('huntingQueryObject43')._huntingQuerycontentId43]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H03-02: App Service Kudu/SCM, Functions, VMs, Azure Arc & IMDS/MI",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject43')._huntingQuerycontentId43,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject43')._huntingQuerycontentId43,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject43')._huntingQuerycontentId43,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject43')._huntingQuerycontentId43,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject43').huntingQueryVersion43]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6717,7 +6719,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H03-03.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H03-03.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject44').huntingQueryVersion44]",
@@ -6777,8 +6779,8 @@
         "contentId": "[variables('huntingQueryObject44')._huntingQuerycontentId44]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H03-03: AKS, Containers, ACR & DNS Exfiltration / Tunneling",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject44')._huntingQuerycontentId44,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject44')._huntingQuerycontentId44,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject44')._huntingQuerycontentId44,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject44')._huntingQuerycontentId44,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject44').huntingQueryVersion44]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6792,7 +6794,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H04-01.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H04-01.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject45').huntingQueryVersion45]",
@@ -6852,8 +6854,8 @@
         "contentId": "[variables('huntingQueryObject45')._huntingQuerycontentId45]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H04-01: Hijacked Signed Updaters, Supply Chain (DEUTZ) & ClickFix",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject45')._huntingQuerycontentId45,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject45')._huntingQuerycontentId45,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject45')._huntingQuerycontentId45,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject45')._huntingQuerycontentId45,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject45').huntingQueryVersion45]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6867,7 +6869,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H05-01.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H05-01.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject46').huntingQueryVersion46]",
@@ -6927,8 +6929,8 @@
         "contentId": "[variables('huntingQueryObject46')._huntingQuerycontentId46]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H05-01: MDO, MDA, Exchange, SharePoint & Purview Credential Hunting",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject46')._huntingQuerycontentId46,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject46')._huntingQuerycontentId46,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject46')._huntingQuerycontentId46,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject46')._huntingQuerycontentId46,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject46').huntingQueryVersion46]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -6942,7 +6944,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H06-01.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H06-01.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject47').huntingQueryVersion47]",
@@ -7002,8 +7004,8 @@
         "contentId": "[variables('huntingQueryObject47')._huntingQuerycontentId47]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H06-01: CI/CD Pipelines (GitHub / Azure DevOps OIDC) & AWS SSM Pivot",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject47')._huntingQuerycontentId47,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject47')._huntingQuerycontentId47,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject47')._huntingQuerycontentId47,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject47')._huntingQuerycontentId47,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject47').huntingQueryVersion47]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -7017,7 +7019,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H07-01.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H07-01.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject48').huntingQueryVersion48]",
@@ -7077,8 +7079,8 @@
         "contentId": "[variables('huntingQueryObject48')._huntingQuerycontentId48]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H07-01: Shadow AI Agents & MCP Server Credential Access",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject48')._huntingQuerycontentId48,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject48')._huntingQuerycontentId48,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject48')._huntingQuerycontentId48,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject48')._huntingQuerycontentId48,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject48').huntingQueryVersion48]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -7092,7 +7094,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H08-01.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H08-01.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject49').huntingQueryVersion49]",
@@ -7152,8 +7154,8 @@
         "contentId": "[variables('huntingQueryObject49')._huntingQuerycontentId49]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H08-01: Telemetry Collection Health, Ingestion Lag & Blind-Spot Audit",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject49')._huntingQuerycontentId49,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject49')._huntingQuerycontentId49,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject49')._huntingQuerycontentId49,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject49')._huntingQuerycontentId49,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject49').huntingQueryVersion49]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -7167,7 +7169,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "H08-02.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "H08-02.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject50').huntingQueryVersion50]",
@@ -7227,8 +7229,8 @@
         "contentId": "[variables('huntingQueryObject50')._huntingQuerycontentId50]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: H08-02: Cross-Domain Machine-Speed Meta-Hunt, Post-Containment Recurrence & Decoys",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject50')._huntingQuerycontentId50,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject50')._huntingQuerycontentId50,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject50')._huntingQuerycontentId50,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject50')._huntingQuerycontentId50,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject50').huntingQueryVersion50]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -7242,7 +7244,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "16_artex_metronomic_burst_llm_attackpath.xdr_HuntingQueries Hunting Query with template version 3.3.2",
+        "description": "16_artex_metronomic_burst_llm_attackpath.xdr_HuntingQueries Hunting Query with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('huntingQueryObject51').huntingQueryVersion51]",
@@ -7302,8 +7304,8 @@
         "contentId": "[variables('huntingQueryObject51')._huntingQuerycontentId51]",
         "contentKind": "HuntingQuery",
         "displayName": "ANTI-ARTEX XDR: hunt 16: Super Behavioral Hunt: Metronomic Cadence (15s/30s/60s/300s/600s with +-25% jitter margin & anti-cron entropy filter), Agentic Host Tool Bursts &...",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject51')._huntingQuerycontentId51,'-', '3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject51')._huntingQuerycontentId51,'-', '3.3.2')))]",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject51')._huntingQuerycontentId51,'-', '3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','hq','-', uniqueString(concat(variables('_solutionId'),'-','HuntingQuery','-',variables('huntingQueryObject51')._huntingQuerycontentId51,'-', '3.3.3')))]",
         "version": "[variables('huntingQueryObject51').huntingQueryVersion51]"
       },
       "condition": "[parameters('DeployHuntingQuery')]"
@@ -7372,9 +7374,9 @@
                 },
                 "contentProvenance": {
                   "packageId": "anti-artex-community.azure-sentinel-solution-anti-artex",
-                  "packageVersion": "3.3.2",
+                  "packageVersion": "3.3.3",
                   "contentId": "anti-artex-d01-w3wp-compile-then-shell",
-                  "contentVersion": "3.3.2"
+                  "contentVersion": "3.3.3"
                 }
               }
             }
@@ -7444,9 +7446,9 @@
                 },
                 "contentProvenance": {
                   "packageId": "anti-artex-community.azure-sentinel-solution-anti-artex",
-                  "packageVersion": "3.3.2",
+                  "packageVersion": "3.3.3",
                   "contentId": "anti-artex-d01-w3wp-compile-then-shell",
-                  "contentVersion": "3.3.2"
+                  "contentVersion": "3.3.3"
                 }
               }
             }
@@ -7460,14 +7462,14 @@
         "contentId": "anti-artex-d01-w3wp-compile-then-shell",
         "contentKind": "CustomDetection",
         "displayName": "ANTI-ARTEX: w3wp.exe compiled or loaded code, then ran shell commands",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','cd','-', uniqueString(concat(variables('_solutionId'),'-','CustomDetection','-','anti-artex-d01-w3wp-compile-then-shell','-','3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','cd','-', uniqueString(concat(variables('_solutionId'),'-','CustomDetection','-','anti-artex-d01-w3wp-compile-then-shell','-','3.3.2')))]",
-        "version": "3.3.2",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','cd','-', uniqueString(concat(variables('_solutionId'),'-','CustomDetection','-','anti-artex-d01-w3wp-compile-then-shell','-','3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','cd','-', uniqueString(concat(variables('_solutionId'),'-','CustomDetection','-','anti-artex-d01-w3wp-compile-then-shell','-','3.3.3')))]",
+        "version": "3.3.3",
         "contentProvenance": {
           "packageId": "anti-artex-community.azure-sentinel-solution-anti-artex",
-          "packageVersion": "3.3.2",
+          "packageVersion": "3.3.3",
           "contentId": "anti-artex-d01-w3wp-compile-then-shell",
-          "contentVersion": "3.3.2",
+          "contentVersion": "3.3.3",
           "requiredWorkloads": [
             {
               "workload": "mde",
@@ -7554,9 +7556,9 @@
                 },
                 "contentProvenance": {
                   "packageId": "anti-artex-community.azure-sentinel-solution-anti-artex",
-                  "packageVersion": "3.3.2",
+                  "packageVersion": "3.3.3",
                   "contentId": "anti-artex-d02-defender-protection-reduced",
-                  "contentVersion": "3.3.2"
+                  "contentVersion": "3.3.3"
                 }
               }
             }
@@ -7626,9 +7628,9 @@
                 },
                 "contentProvenance": {
                   "packageId": "anti-artex-community.azure-sentinel-solution-anti-artex",
-                  "packageVersion": "3.3.2",
+                  "packageVersion": "3.3.3",
                   "contentId": "anti-artex-d02-defender-protection-reduced",
-                  "contentVersion": "3.3.2"
+                  "contentVersion": "3.3.3"
                 }
               }
             }
@@ -7642,14 +7644,14 @@
         "contentId": "anti-artex-d02-defender-protection-reduced",
         "contentKind": "CustomDetection",
         "displayName": "ANTI-ARTEX: Defender or shadow copy command, then a protection change (time correlation)",
-        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','cd','-', uniqueString(concat(variables('_solutionId'),'-','CustomDetection','-','anti-artex-d02-defender-protection-reduced','-','3.3.2')))]",
-        "id": "[concat(take(variables('_solutionId'),50),'-','cd','-', uniqueString(concat(variables('_solutionId'),'-','CustomDetection','-','anti-artex-d02-defender-protection-reduced','-','3.3.2')))]",
-        "version": "3.3.2",
+        "contentProductId": "[concat(take(variables('_solutionId'),50),'-','cd','-', uniqueString(concat(variables('_solutionId'),'-','CustomDetection','-','anti-artex-d02-defender-protection-reduced','-','3.3.3')))]",
+        "id": "[concat(take(variables('_solutionId'),50),'-','cd','-', uniqueString(concat(variables('_solutionId'),'-','CustomDetection','-','anti-artex-d02-defender-protection-reduced','-','3.3.3')))]",
+        "version": "3.3.3",
         "contentProvenance": {
           "packageId": "anti-artex-community.azure-sentinel-solution-anti-artex",
-          "packageVersion": "3.3.2",
+          "packageVersion": "3.3.3",
           "contentId": "anti-artex-d02-defender-protection-reduced",
-          "contentVersion": "3.3.2",
+          "contentVersion": "3.3.3",
           "requiredWorkloads": [
             {
               "workload": "mde",
@@ -7752,7 +7754,7 @@
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', variables('_solutionId'))]"
       ],
       "properties": {
-        "description": "ANTI-ARTEX-TeamsDigest Playbook with template version 3.3.2",
+        "description": "ANTI-ARTEX-TeamsDigest Playbook with template version 3.3.3",
         "mainTemplate": {
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('playbookVersion1')]",
@@ -7777,7 +7779,7 @@
             ],
             "releaseNotes": [
               {
-                "version": "3.3.2",
+                "version": "3.3.3",
                 "title": "ANTI-ARTEX: Teams digest",
                 "notes": [
                   "Packaged in the ANTI-ARTEX solution. PT-BR: Incluído na solução ANTI-ARTEX."
@@ -7975,7 +7977,7 @@
               "location": "[[resourceGroup().location]",
               "tags": {
                 "hidden-SentinelTemplateName": "ARTEX-Teams-Digest",
-                "hidden-SentinelTemplateVersion": "3.3.2",
+                "hidden-SentinelTemplateVersion": "3.3.3",
                 "hidden-SentinelWorkspaceId": "[[parameters('WorkspaceResourceId')]"
               },
               "identity": {
@@ -8652,7 +8654,7 @@
       "apiVersion": "2023-04-01-preview",
       "location": "[parameters('workspace-location')]",
       "properties": {
-        "version": "3.3.2",
+        "version": "3.3.3",
         "kind": "Solution",
         "contentSchemaVersion": "3.0.0",
         "displayName": "ANTI-ARTEX",

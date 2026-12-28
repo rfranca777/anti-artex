@@ -1,3 +1,4 @@
 * text=auto eol=lf
 *.csv -text
 *.zip binary
+*.png binary
