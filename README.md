@@ -40,14 +40,42 @@ A log tells you where you were hit. [Defender EASM](https://learn.microsoft.com/
 
 It needs a Defender EASM data connection to your workspace: [how to set it up](GUIDE.md#external-attack-surface-defender-easm).
 
+**Keep it current.** EASM exports daily, weekly or monthly; every 12 hours is not an option. [Set-EasmDailyExport.ps1](tools/Set-EasmDailyExport.ps1) turns on the daily export of asset data and attack surface insights, grants the roles it needs and, if you ask, sets how often discovery runs. The alert rule runs every hour, so a new door raises an incident soon after the data arrives.
+
+Run it in PowerShell on your computer (the built-in identity of Cloud Shell can't get an EASM token). You need permission to assign roles on the workspace resource group (Owner or User Access Administrator) and Contributor on the EASM resource. `-WhatIf` shows the changes without making them; without it, the script asks before each change.
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned   # this window only
+Install-Module Az.Accounts, Az.Resources -Scope CurrentUser        # first time only
+Connect-AzAccount
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/rfranca777/anti-artex/main/tools/Set-EasmDailyExport.ps1' -OutFile ./Set-EasmDailyExport.ps1
+./Set-EasmDailyExport.ps1 -EasmResourceGroupName '<EASM resource group>' -EasmName '<EASM resource>' -WorkspaceResourceGroupName '<workspace resource group>' -WorkspaceName '<workspace>' -WhatIf
+```
+
+If the EASM resource or the workspace is in another subscription, add `-EasmSubscriptionId` or `-WorkspaceSubscriptionId`.
+
 ## Your appliances and third-party tools
 
 The content reads standard Sentinel tables, so most firewalls, proxies and servers work through CEF or syslog with no changes. For products with their own tables or APIs, including third-party EDRs, the manual shows each path, with tested examples: **[Connect your appliances and third-party tools](DATA-SOURCES.md)**.
 
-## Before you install
+## Prerequisites
 
-- A Microsoft Sentinel workspace, and the **Microsoft Sentinel Contributor** role on its resource group.
-- The data you want to search, already connected. The solution brings no connector.
+**To install:** a Microsoft Sentinel workspace and the **Microsoft Sentinel Contributor** role on its resource group. The solution brings no data connector: it reads what you connect.
+
+**Recommended for full coverage.** A missing source returns nothing from its queries; the others keep working.
+
+| Connect | What it feeds | Requirement |
+|---|---|---|
+| [Microsoft Defender XDR](https://learn.microsoft.com/en-us/azure/sentinel/connect-microsoft-365-defender) connector, with the raw event tables | Endpoint, identity, email and cloud app behavior | Licenses of the Defender products |
+| [Microsoft Entra ID](https://learn.microsoft.com/en-us/azure/sentinel/connect-azure-active-directory): sign-in, audit and [Graph activity logs](https://learn.microsoft.com/en-us/graph/microsoft-graph-activity-logs-overview) | Token theft and replay, cloud identity abuse | Entra ID P1 or P2 for sign-in and Graph logs |
+| [Azure Activity](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/activity-log) and [diagnostic settings](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings) of Key Vault, Storage, AKS, Azure SQL, App Service and WAF | Cloud secrets and web exploitation | Ingestion cost (Azure Activity is free) |
+| [IIS logs](https://learn.microsoft.com/en-us/azure/azure-monitor/vm/data-collection-iis), [Windows security events](https://learn.microsoft.com/en-us/azure/sentinel/windows-security-event-id-reference) and [CEF or syslog](https://learn.microsoft.com/en-us/azure/sentinel/cef-syslog-ama-overview) from firewalls, proxies and Linux | Web attacks, attempts from outside and server behavior | See [Connect your appliances](DATA-SOURCES.md) |
+| [Microsoft 365 audit](https://learn.microsoft.com/en-us/purview/audit-search), [AWS](https://learn.microsoft.com/en-us/azure/sentinel/connect-aws), GitHub Enterprise and [Azure DevOps auditing](https://learn.microsoft.com/en-us/azure/devops/organizations/audit/azure-devops-auditing), if you use them | Mail and files, multicloud and CI/CD | The licenses of each product |
+| [Defender EASM](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/overview) with approved assets and a daily export | Where the attacker aims | [Billed per asset](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/understanding-billable-assets), 30-day trial |
+| Defender for Endpoint [internet-facing devices](https://learn.microsoft.com/en-us/defender-endpoint/investigate-machines#investigate-internet-facing-devices), [vulnerability management](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilities-table) and [Security Exposure Management](https://learn.microsoft.com/en-us/security-exposure-management/query-enterprise-exposure-graph) with critical assets marked | The path from the open door to the critical asset, and the CVE confirmed on the machine (P1) | Defender licenses |
+| [Watchlists](GUIDE.md#watchlists): your egress addresses, analyst machines and decoys | Less noise, and decoy alerts | Optional |
+
+Keep the tables the rules read in the [Analytics tier](https://learn.microsoft.com/azure/sentinel/manage-table-tiers-retention-isoc#compare-the-analytics-and-data-lake-tiers) and turn on [rule health monitoring](https://learn.microsoft.com/en-us/azure/sentinel/monitor-analytics-rule-integrity).
 
 ## Install
 
@@ -157,7 +185,7 @@ Built by [@rfranca777](https://github.com/rfranca777) with GitHub Copilot agents
 | [CATALOG.md](CATALOG.md), [CATALOGO.md](CATALOGO.md) | Every rule, query and workbook, what it looks for and its file. |
 | [GUIDE.md](GUIDE.md), [GUIA.md](GUIA.md) | Noise, known limits, watchlists, playbook, detections, update and removal. |
 | [Solutions/ANTI-ARTEX/](Solutions/ANTI-ARTEX/) | The solution: the package you deploy and the source of each item. |
-| [Solutions/ANTI-ARTEX/Package/](Solutions/ANTI-ARTEX/Package/) | `mainTemplate.json` (what gets deployed), `createUiDefinition.json` (the portal form) and `3.4.0.zip` (both). |
+| [Solutions/ANTI-ARTEX/Package/](Solutions/ANTI-ARTEX/Package/) | `mainTemplate.json` (what gets deployed), `createUiDefinition.json` (the portal form) and `3.4.1.zip` (both). |
 | [Solutions/ANTI-ARTEX/ReleaseNotes.md](Solutions/ANTI-ARTEX/ReleaseNotes.md) | Version history. |
 | [coverage/](coverage/) | For each attack scenario: data source, table, license and cost. |
 | [images/](images/) | The screenshots on this page, with sample names. |

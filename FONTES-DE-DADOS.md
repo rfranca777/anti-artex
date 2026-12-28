@@ -112,13 +112,13 @@ union isfuzzy=true CommonSecurityLog, (MeuFirewall_CL
         SourceHostName = "", RequestURL = tostring(url_s), AdditionalExtensions = "", FlexNumber1 = toint(status_d))
 ```
 
-Mantenha os tipos (`tostring`, `toint`): uma coluna com tipo diferente da tabela padrão faz a consulta falhar. Para mais produtos, acrescente mais partes no mesmo `union`.
+Mantenha os tipos (`tostring`, `toint`): com tipo diferente, o `union` cria uma segunda coluna (por exemplo `DestinationPort_real`) e as detecções podem perder linhas sem erro nenhum. Confira o resultado com `| getschema`. Para mais produtos, acrescente mais partes no mesmo `union`.
 
 ## D. Adaptar uma regra ou consulta
 
 Regras e consultas de caça leem nomes de tabela fixos. Para usar um adaptador, a única mudança é o nome:
 
-1. **Analytics** > **Rule templates** > a regra ANTI-ARTEX > **Create rule** ([passos](https://learn.microsoft.com/azure/sentinel/create-analytics-rule-from-template)). Dê um nome novo, por exemplo `ANTI-ARTEX custom: acesso ao serviço de metadados`.
+1. **Analytics** > **Rule templates** > a regra ANTI-ARTEX > **Create rule** ([passos](https://learn.microsoft.com/azure/sentinel/create-analytics-rule-from-template)). Dê um nome novo, por exemplo `ANTI-ARTEX custom: acesso ao serviço de metadados`. Se **Create rule** não estiver disponível porque uma fonte do modelo não está conectada, use **Create** > **Scheduled query rule** e copie a consulta e as configurações do [arquivo da regra](Solutions/ANTI-ARTEX/Analytic%20Rules).
 2. Em **Set rule logic**, troque `(W3CIISLog` por `(WebLogsAll` e `(CommonSecurityLog` por `(FirewallLogsAll` (mantenha o parêntese).
 3. Rode a consulta uma vez, crie a regra e desative a original, para um mesmo evento não gerar dois alertas.
 
@@ -128,7 +128,7 @@ Com linhas fictícias nesses dois adaptadores, num workspace de demonstração d
 
 **EDR de terceiros na consulta de caça 09.** Troque `let EdrVendor = "none";` por `let EdrVendor = "custom";`, troque `NoEdrTable_CL` pela sua tabela e, nas quatro linhas seguintes, troque `"none"` pelas suas colunas, nesta ordem: host, processo, linha de comando, nome da detecção.
 
-**Depois de atualizar.** Fazer o deploy de novo com **Create the analytics rules enabled** marcado religa as regras originais e mantém as suas cópias, que têm ID próprio. Desative as originais de novo ou desmarque a opção.
+**Antes de atualizar.** Fazer o deploy de novo com **Create the analytics rules enabled** marcado religa as regras originais ao lado das suas cópias, que têm ID próprio. Desmarque essa opção antes do deploy; se elas já religaram, desative em **Active rules**.
 
 ## O que não é coberto
 

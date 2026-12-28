@@ -254,4 +254,4 @@ query: |-
 
   union isfuzzy=true C_Cloud_Azure, C_Azure_DataPlane, C_Cloud_Aws, C_Aws_MachineSpeed, C_Azure_Authz_Probing, C_Aws_CloudWatch_Cognito
   | order by Priority asc, LastSeen desc
-version: '3.4.0'
+version: '3.4.1'

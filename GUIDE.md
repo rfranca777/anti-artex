@@ -2,7 +2,7 @@
 
 [Start page](README.md) | [Português (Brasil)](GUIA.md)
 
-Version 3.4.0 of a solution in the [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions) format, generated from ANTI-ARTEX 8.0. **It is not listed in the Content Hub catalog.** It is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE).
+Version 3.4.1 of a solution in the [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions) format, generated from ANTI-ARTEX 8.0. **It is not listed in the Content Hub catalog.** It is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE).
 
 ## What is included
 
@@ -17,7 +17,7 @@ Version 3.4.0 of a solution in the [Content Hub](https://learn.microsoft.com/en-
 | Defender custom detections (preview) | 2 | [XDR Detections](Solutions/ANTI-ARTEX/XDR%20Detections/) | **Off.** If chosen, created **disabled**. |
 | Coverage by scenario | 18 scenarios | [COVERAGE.md](coverage/COVERAGE.md) | Source, schema, license, scope, latency and cost. |
 
-Package: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) and `3.4.0.zip` (both files), described in the [release notes](Solutions/ANTI-ARTEX/ReleaseNotes.md). 3.3.0 added watchlists, the playbook template, the Defender queries and detections and both languages, and carried the detection changes of 27 December 2026 (see [Known limits](#known-limits)); 3.3.1 removed an internal reference from a query comment, 3.3.2 fixes the deployment form in the Azure portal, 3.3.3 lets the Defender portal list rule 08 and 3.4.0 adds the external attack surface content (Defender EASM) and creates the analytics rules enabled.
+Package: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) and `3.4.1.zip` (both files), described in the [release notes](Solutions/ANTI-ARTEX/ReleaseNotes.md). 3.3.0 added watchlists, the playbook template, the Defender queries and detections and both languages, and carried the detection changes of 27 December 2026 (see [Known limits](#known-limits)); 3.3.1 removed an internal reference from a query comment, 3.3.2 fixes the deployment form in the Azure portal, 3.3.3 lets the Defender portal list rule 08, 3.4.0 adds the external attack surface content (Defender EASM) and creates the analytics rules enabled, and 3.4.1 fixes the Defender EASM priority and source filtering, runs the exposure rule every hour, starts alert titles with ANTI-ARTEX and adds the daily export script.
 
 In the main workbook, the SOC tab became a card that points to the **SOC Wallboard** workbook, which has the same panels. This keeps each resource under the [1 MB limit of Azure Resource Manager](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/best-practices#template-limits); no panel left the solution.
 
@@ -39,11 +39,11 @@ In the main workbook, the SOC tab became a card that points to the **SOC Wallboa
 | Workbook **Where the attacker aims** and hunting query 18 | Everything that can be hit now, ranked, with the attempts seen in WAF and firewall logs in the last 7 days. |
 | `ANTI-ARTEX XDR` hunt 18 | The intrusion graph: exposed IP and port, the machine behind them, the identities that can move from it and the critical asset they reach, with what to cut first. |
 
-**To get data:** in your Defender EASM resource, add a [data connection](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections) to this workspace with **asset data** and **attack surface insights**, daily or weekly. Only approved inventory assets are exported.
+**To get data:** in your Defender EASM resource, add a [data connection](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections) to this workspace with **asset data** and **attack surface insights**, daily or weekly (12 hours is not an option). Only approved inventory assets are exported. New connections need the roles **Reader**, **Monitoring Contributor**, **Log Analytics Contributor** and **Monitoring Metrics Publisher** for the **EASM API** application on the workspace resource group. The script `tools/Set-EasmDailyExport.ps1` does both (see the start page).
 
-- The first export is the baseline: new exposure alerts from the second one. The rule looks back 14 days, so a missed weekly export can make the next one a new baseline. A monthly export feeds the hunts and the workbook, not the rule.
+- The first export is the baseline: new exposure alerts from the second one, except a CVE that CISA added the day before, which alerts even in the first export. The rule runs every hour and looks back 14 days, so a missed weekly export can make the next one a new baseline. A monthly export feeds the hunts and the workbook, not the rule.
 - EASM infers CVEs from component versions: confirm the version before you act.
-- An IP and port that Defender also scanned from the internet ([internet-facing devices](https://learn.microsoft.com/en-us/defender-endpoint/investigate-machines#investigate-internet-facing-devices)) is a strong link to a machine; the same IP or name alone is only a candidate. The path uses the [exposure graph](https://learn.microsoft.com/en-us/security-exposure-management/query-enterprise-exposure-graph).
+- An IP and an open port that Defender also scanned from the internet ([internet-facing devices](https://learn.microsoft.com/en-us/defender-endpoint/investigate-machines#investigate-internet-facing-devices)) is a strong link to a machine; the same IP or name alone is only a candidate. For an exploited web component, P1 needs that link on a web port and the CVE in that machine's [Defender Vulnerability Management](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilities-table) inventory. The path uses the [exposure graph](https://learn.microsoft.com/en-us/security-exposure-management/query-enterprise-exposure-graph).
 - Without EASM data, the queries say so: unknown, not clean.
 - Column names follow Microsoft's [MDEASM-Solutions](https://github.com/Azure/MDEASM-Solutions) (`_s`, `_t`); names without the suffix are read too.
 

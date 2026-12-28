@@ -92,7 +92,7 @@ customDetails:
   ArtexEvents: Events
   ArtexWhereToLook: WhereToLook
 alertDetailsOverride:
-  alertDisplayNameFormat: 'ARTEX: {{Finding}}'
+  alertDisplayNameFormat: 'ANTI-ARTEX: {{Finding}}'
   alertDescriptionFormat: '{{Action}}. Evidence: {{Evidence}}'
   alertSeverityColumnName: SeverityCol
 incidentConfiguration:
@@ -107,5 +107,5 @@ incidentConfiguration:
     groupByCustomDetails: []
 suppressionEnabled: false
 suppressionDuration: '2h'
-version: '3.4.0'
+version: '3.4.1'
 kind: Scheduled

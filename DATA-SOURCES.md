@@ -112,13 +112,13 @@ union isfuzzy=true CommonSecurityLog, (MyFirewall_CL
         SourceHostName = "", RequestURL = tostring(url_s), AdditionalExtensions = "", FlexNumber1 = toint(status_d))
 ```
 
-Keep the types (`tostring`, `toint`): a column with a type different from the standard table makes the query fail. To add more products, add more parts to the same `union`.
+Keep the types (`tostring`, `toint`): with a different type, `union` adds a second column (for example `DestinationPort_real`) and detections can miss rows without any error. Check the result with `| getschema`. To add more products, add more parts to the same `union`.
 
 ## D. Adapt a rule or a hunt
 
 Rules and hunting queries read fixed table names. To use an adapter, the only change is the name:
 
-1. **Analytics** > **Rule templates** > the ANTI-ARTEX rule > **Create rule** ([steps](https://learn.microsoft.com/azure/sentinel/create-analytics-rule-from-template)). Give it a new name, for example `ANTI-ARTEX custom: metadata service access`.
+1. **Analytics** > **Rule templates** > the ANTI-ARTEX rule > **Create rule** ([steps](https://learn.microsoft.com/azure/sentinel/create-analytics-rule-from-template)). Give it a new name, for example `ANTI-ARTEX custom: metadata service access`. If **Create rule** is unavailable because a data source of the template isn't connected, select **Create** > **Scheduled query rule** instead and copy the query and settings from the [rule file](Solutions/ANTI-ARTEX/Analytic%20Rules).
 2. In **Set rule logic**, replace `(W3CIISLog` with `(WebLogsAll` and `(CommonSecurityLog` with `(FirewallLogsAll` (keep the parenthesis).
 3. Run the query once, create the rule and disable the original, so one event doesn't raise two alerts.
 
@@ -128,7 +128,7 @@ With fictitious rows through these two adapters on a Log Analytics demo workspac
 
 **Third-party EDR in hunting query 09.** Change `let EdrVendor = "none";` to `let EdrVendor = "custom";`, replace `NoEdrTable_CL` with your table and, in the four lines that follow, replace `"none"` with your columns, in this order: host, process, command line, detection name.
 
-**After an update.** Deploying the solution again with **Create the analytics rules enabled** turns the original rules on again and keeps your copies, which have their own IDs. Disable the originals again, or clear that option.
+**Before an update.** Deploying the solution again with **Create the analytics rules enabled** turns the original rules on again next to your copies, which have their own IDs. Clear that option before you deploy; if they already turned on, disable them in **Active rules**.
 
 ## Not covered
 

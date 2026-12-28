@@ -96,7 +96,12 @@ query: |-
           | where Key in (Targets)
           | project Key, Kind = "waf", Src = coalesce(tostring(column_ifexists("clientIp_s", "")), tostring(column_ifexists("clientIP_s", ""))),
               Ref = coalesce(tostring(column_ifexists("transactionId_g", "")), tostring(column_ifexists("trackingReference_s", "")), tostring(TimeGenerated))),
-      (CommonSecurityLog | where TimeGenerated > ago(7d) and isnotempty(SourceIP) and coalesce(ipv4_is_private(SourceIP), false) == false
+      (CommonSecurityLog | where TimeGenerated > ago(7d)
+          // Public sources only: valid addresses outside private, loopback, link-local, shared and multicast ranges (IPv6:
+          // global unicast 2000::/3).
+          and ((isnotnull(parse_ipv4(SourceIP)) and ipv4_is_private(SourceIP) == false
+                  and not(ipv4_is_in_any_range(SourceIP, dynamic(["0.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/4", "240.0.0.0/4"]))))
+              or parse_ipv6(SourceIP) matches regex "^[23][0-9a-f]{3}:")
           and (DestinationIP in (Targets) or tolower(DestinationHostName) in (Targets))
           | mv-expand Key = pack_array(DestinationIP, tolower(DestinationHostName)) to typeof(string)
           | where Key in (Targets)
@@ -124,4 +129,4 @@ query: |-
   union Results, Status, NoData
   | order by Rank asc, WafHits desc, ExploitedCves desc, Findings desc
   | project-away Rank
-version: '3.4.0'
+version: '3.4.1'

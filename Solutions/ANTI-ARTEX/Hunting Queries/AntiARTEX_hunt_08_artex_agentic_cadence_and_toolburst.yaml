@@ -246,4 +246,4 @@ query: |-
 
   union isfuzzy=true C_Artex_WebCadence, C_Web_ThinkPause, C_Agentic_ToolBurst, C_Artex_SpnBurst, C_Artex_SecretSweep
   | order by Priority asc, LastSeen desc
-version: '3.4.0'
+version: '3.4.1'

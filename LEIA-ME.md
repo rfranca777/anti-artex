@@ -40,14 +40,42 @@ O log conta onde você foi atingido. O [Defender EASM](https://learn.microsoft.c
 
 Precisa de uma data connection do Defender EASM para o seu workspace: [como configurar](GUIA.md#superfície-externa-defender-easm).
 
+**Manter atualizado.** O EASM exporta diariamente, semanalmente ou mensalmente; a cada 12 horas não é uma opção. O [Set-EasmDailyExport.ps1](tools/Set-EasmDailyExport.ps1) liga a exportação diária dos dados de ativos e dos insights de superfície de ataque, concede os papéis necessários e, se você pedir, ajusta a frequência da descoberta. A regra de alerta roda a cada hora, então uma porta nova vira incidente logo depois que o dado chega.
+
+Rode no PowerShell do seu computador (a identidade padrão do Cloud Shell não obtém token do EASM). Você precisa de permissão para atribuir papéis no grupo de recursos do workspace (Owner ou User Access Administrator) e de Contributor no recurso do EASM. Com `-WhatIf`, o script mostra as mudanças sem fazer nada; sem ele, pergunta antes de cada mudança.
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned   # só nesta janela
+Install-Module Az.Accounts, Az.Resources -Scope CurrentUser        # só na primeira vez
+Connect-AzAccount
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/rfranca777/anti-artex/main/tools/Set-EasmDailyExport.ps1' -OutFile ./Set-EasmDailyExport.ps1
+./Set-EasmDailyExport.ps1 -EasmResourceGroupName '<grupo do EASM>' -EasmName '<recurso do EASM>' -WorkspaceResourceGroupName '<grupo do workspace>' -WorkspaceName '<workspace>' -WhatIf
+```
+
+Se o recurso do EASM ou o workspace estiver em outra assinatura, acrescente `-EasmSubscriptionId` ou `-WorkspaceSubscriptionId`.
+
 ## Seus equipamentos e ferramentas de terceiros
 
 O conteúdo lê as tabelas padrão do Sentinel, então a maioria dos firewalls, proxies e servidores funciona por CEF ou syslog sem mudança nenhuma. Para produtos com tabela ou API própria, inclusive EDRs de terceiros, o manual mostra cada caminho, com exemplos testados: **[Conecte seus equipamentos e ferramentas de terceiros](FONTES-DE-DADOS.md)**.
 
-## Antes de instalar
+## Pré-requisitos
 
-- Um workspace do Microsoft Sentinel e o papel **Microsoft Sentinel Contributor** (Colaborador do Microsoft Sentinel) no grupo de recursos dele.
-- Os dados que você quer pesquisar já conectados. A solução não traz conector.
+**Para instalar:** um workspace do Microsoft Sentinel e o papel **Microsoft Sentinel Contributor** (Colaborador do Microsoft Sentinel) no grupo de recursos dele. A solução não traz conector: ela lê o que você conecta.
+
+**Recomendado para cobertura completa.** Uma fonte ausente faz as consultas dela não devolverem nada; as outras continuam funcionando.
+
+| Conecte | O que alimenta | Requisito |
+|---|---|---|
+| Conector do [Microsoft Defender XDR](https://learn.microsoft.com/en-us/azure/sentinel/connect-microsoft-365-defender), com as tabelas de eventos brutos | Comportamento em endpoint, identidade, e-mail e aplicativos de nuvem | Licenças dos produtos Defender |
+| [Microsoft Entra ID](https://learn.microsoft.com/en-us/azure/sentinel/connect-azure-active-directory): logs de entrada, auditoria e [logs de atividade do Graph](https://learn.microsoft.com/en-us/graph/microsoft-graph-activity-logs-overview) | Roubo e reuso de token, abuso de identidade na nuvem | Entra ID P1 ou P2 para entradas e Graph |
+| [Azure Activity](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/activity-log) e [configurações de diagnóstico](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings) de Key Vault, Storage, AKS, Azure SQL, App Service e WAF | Segredos na nuvem e exploração web | Custo de ingestão (Azure Activity é gratuito) |
+| [Logs do IIS](https://learn.microsoft.com/en-us/azure/azure-monitor/vm/data-collection-iis), [eventos de segurança do Windows](https://learn.microsoft.com/en-us/azure/sentinel/windows-security-event-id-reference) e [CEF ou syslog](https://learn.microsoft.com/en-us/azure/sentinel/cef-syslog-ama-overview) de firewalls, proxies e Linux | Ataques web, tentativas vindas de fora e comportamento em servidores | Veja [Conecte seus equipamentos](FONTES-DE-DADOS.md) |
+| [Auditoria do Microsoft 365](https://learn.microsoft.com/en-us/purview/audit-search), [AWS](https://learn.microsoft.com/en-us/azure/sentinel/connect-aws), GitHub Enterprise e [auditoria do Azure DevOps](https://learn.microsoft.com/en-us/azure/devops/organizations/audit/azure-devops-auditing), se você usa | E-mail e arquivos, multinuvem e CI/CD | Licenças de cada produto |
+| [Defender EASM](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/overview) com ativos aprovados e exportação diária | Onde o atacante mira | [Cobrado por ativo](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/understanding-billable-assets), 30 dias de teste |
+| [Dispositivos voltados para a internet](https://learn.microsoft.com/en-us/defender-endpoint/investigate-machines#investigate-internet-facing-devices) no Defender for Endpoint, [gerenciamento de vulnerabilidades](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilities-table) e [Security Exposure Management](https://learn.microsoft.com/en-us/security-exposure-management/query-enterprise-exposure-graph) com os ativos críticos marcados | O caminho da porta aberta até o ativo crítico e a CVE confirmada na máquina (P1) | Licenças do Defender |
+| [Watchlists](GUIA.md#watchlists): seus endereços de saída, máquinas de analistas e iscas | Menos ruído e alertas de isca | Opcional |
+
+Mantenha as tabelas que as regras leem no [tier Analytics](https://learn.microsoft.com/azure/sentinel/manage-table-tiers-retention-isoc#compare-the-analytics-and-data-lake-tiers) e ligue o [monitoramento de saúde das regras](https://learn.microsoft.com/en-us/azure/sentinel/monitor-analytics-rule-integrity).
 
 ## Instalar
 
@@ -157,7 +185,7 @@ Feito por [@rfranca777](https://github.com/rfranca777) com agentes do GitHub Cop
 | [CATALOG.md](CATALOG.md), [CATALOGO.md](CATALOGO.md) | Cada regra, consulta e workbook, o que procura e o arquivo. |
 | [GUIDE.md](GUIDE.md), [GUIA.md](GUIA.md) | Ruído, limites conhecidos, watchlists, playbook, detecções, atualização e remoção. |
 | [Solutions/ANTI-ARTEX/](Solutions/ANTI-ARTEX/) | A solução: o pacote que você implanta e o arquivo de cada item. |
-| [Solutions/ANTI-ARTEX/Package/](Solutions/ANTI-ARTEX/Package/) | `mainTemplate.json` (o que é implantado), `createUiDefinition.json` (o formulário do portal) e `3.4.0.zip` (os dois). |
+| [Solutions/ANTI-ARTEX/Package/](Solutions/ANTI-ARTEX/Package/) | `mainTemplate.json` (o que é implantado), `createUiDefinition.json` (o formulário do portal) e `3.4.1.zip` (os dois). |
 | [Solutions/ANTI-ARTEX/ReleaseNotes.md](Solutions/ANTI-ARTEX/ReleaseNotes.md) | Histórico de versões (em inglês). |
 | [coverage/](coverage/) | Para cada cenário de ataque: fonte de dados, tabela, licença e custo. |
 | [images/](images/) | Os prints desta página, com nomes de exemplo. |

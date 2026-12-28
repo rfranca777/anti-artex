@@ -3,14 +3,16 @@ name: 'ANTI-ARTEX XDR: hunt 18: Where the attacker aims (external exposure from 
 description: 'Defender Advanced Hunting only. Intrusion graph: exposed asset, machine, identity, critical asset. Tables and licenses in the query header. PT-BR: Só no Defender. Grafo de intrusão: ativo exposto, máquina, identidade, ativo crítico.'
 description-detailed: |-
   Defender Advanced Hunting (Microsoft Defender portal), not Sentinel Logs: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender
-  Tables: DeviceInfo, EasmAssetWebComponent_CL, EasmHostAsset_CL, EasmIpAddressAsset_CL, EasmRisk_CL, ExposureGraphEdges, ExposureGraphNodes
-  Licenses by table: DeviceInfo: Defender for Endpoint (or Defender for Servers); EasmAssetWebComponent_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmHostAsset_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmIpAddressAsset_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmRisk_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); ExposureGraphEdges: Microsoft Security Exposure Management; ExposureGraphNodes: Microsoft Security Exposure Management
+  Tables: DeviceInfo, DeviceTvmSoftwareVulnerabilities, EasmAssetWebComponent_CL, EasmHostAsset_CL, EasmIpAddressAsset_CL, EasmRisk_CL, ExposureGraphEdges, ExposureGraphNodes
+  Licenses by table: DeviceInfo: Defender for Endpoint (or Defender for Servers); DeviceTvmSoftwareVulnerabilities: per Defender product; EasmAssetWebComponent_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmHostAsset_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmIpAddressAsset_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmRisk_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); ExposureGraphEdges: Microsoft Security Exposure Management; ExposureGraphNodes: Microsoft Security Exposure Management
   Needs the tables and licenses above.
   Saved with the English texts ({Lang} = en); the language choice exists in the workbooks and in the Teams digest.
+  TVM tables are not streamed to Microsoft Sentinel.
 
   PT-BR:
   Roda no advanced hunting do portal Defender; precisa das tabelas e licenças acima.
   Salva com os textos em inglês; a escolha de idioma existe nos workbooks e no resumo do Teams.
+  As tabelas TVM não chegam ao Microsoft Sentinel.
 requiredDataConnectors:
   - connectorId: MicrosoftThreatProtection
     dataTypes:
@@ -19,12 +21,14 @@ tactics: []
 relevantTechniques: []
 query: |-
   // Defender Advanced Hunting (Microsoft Defender portal), not Sentinel Logs: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender
-  // Tables: DeviceInfo, EasmAssetWebComponent_CL, EasmHostAsset_CL, EasmIpAddressAsset_CL, EasmRisk_CL, ExposureGraphEdges, ExposureGraphNodes
-  // Licenses by table: DeviceInfo: Defender for Endpoint (or Defender for Servers); EasmAssetWebComponent_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmHostAsset_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmIpAddressAsset_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmRisk_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); ExposureGraphEdges: Microsoft Security Exposure Management; ExposureGraphNodes: Microsoft Security Exposure Management
+  // Tables: DeviceInfo, DeviceTvmSoftwareVulnerabilities, EasmAssetWebComponent_CL, EasmHostAsset_CL, EasmIpAddressAsset_CL, EasmRisk_CL, ExposureGraphEdges, ExposureGraphNodes
+  // Licenses by table: DeviceInfo: Defender for Endpoint (or Defender for Servers); DeviceTvmSoftwareVulnerabilities: per Defender product; EasmAssetWebComponent_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmHostAsset_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmIpAddressAsset_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); EasmRisk_CL: Defender EASM Azure resource, billed per billable asset (30 day trial); ExposureGraphEdges: Microsoft Security Exposure Management; ExposureGraphNodes: Microsoft Security Exposure Management
   // Needs the tables and licenses above.
   // Saved with the English texts ({Lang} = en); the language choice exists in the workbooks and in the Teams digest.
+  // TVM tables are not streamed to Microsoft Sentinel.
   // PT-BR: Roda no advanced hunting do portal Defender; precisa das tabelas e licenças acima.
   // PT-BR: Salva com os textos em inglês; a escolha de idioma existe nos workbooks e no resumo do Teams.
+  // PT-BR: As tabelas TVM não chegam ao Microsoft Sentinel.
   // ---
   // ARTEX v8.0 - Hunt 18 (Defender XDR): intrusion graph from the external surface.
   // Exposure (Defender EASM) -> machine behind it (IP and port scanned by Defender) -> lateral path in the exposure graph
@@ -87,12 +91,25 @@ query: |-
       | extend IsNew = isnull(Seen) and isnotnull(Previous)
       | project Source, Workspace, Snapshot, Ingest, Asset, AssetType, Reason, Detail, Port, KevAdded, IsNew);
   let L = ("en" == "pt");
+  // Components with exploited CVEs are web software: a link proves the affected service only on a web port, and only when
+  // Defender Vulnerability Management also finds that CVE on the machine.
+  let WebPorts = dynamic([80, 443, 8000, 8008, 8080, 8443, 8888]);
+  let ExposedCves = Exposure | where Reason == "kev" | project Asset, CveId = toupper(tostring(split(Detail, " ")[0])) | distinct Asset, CveId;
+  // Every port EASM last saw open, admin or not, to match the port Defender scanned.
+  let OpenPorts = EasmRaw
+      | where Source in ("hosts", "ips")
+      | summarize arg_max(Snapshot, Ports) by Source, Workspace, Asset
+      | extend J = parse_json(Ports) | where gettype(J) == "array" | mv-expand P = J
+      | where tostring(P.LastPortState) =~ "open"
+      | summarize Open = make_set(toint(P.Port), 200) by Asset;
   let Windows = Exposure
       | summarize Reasons = make_set(Reason, 5), Details = make_set(Detail, 10), Ports = make_set_if(Port, isnotnull(Port), 20),
           Kevs = make_set_if(Detail, Reason == "kev"), AssetType = take_any(AssetType) by Asset
       | extend ExploitedCves = array_length(Kevs)
+      | join kind=leftouter OpenPorts on Asset
+      | project-away Asset1
       | extend Key = iff(Asset contains "://", tolower(tostring(parse_url(Asset).Host)), Asset);
-  // IP and port scanned by Defender is the strong link; the IP alone or the same name is only a candidate.
+  // IP and an open port scanned by Defender is the strong link; the IP alone or the same name is only a candidate.
   let Scanned = union isfuzzy=true
       (datatable(DeviceId:string, DeviceName:string, ScanIp:string, ScanPort:int)[]),
       (DeviceInfo
@@ -104,9 +121,11 @@ query: |-
       (datatable(DeviceId:string, DeviceName:string)[]),
       (DeviceInfo | where Timestamp > ago(7d) | summarize arg_max(Timestamp, DeviceName) by DeviceId | project DeviceId, DeviceName);
   let Links = union
-      (Windows | join kind=inner (Scanned | where isnotempty(ScanIp)) on $left.Key == $right.ScanIp | extend Link = iff(set_has_element(Ports, ScanPort), 1, 2)),
-      (Windows | join kind=inner (Names | extend Name = tolower(DeviceName)) on $left.Key == $right.Name | extend Link = 3)
-      | summarize Link = min(Link) by Asset, DeviceId, DeviceName;
+      (Windows | join kind=inner (Scanned | where isnotempty(ScanIp)) on $left.Key == $right.ScanIp
+          | extend Link = iff(set_has_element(Open, ScanPort), 1, 2)
+          | extend Web = Link == 1 and ScanPort in (WebPorts)),
+      (Windows | join kind=inner (Names | extend Name = tolower(DeviceName)) on $left.Key == $right.Name | extend Link = 3, Web = false)
+      | summarize Link = min(Link), Web = countif(Web) > 0 by Asset, DeviceId, DeviceName;
   // Lateral movement edges documented by Microsoft; a missing criticality is not critical.
   let Lateral = ExposureGraphEdges
       | where EdgeLabel in~ ("Can Authenticate As", "CanRemoteInteractiveLogonTo")
@@ -135,12 +154,22 @@ query: |-
       (H2 | join kind=inner Critical on $left.Node == $right.NodeId | project DeviceId, Hops = 2, Path, Target),
       (H3 | join kind=inner Critical on $left.Node == $right.NodeId | project DeviceId, Hops = 3, Path, Target),
       (H4 | join kind=inner Critical on $left.Node == $right.NodeId | project DeviceId, Hops = 4, Path, Target);
-  let LinkedReach = Links | extend Id = tolower(DeviceId) | join kind=leftouter Reach on $left.Id == $right.DeviceId
+  // The strongest link first (IP and an open port, preferably a web port with the CVE on the machine, then IP, then name),
+  // then the shortest path from that same device: a candidate device never lends its path to a confirmed one.
+  let DeviceCves = union isfuzzy=true
+      (datatable(DeviceId:string, CveId:string)[]),
+      (DeviceTvmSoftwareVulnerabilities | where CveId in~ ((ExposedCves | project CveId)) | project DeviceId, CveId = toupper(CveId));
+  let Vulnerable = Links | join kind=inner ExposedCves on Asset
+      | join kind=inner DeviceCves on DeviceId, CveId
+      | distinct Asset, DeviceId
+      | extend HasCve = true;
+  let LinkedReach = Links | join kind=leftouter Vulnerable on Asset, DeviceId
+      | project Asset, DeviceId, DeviceName, Link, Web, Cve = coalesce(HasCve, false), Id = tolower(DeviceId)
+      | join kind=leftouter Reach on $left.Id == $right.DeviceId
       | project-away DeviceId1;
-  // The strongest link first (IP and port, then IP, then name), then the shortest path from that same device: a candidate
-  // device never lends its path to a confirmed one.
-  let Best = LinkedReach | extend Score = Link * 10 + coalesce(Hops, 9) | summarize arg_min(Score, Link, Hops, Path, DeviceName) by Asset;
-  let Chosen = LinkedReach | join kind=inner (Best | project Asset, BestLink = Link) on Asset | where Link == BestLink;
+  let Best = LinkedReach | extend Score = Link * 1000 + iff(Web, 0, 100) + iff(Cve, 0, 10) + coalesce(Hops, 9) | summarize arg_min(Score, Link, Web, Cve, Hops, Path, DeviceName) by Asset;
+  let Chosen = LinkedReach | join kind=inner (Best | project Asset, BestLink = Link, BestWeb = Web, BestCve = Cve) on Asset
+      | where Link == BestLink and Web == BestWeb and Cve == BestCve;
   let CriticalByAsset = Chosen | where isnotempty(Target) | summarize CriticalTargets = make_set(Target, 10) by Asset;
   let Machines = Chosen | summarize Devices = make_set(DeviceName, 5) by Asset;
   let Results = Windows
@@ -148,17 +177,24 @@ query: |-
       | join kind=leftouter Machines on Asset
       | join kind=leftouter CriticalByAsset on Asset
       | extend HasKev = ExploitedCves > 0, Reaches = isnotnull(Hops)
-      | extend Rank = case(HasKev and Reaches and Link == 1, 1, HasKev or Reaches, 2, 3)
+      // P1 only when the confirmed link is on a web port, where the vulnerable component answers, and Defender
+      // Vulnerability Management also finds the exploited CVE on that machine.
+      | extend Proven = Link == 1 and Web and Cve
+      | extend Rank = case(HasKev and Reaches and Proven, 1, HasKev or Reaches, 2, 3)
       | extend Priority = strcat("P", Rank)
+      | extend Unproven = Link > 1 or (HasKev and Link == 1 and not(Proven))
       | extend MachineLink = case(
+          Link == 1 and HasKev and not(Web), iff(L, "IP visto pelo Defender em outro serviço (candidata para o componente)", "IP scanned by Defender on another service (candidate for the component)"),
+          Link == 1 and HasKev and not(Cve), iff(L, "IP e porta vistos na varredura do Defender; a CVE não está no inventário dele (candidata)", "IP and port scanned by Defender; the CVE is not in its Defender inventory (candidate)"),
+          Link == 1 and HasKev, iff(L, "IP e porta vistos na varredura do Defender; CVE confirmada na máquina", "IP and port scanned by Defender; CVE found on the machine"),
           Link == 1, iff(L, "IP e porta vistos na varredura do Defender", "IP and port scanned by Defender"),
           Link == 2, iff(L, "mesmo IP público, porta diferente (candidata)", "same public IP, port not matched (candidate)"),
           Link == 3, iff(L, "mesmo nome (candidata)", "same name (candidate)"),
           iff(L, "sem vínculo confirmado", "no confirmed device link"))
-      | extend GraphPath = iff(Reaches, strcat(Asset, " => ", DeviceName, Path, iff(Hops == 0, iff(L, " (já é crítico)", " (critical itself)"), ""), iff(Link > 1, iff(L, " [máquina candidata: confirme]", " [candidate device: confirm]"), "")), "")
+      | extend GraphPath = iff(Reaches, strcat(Asset, " => ", DeviceName, Path, iff(Hops == 0, iff(L, " (já é crítico)", " (critical itself)"), ""), iff(Unproven, iff(L, " [máquina candidata: confirme]", " [candidate device: confirm]"), "")), "")
       | extend BreakIt = case(
           isnull(Link), iff(L, "Sem máquina confirmada atrás: achar o dono, fechar a exposição ou incluir no Defender", "No confirmed device behind it: find the owner, then close the exposure or onboard it to Defender"),
-          Reaches and Link > 1, iff(L, "1) Confirmar se essa máquina está mesmo atrás da exposição. 2) Se estiver, fechar a entrada e quebrar o caminho: encerrar a sessão privilegiada ou remover a credencial", "1) Confirm this device is really behind the exposure. 2) If it is, close the entry and break the path: end the privileged session or remove the credential"),
+          Reaches and Unproven, iff(L, "1) Confirmar se essa máquina está mesmo atrás da exposição e roda o componente exposto. 2) Se estiver, fechar a entrada e quebrar o caminho: encerrar a sessão privilegiada ou remover a credencial", "1) Confirm this device is really behind the exposure and runs the exposed component. 2) If it is, close the entry and break the path: end the privileged session or remove the credential"),
           Reaches, iff(L, "1) Fechar a exposição na entrada. 2) Quebrar o caminho: encerrar a sessão privilegiada ou remover a credencial na máquina de entrada", "1) Close the exposure at the entry. 2) Break the path: end the privileged session or remove the credential on the entry device"),
           iff(L, "Fechar a exposição: corrigir, remover acesso público ou restringir IPs de origem", "Close the exposure: patch, remove public access or restrict source IPs"))
       | project Rank, Priority, Asset, AssetType, Reasons, Details, Ports, ExploitedCves, MachineLink, Devices, CriticalTargets, GraphPath, BreakIt;
@@ -168,4 +204,4 @@ query: |-
   union Results, NoData
   | order by Rank asc, ExploitedCves desc
   | project-away Rank
-version: '3.4.0'
+version: '3.4.1'

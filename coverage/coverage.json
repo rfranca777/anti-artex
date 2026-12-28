@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "3.4.0",
+  "version": "3.4.1",
   "scenarios": [
     {
       "id": "S01",
@@ -8246,6 +8246,40 @@
               "pt": "Alertas e incidentes sem cobrança; eventos de advanced hunting cobrados na ingestão",
               "en": "Alerts and incidents are free; advanced hunting events are billed at ingestion",
               "url": "https://learn.microsoft.com/en-us/azure/sentinel/microsoft-365-defender-sentinel-integration#ingestion-costs"
+            }
+          ]
+        },
+        {
+          "table": "DeviceTvmSoftwareVulnerabilities",
+          "connectors": [
+            "DefenderXdrOnly"
+          ],
+          "schema": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilities-table",
+          "license": [
+            {
+              "pt": "Licença do produto Defender que gera a tabela",
+              "en": "License of the Defender product that creates the table",
+              "url": "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables"
+            }
+          ],
+          "scope": [
+            "Somente no advanced hunting do Defender XDR (o conector não transmite ao workspace)"
+          ],
+          "scopeEn": [
+            "Only in Defender XDR advanced hunting (the connector does not stream it to the workspace)"
+          ],
+          "latency": [
+            {
+              "pt": "não comprovada",
+              "en": "not confirmed",
+              "url": ""
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Não entra no workspace; consulta no advanced hunting",
+              "en": "Not ingested into the workspace; query it in advanced hunting",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/connect-microsoft-365-defender"
             }
           ]
         },

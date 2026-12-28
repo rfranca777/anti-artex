@@ -374,7 +374,7 @@
                 "name": "analytic11-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
-                  "text": "Defender EASM: compared with the previous EASM export, an internet facing asset shows a new high severity finding, a newly open administration or database port or a newly detected web component CVE from the CISA list of exploited vulnerabilities; or a CVE of an already exposed component entered that list yesterday. Needs a daily or weekly EASM data connection with asset data and insights. The first export is the baseline. PT-BR: Defender EASM: em comparação com a exportação anterior do EASM, um ativo voltado para a internet mostra um achado novo de severidade alta, uma porta de administração ou de banco de dados recém-aberta ou um componente web com CVE da lista CISA de vulnerabilidades exploradas detectado agora; ou uma CVE de um componente já exposto entrou nessa lista ontem. Precisa de uma data connection do EASM diária ou semanal, com ativos e insights. A primeira exportação é a baseline."
+                  "text": "Defender EASM: compared with the previous EASM export, an internet facing asset shows a new high severity finding, a newly open administration or database port or a newly detected web component CVE from the CISA list of exploited vulnerabilities; or a CVE of an already exposed component entered that list yesterday. Runs every hour, so it alerts soon after each export. Needs a daily or weekly EASM data connection with asset data and insights. The first export is the baseline, except for a CVE that CISA added the day before. PT-BR: Defender EASM: em comparação com a exportação anterior do EASM, um ativo voltado para a internet mostra um achado novo de severidade alta, uma porta de administração ou de banco de dados recém-aberta ou um componente web com CVE da lista CISA de vulnerabilidades exploradas detectado agora; ou uma CVE de um componente já exposto entrou nessa lista ontem. Roda a cada hora, então alerta logo depois de cada exportação. Precisa de uma data connection do EASM diária ou semanal, com ativos e insights. A primeira exportação é a baseline, exceto para uma CVE que a CISA incluiu no dia anterior."
                 }
               }
             ]
@@ -1150,7 +1150,7 @@
                 "name": "huntingquery53-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
-                  "text": "Tables: DeviceInfo, EasmAssetWebComponent_CL, EasmHostAsset_CL, EasmIpAddressAsset_CL, EasmRisk_CL, ExposureGraphEdges, ExposureGraphNodes. Defender Advanced Hunting only. Intrusion graph: exposed asset, machine, identity, critical asset. Tables and licenses in the query header. PT-BR: Só no Defender. Grafo de intrusão: ativo exposto, máquina, identidade, ativo crítico."
+                  "text": "Tables: DeviceInfo, DeviceTvmSoftwareVulnerabilities, EasmAssetWebComponent_CL, EasmHostAsset_CL, EasmIpAddressAsset_CL, EasmRisk_CL, ExposureGraphEdges, ExposureGraphNodes. Defender Advanced Hunting only. Intrusion graph: exposed asset, machine, identity, critical asset. Tables and licenses in the query header. PT-BR: Só no Defender. Grafo de intrusão: ativo exposto, máquina, identidade, ativo crítico."
                 }
               }
             ]
