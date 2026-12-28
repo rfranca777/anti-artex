@@ -38,12 +38,12 @@ query: |-
   //           distinct-event ADO pairing, event-level AWS pairing + AwsEventId dedup + SendCommand vs StartSession,
   //           active AzureActivity ARM branch + GitHub audit probe (GitHubAuditLogsV2_CL CCF, GitHubAuditLogsV3_CL Azure
   //           Storage, legacy GitHubAuditLogPolling_CL: alternative connectors; MissingSources names each one without rows).
-
+  //
   let LookbackWindow = 24h;
   let SendMinuteThreshold = 5;
   let ApprovedFederatedCredIds = dynamic([]);
   let ExpectedSourcesList = dynamic(["GitHubAuditLogsV2_CL", "GitHubAuditLogsV3_CL", "GitHubAuditLogPolling_CL", "AzureDevOpsAuditing", "AWSCloudTrail", "AADServicePrincipalSignInLogs", "AuditLogs", "AzureActivity"]);
-
+  //
   let ResolvedSources =
       union isfuzzy=true
       (datatable(Src:string)[]),
@@ -59,24 +59,24 @@ query: |-
   let ObservedList = coalesce(toscalar(ResolvedSources | project Observed), dynamic([]));
   let MissingList = set_difference(ExpectedSourcesList, ObservedList);
   let BaseCoverage = iff(array_length(ObservedList) == 0, "Blind", "Partial");
-
+  //
   // Branch 1: Azure DevOps distinct-event pairing (control change followed by separate deletion within 30m by same actor)
   let AdoEvents =
       union isfuzzy=true
       (datatable(TimeGenerated:datetime, Id:string, OperationName:string, ActorUPN:string, ActorUserId:string, IpAddress:string, ProjectName:string)[]),
       (AzureDevOpsAuditing | where TimeGenerated >= ago(LookbackWindow) | project TimeGenerated, Id = tostring(Id), OperationName, ActorUPN, ActorUserId, IpAddress, ProjectName);
-
+  //
   let AdoChanges =
       AdoEvents
       | where OperationName has_any ("Library.Secret", "ServiceEndpoint", "Policy.PolicyConfig", "Pipelines.VariableGroup", "Security.ModifyPermission", "AgentPool")
         and not(OperationName has_any ("Delete", "Remove", "Destroy", "Revoke"))
       | project ChangeId = Id, ChangeTime = TimeGenerated, ChangeOp = OperationName, ActorKey = coalesce(ActorUserId, ActorUPN), ActorUPN, IpAddress, ProjectName;
-
+  //
   let AdoDeletes =
       AdoEvents
       | where OperationName has_any ("Delete", "Remove", "Destroy", "Revoke")
       | project DeleteId = Id, DeleteTime = TimeGenerated, DeleteOp = OperationName, ActorKey = coalesce(ActorUserId, ActorUPN), ProjectName;
-
+  //
   let BranchAdoTamper =
       AdoChanges
       | join kind=inner AdoDeletes on ActorKey, ProjectName
@@ -111,7 +111,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   // Branch 2: OIDC Federated SPN Sign-In (normalizing Success/0) -> Privileged Change in AuditLogs or AzureActivity (event-level pairing)
   let OidcSignIns =
       union isfuzzy=true
@@ -120,7 +120,7 @@ query: |-
       | where ResultType in~ ("0", "Success") and isnotempty(ServicePrincipalId) and isnotempty(FederatedCredentialId)
       | where array_length(ApprovedFederatedCredIds) == 0 or not(FederatedCredentialId in (ApprovedFederatedCredIds))
       | project OidcTime = TimeGenerated, ServicePrincipalId, AppId, FederatedCredentialId, SourceIp = IPAddress, ResourceDisplayName;
-
+  //
   let EntraAndArmChanges =
       union isfuzzy=true
       (datatable(ChangeTime:datetime, ServicePrincipalId:string, ChangeOp:string, TargetRes:string)[]),
@@ -136,7 +136,7 @@ query: |-
        | extend ActorSpId = tostring(parse_json(Claims)["http://schemas.microsoft.com/identity/claims/objectidentifier"])
        | where isnotempty(ActorSpId)
        | project ChangeTime = TimeGenerated, ServicePrincipalId = ActorSpId, ChangeOp = OperationNameValue, TargetRes = _ResourceId);
-
+  //
   let BranchOidcToPriv =
       OidcSignIns
       | join kind=inner EntraAndArmChanges on ServicePrincipalId
@@ -168,7 +168,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   // Branch 3: AWS Secret/Parameter -> SSM SendCommand (event-level pairing before aggregation + AwsEventId dedup)
   let AwsClean =
       union isfuzzy=true
@@ -176,17 +176,17 @@ query: |-
       (AWSCloudTrail | where TimeGenerated >= ago(LookbackWindow) | project TimeGenerated, AwsEventId, EventName, ErrorCode, UserIdentityArn, AWSRegion, SourceIpAddress)
       | where isempty(ErrorCode) and isnotempty(UserIdentityArn)
       | summarize arg_min(TimeGenerated, *) by AwsEventId;
-
+  //
   let AwsSecretEvents =
       AwsClean
       | where EventName in ("GetParameter", "GetParameters", "GetParametersByPath", "GetSecretValue")
       | project SecretTime = TimeGenerated, UserIdentityArn, AWSRegion, SecretIp = SourceIpAddress, SecretOp = EventName;
-
+  //
   let AwsSsmEvents =
       AwsClean
       | where EventName == "SendCommand"
       | project CmdTime = TimeGenerated, UserIdentityArn, AWSRegion, CmdIp = SourceIpAddress, CmdOp = EventName;
-
+  //
   let BranchAwsSendMinute =
       AwsSecretEvents
       | join kind=inner AwsSsmEvents on UserIdentityArn, AWSRegion
@@ -217,9 +217,9 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let Findings = union BranchAdoTamper, BranchOidcToPriv, BranchAwsSendMinute;
-
+  //
   let CoverageRow =
       print Placeholder = 1
       | extend FindingCount = toscalar(Findings | count)
@@ -242,8 +242,8 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by Priority asc, DetectionTimeUtc desc
-version: '3.4.1'
+version: '3.4.2'

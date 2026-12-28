@@ -38,16 +38,16 @@ query: |-
   // R2 fixes: DeviceFileCertificateInfo signer check, endswith extension filter, ordered pre-agg join,
   //           corroborated network for ClickFix P1, Registry/DefenderDisabled confirmation for Tamper P1,
   //           dynamic ObservedSources/MissingSources with empty datatable fallback.
-
+  //
   let LookbackWindow = 24h;
   let RapidRedeliveryWindowMin = 120;
   let CorrelWindowMin = 15;
   let ExpectedSourcesList = dynamic(["DeviceProcessEvents", "DeviceFileEvents", "DeviceNetworkEvents", "DeviceRegistryEvents", "DeviceEvents", "DeviceFileCertificateInfo", "ExposureGraphNodes"]);
-
+  //
   let KnownUpdaterPatterns = dynamic(["updater", "update.exe", "serdia", "autoupdate", "patcher", "setup", "msiexec.exe"]);
   let SuspiciousChildren = dynamic(["wscript.exe", "cscript.exe", "powershell.exe", "pwsh.exe", "mshta.exe", "cmd.exe", "rundll32.exe", "regsvr32.exe", "curl.exe", "bitsadmin.exe", "certutil.exe"]);
   let LlmApiDomains = dynamic(["api.deepseek.com", "open.bigmodel.cn", "api.x.ai", "api.anthropic.com", "api.openai.com"]);
-
+  //
   let SourceProbe =
       union isfuzzy=true
       (datatable(Src:string)[]),
@@ -62,7 +62,7 @@ query: |-
   let ObservedList = coalesce(toscalar(SourceProbe | project Observed), dynamic([]));
   let MissingList = set_difference(ExpectedSourcesList, ObservedList);
   let BaseCoverage = case(array_length(ObservedList) == 0, "Blind", array_length(MissingList) == 0, "Partial", "Partial");
-
+  //
   let DeviceExposure =
       union isfuzzy=true (datatable(NodeId:string, EntityIds:dynamic, NodeProperties:dynamic)[]), (ExposureGraphNodes)
       | mv-expand Entity = EntityIds
@@ -78,12 +78,12 @@ query: |-
               countif(RawInet == "false") > 0, "NotExposed",
               "Unknown")
         by DeviceId;
-
+  //
   let SignedBinaries =
       union isfuzzy=true (datatable(DeviceId:string, SHA1:string, Signer:string, IsTrusted:bool, IsSigned:bool, Timestamp:datetime)[]),
       (DeviceFileCertificateInfo | where Timestamp >= ago(7d) and IsSigned == true and isnotempty(SHA1) | project DeviceId, SHA1, Signer, IsTrusted, IsSigned, Timestamp)
       | summarize Signer = any(Signer), IsTrusted = max(toint(IsTrusted)) by DeviceId, SHA1;
-
+  //
   let UpdaterDrops =
       union isfuzzy=true (datatable(Timestamp:datetime, ActionType:string, DeviceId:string, DeviceName:string, FileName:string, SHA256:string, InitiatingProcessFileName:string, InitiatingProcessSHA1:string, InitiatingProcessId:long, InitiatingProcessCreationTime:datetime)[]),
       (DeviceFileEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, ActionType, DeviceId, DeviceName, FileName, SHA256, InitiatingProcessFileName, InitiatingProcessSHA1, InitiatingProcessId, InitiatingProcessCreationTime)
@@ -105,19 +105,19 @@ query: |-
         by DeviceId, DeviceName, InitiatingProcessId, InitiatingProcessCreationTime
       | extend SpanMinutes = datetime_diff("minute", LastDrop, FirstDrop)
       | where (DropCount >= 3 and SpanMinutes <= RapidRedeliveryWindowMin) or (DropCount >= 2 and DistinctHashes >= 2 and SpanMinutes <= RapidRedeliveryWindowMin);
-
+  //
   let OrderedChildExec =
       union isfuzzy=true (datatable(Timestamp:datetime, DeviceId:string, ProcessId:long, ProcessCreationTime:datetime, FileName:string, InitiatingProcessFileName:string, InitiatingProcessId:long, InitiatingProcessCreationTime:datetime)[]),
       (DeviceProcessEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, DeviceId, ProcessId, ProcessCreationTime, FileName, InitiatingProcessFileName, InitiatingProcessId, InitiatingProcessCreationTime)
       | where tolower(InitiatingProcessFileName) has_any (KnownUpdaterPatterns) and tolower(FileName) in (SuspiciousChildren)
       | project DeviceId, ChildTime = Timestamp, ChildPid = ProcessId, ChildStart = ProcessCreationTime, ChildFile = FileName, ParentPid = InitiatingProcessId, ParentStart = InitiatingProcessCreationTime;
-
+  //
   let ChildLinkedNet =
       union isfuzzy=true (datatable(Timestamp:datetime, ActionType:string, DeviceId:string, InitiatingProcessId:long, InitiatingProcessCreationTime:datetime, RemoteIP:string, RemoteUrl:string)[]),
       (DeviceNetworkEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, ActionType, DeviceId, InitiatingProcessId, InitiatingProcessCreationTime, RemoteIP, RemoteUrl)
       | where ActionType == "ConnectionSuccess" and not(ipv4_is_private(RemoteIP))
       | project DeviceId, NetTime = Timestamp, ChildPid = InitiatingProcessId, ChildStart = InitiatingProcessCreationTime, RemoteIP, RemoteUrl, IsLlm = tolower(RemoteUrl) has_any (LlmApiDomains);
-
+  //
   let BranchSupplyChain =
       UpdaterDrops
       | join kind=leftouter OrderedChildExec on DeviceId, $left.InitiatingProcessId == $right.ParentPid, $left.InitiatingProcessCreationTime == $right.ParentStart
@@ -162,7 +162,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = coalesce(ExposureContext, "Unknown")
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let ClickFixProcs =
       union isfuzzy=true (datatable(Timestamp:datetime, DeviceId:string, DeviceName:string, ProcessId:long, ProcessCreationTime:datetime, FileName:string, InitiatingProcessFileName:string, ProcessCommandLine:string)[]),
       (DeviceProcessEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, DeviceId, DeviceName, ProcessId, ProcessCreationTime, FileName, InitiatingProcessFileName, ProcessCommandLine)
@@ -173,7 +173,7 @@ query: |-
           "HasDownloadExec", ProcessCommandLine has_any ("iex", "irm ", "Invoke-WebRequest", "FromBase64String", "-enc", "-EncodedCommand"))
       | where tobool(IndicatorFlags.HasHttp) or tobool(IndicatorFlags.HasDownloadExec)
       | project DeviceId, DeviceName, ProcTime = Timestamp, ProcessId, ProcessCreationTime, ParentFile = InitiatingProcessFileName, ChildFile = FileName, IndicatorFlags;
-
+  //
   let BranchClickFix =
       ClickFixProcs
       | join kind=leftouter ChildLinkedNet on DeviceId, $left.ProcessId == $right.ChildPid, $left.ProcessCreationTime == $right.ChildStart
@@ -206,7 +206,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = coalesce(ExposureContext, "Unknown")
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let TamperProcs =
       union isfuzzy=true (datatable(Timestamp:datetime, DeviceId:string, DeviceName:string, InitiatingProcessFileName:string, ProcessCommandLine:string)[]),
       (DeviceProcessEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, DeviceId, DeviceName, InitiatingProcessFileName, ProcessCommandLine)
@@ -217,7 +217,7 @@ query: |-
           ProcessCommandLine has "sc stop WinDefend" or ProcessCommandLine matches regex @"(?i)-Disable[a-z]+[\s:]+(\$true|1)\b", "DefenderDisableOrStop",
           "DefenderPreferenceChange")
       | project DeviceId, DeviceName, ProcTime = Timestamp, ParentFile = InitiatingProcessFileName, TamperClass;
-
+  //
   // TamperingAttempt is Defender's record that a change was attempted (tamper protection usually blocks it): evidence of the
   // attempt, not of an effect. https://learn.microsoft.com/en-us/defender-endpoint/tamper-protection-overview
   let TamperEffects =
@@ -225,7 +225,7 @@ query: |-
       (datatable(DeviceId:string, EffectTime:datetime, EffectType:string)[]),
       (DeviceRegistryEvents | where Timestamp >= ago(LookbackWindow) and ActionType == "RegistryValueSet" and RegistryKey has @"Windows Defender\Exclusions" | project DeviceId, EffectTime = Timestamp, EffectType = "RegistryExclusionWrite"),
       (DeviceEvents | where Timestamp >= ago(LookbackWindow) and ActionType in~ ("TamperingAttempt", "DefenderDisabled") | project DeviceId, EffectTime = Timestamp, EffectType = ActionType);
-
+  //
   let BranchTamper =
       TamperProcs
       | join kind=leftouter TamperEffects on DeviceId
@@ -266,9 +266,9 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = coalesce(ExposureContext, "Unknown")
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let Findings = union BranchSupplyChain, BranchClickFix, BranchTamper;
-
+  //
   let CoverageRow =
       print Placeholder = 1
       | extend FindingCount = toscalar(Findings | count)
@@ -292,8 +292,8 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "Unknown"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by Priority asc, DetectionTimeUtc desc
-version: '3.4.1'
+version: '3.4.2'

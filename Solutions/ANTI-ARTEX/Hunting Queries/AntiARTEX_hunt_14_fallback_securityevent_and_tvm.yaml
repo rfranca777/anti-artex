@@ -17,10 +17,10 @@ query: |-
   // - Microsoft Learn SecurityEvent: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityevent
   // - Microsoft Learn DeviceTvmSoftwareVulnerabilities: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicetvmsoftwarevulnerabilities-table
   // - Microsoft Learn SecurityIncident: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityincident
-
+  //
   let Lookback = 24h;
   let L = ("en" == "pt");
-
+  //
   // 1) Fallback for environments without MDE: Windows SecurityEvent 4688 (w3wp spawning shell/compiler) & 4698/7045 (persistence)
   let C_SecEvt_Fallback = union isfuzzy=true
       (datatable(TimeGenerated:datetime, Computer:string, EventID:int, ParentProcessName:string, NewProcessName:string, CommandLine:string)[]),
@@ -40,7 +40,7 @@ query: |-
       Events,
       Area = iff(L, "Web e Servidores (Fallback 4688)", "Web and Servers (4688 Fallback)"),
       WhereToLook = "Hunt by area > Web and IIS (SecurityEvent 4688 Fallback)";
-
+  //
   // 2) Defender TVM Exposure: Servers vulnerable to NemesIIS (CVE-2026-142748, CISA KEV), IIS OOB (CVE-2026-105519, CISA KEV)
   // or iis2bleed (CVE-2026-145705, not in CISA KEV as of 2026-12-15).
   // IMPORTANT: DeviceTvmSoftwareVulnerabilities is NOT ingested into Sentinel by default; an empty result does NOT prove
@@ -50,9 +50,9 @@ query: |-
       (DeviceTvmSoftwareVulnerabilities
        | where CveId in ("CVE-2026-142748", "CVE-2026-105519", "CVE-2026-145705")
        | project DeviceName, CveId, VulnerabilitySeverityLevel, SoftwareName, RecommendedSecurityUpdate);
-
+  //
   let TvmTablePresent = toscalar(union isfuzzy=true (datatable(DeviceName:string)[]), (DeviceTvmSoftwareVulnerabilities | take 1 | project DeviceName) | count) > 0;
-
+  //
   let C_Tvm_Exposure = TvmRows
   | summarize Cves = make_set(CveId, 5), Severities = make_set(VulnerabilitySeverityLevel, 3), Updates = make_set(RecommendedSecurityUpdate, 4), Count = count() by DeviceName
   | project
@@ -65,7 +65,7 @@ query: |-
       Events = Count,
       Area = iff(L, "Exposição e Defender TVM", "Exposure and Defender TVM"),
       WhereToLook = "Defend & Respond > Exposure, Attack Paths & Remediations";
-
+  //
   let C_Tvm_BlindSpot = datatable(Dummy:int)[1]
   | where not(TvmTablePresent)
   | project
@@ -78,7 +78,7 @@ query: |-
       Events = 0,
       Area = iff(L, "Saúde da Detecção", "Detection Health"),
       WhereToLook = "Defend & Respond > Exposure, Attack Paths & Remediations";
-
+  //
   union isfuzzy=true C_SecEvt_Fallback, C_Tvm_Exposure, C_Tvm_BlindSpot
   | order by Priority asc, LastSeen desc
-version: '3.4.1'
+version: '3.4.2'

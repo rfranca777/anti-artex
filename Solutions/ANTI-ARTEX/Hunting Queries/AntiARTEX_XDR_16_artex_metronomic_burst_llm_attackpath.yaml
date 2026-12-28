@@ -32,7 +32,7 @@ query: |-
   // Agentic Host Tool Bursts & Noise-Profile Flags, Multi-LLM API Failover Correlation, Directed Attack Path,
   // and native ExposureGraphNodes internet-exposure enrichment.
   // Pure ASCII per Constitution L13. Uses XDR Timestamp and emits explicit Coverage row on zero findings.
-
+  //
   let Lookback = 24h;
   let ReconOffTools = dynamic(["nmap", "nmap.exe", "naabu", "masscan", "nuclei", "nuclei.exe", "httpx", "katana", "ffuf", "ffuf.exe", "dalfox", "gobuster", "feroxbuster", "sqlmap", "sqlmap.py", "hydra", "kerbrute", "netexec", "nxc", "curl", "curl.exe", "wget", "wget.exe", "nc", "ncat", "netcat", "whoami", "whoami.exe", "nltest", "nltest.exe", "ipconfig", "ipconfig.exe", "ss", "netstat", "netstat.exe", "arp", "arp.exe", "az", "aws", "kubectl", "jq", "rg", "playwright"]);
   let AgentCliRx = @"(?i)(@anthropic-ai[/\\]claude-code|@qwen-code[/\\]|@openai[/\\]codex|kimi[-_]cli|opencode-ai|\b(claude|codex|qwen|kimi|opencode|hermes)(\.exe|\.cmd|\.js)?\b|--provider\s+cairn|artex-[0-9]{3,6}\b|hexstrike|pentagi)";
@@ -47,7 +47,7 @@ query: |-
       "api.minimax.io", "api.minimax.cn", "api.minimaxi.com", "ark.cn-beijing.volces.com", "api.siliconflow.cn", "api.siliconflow.com",
       "openrouter.ai", "api.novita.ai", "api.together.xyz", "api.groq.com"
   ]);
-
+  //
   // ExposureGraph enrichment (XDR-only: internet-facing devices)
   let ExposedDevices = ExposureGraphNodes
   | where NodeLabel == "device"
@@ -56,7 +56,7 @@ query: |-
   | where isnotempty(DeviceId)
   | extend IsExposed = tobool(NodeProperties.rawData.exposedToInternet) or tobool(NodeProperties.rawData.isInternetFacing)
   | summarize IsExposed = max(toint(IsExposed)) > 0 by DeviceId;
-
+  //
   // Measured coverage: which of the three sources returned rows in the window.
   let ExpectedSources = dynamic(["DeviceProcessEvents", "DeviceNetworkEvents", "ExposureGraphNodes"]);
   let Observed = toscalar(union isfuzzy=true
@@ -66,14 +66,14 @@ query: |-
       | summarize make_set(Src));
   let Missing = set_difference(ExpectedSources, Observed);
   let Coverage = iff(array_length(Missing) == 0, "Complete", strcat("Partial; missing=", strcat_array(Missing, ",")));
-
+  //
   // 1) Metronomic & Bimodal Host Command Cadence with Anti-Cron Entropy Filter (DistinctObjs >= 3)
   let HostProcs = DeviceProcessEvents
   | where Timestamp >= ago(Lookback)
   | extend DeviceId = tolower(DeviceId), Host = tolower(DeviceName), Account = tolower(AccountName), Proc = tolower(FileName), Cmd = tostring(ProcessCommandLine), ParentCmd = tostring(InitiatingProcessCommandLine)
   | project Timestamp, DeviceId, Host, Account, Proc, Cmd, ParentProc = tolower(InitiatingProcessFileName), ParentCmd
   | summarize by Timestamp, DeviceId, Host, Account, Proc, Cmd, ParentProc, ParentCmd;
-
+  //
   let MetronomicHost = HostProcs
   | where Proc in (ReconOffTools) or Cmd matches regex SleepLoopRx or Cmd matches regex NoiseProfileFlagRx or Cmd matches regex ArtexHostArtifactRx
   | extend Obj = strcat(Proc, "|", substring(Cmd, 0, 80))
@@ -107,7 +107,7 @@ query: |-
       "")
   | where isnotempty(ClockBand)
   | summarize LastSeen = max(LastSeen), FirstCadence = min(FirstSeen), Host = take_any(Host), MetronomicBand = take_any(ClockBand), MedGap = min(MedGap), MinCv = min(CvGap), MaxObjs = max(DistinctObjs) by DeviceId, Account;
-
+  //
   // 2) Host Offensive Tool Bursts, Noise Profile Flags, Agent CLI, Host Artifacts & IMDS/Cred Touch
   let HostSignals = HostProcs
   | extend IsExec = Proc in (ReconOffTools) or Cmd matches regex ArtexHostArtifactRx or Cmd matches regex AgentCliRx
@@ -125,7 +125,7 @@ query: |-
       SleepLoops = countif(Cmd matches regex SleepLoopRx),
       SampleCmd = take_anyif(substring(Cmd, 0, 140), Proc in (ReconOffTools) or Cmd matches regex ArtexHostArtifactRx or Cmd matches regex NoiseProfileFlagRx)
       by DeviceId, Account;
-
+  //
   // 3) Multi-LLM API Egress & Failover (llmpool/pool.go)
   let LlmSignals = DeviceNetworkEvents
   | where Timestamp >= ago(Lookback)
@@ -133,7 +133,7 @@ query: |-
   | where DestHost has_any (LlmHostsAll) or RemotePort == 11434
   | extend ProviderHost = coalesce(extract(@"([a-z0-9.-]+\.(com|ai|cn|io|xyz))", 1, DestHost), iff(RemotePort == 11434, "ollama:11434", DestHost))
   | summarize LastLlm = max(Timestamp), LlmEvents = count(), LlmProvidersN = dcount(ProviderHost), LlmProviders = make_set(ProviderHost, 8) by DeviceId;
-
+  //
   // 4) Unified Attack Path Score per Device + ExposureGraph context
   let Combined = HostSignals
   | join kind=leftouter MetronomicHost on DeviceId, Account
@@ -180,7 +180,7 @@ query: |-
       ObservedSources = Observed,
       CoverageStatus = Coverage,
       ExposureContext;
-
+  //
   let CoverageRow = print _p = 1
   | extend C = toscalar(Combined | count)
   | where C == 0
@@ -197,9 +197,9 @@ query: |-
       ObservedSources = Observed,
       CoverageStatus = Coverage,
       ExposureContext = "Unknown";
-
+  //
   union Combined, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, DetectionTimeUtc desc
   | take 100
-version: '3.4.1'
+version: '3.4.2'

@@ -10,10 +10,10 @@ query: |-
   // - Microsoft Learn Monitor Analytics Rule Integrity (SentinelHealth): https://learn.microsoft.com/en-us/azure/sentinel/monitor-analytics-rule-integrity
   // - Microsoft Learn Usage Table: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/usage
   // Policy: Never display missing logs or failed analytics rules as "zero attacks". Surface blind spots explicitly.
-
+  //
   let Lookback = 24h;
   let L = ("en" == "pt");
-
+  //
   // 1) Failed or auto-disabled Sentinel analytics rules and data connectors in SentinelHealth
   let C_Health_Fail = union isfuzzy=true
       (datatable(TimeGenerated:datetime, SentinelResourceType:string, SentinelResourceName:string, Status:string, OperationName:string, Description:string)[]),
@@ -34,7 +34,7 @@ query: |-
       Events,
       Area = iff(L, "Saúde da Detecção", "Detection Health"),
       WhereToLook = "Hunt by area > Detection Health (SentinelHealth)";
-
+  //
   // 2) Core telemetry tables silent in the last 24h (compared against expected baseline tables)
   let CoreTables = datatable(DataType:string, AreaName:string)[
       "SigninLogs", "Identity",
@@ -47,14 +47,14 @@ query: |-
       "W3CIISLog", "Web",
       "SentinelHealth", "Sentinel"
   ];
-
+  //
   let SeenTables = union isfuzzy=true
       (datatable(DataType:string, LastSeen:datetime, Mb:real)[]),
       (Usage
        | where TimeGenerated >= ago(Lookback)
        | where IsBillable == true or DataType in ("SecurityAlert", "SentinelHealth", "AzureActivity", "Heartbeat")
        | summarize LastSeen = max(TimeGenerated), Mb = round(sum(Quantity), 2) by DataType);
-
+  //
   let C_Silent_Sources = CoreTables
   | join kind=leftouter SeenTables on DataType
   | where isempty(LastSeen)
@@ -68,7 +68,7 @@ query: |-
       Events = 0,
       Area = iff(L, "Saúde da Detecção", "Detection Health"),
       WhereToLook = "Start here > Data Sources & Blind Spots (Usage)";
-
+  //
   union isfuzzy=true C_Health_Fail, C_Silent_Sources
   | order by Priority asc, LastSeen desc
-version: '3.4.1'
+version: '3.4.2'

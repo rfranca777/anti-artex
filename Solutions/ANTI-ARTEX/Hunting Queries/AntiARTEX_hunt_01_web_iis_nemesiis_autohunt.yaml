@@ -21,10 +21,10 @@ query: |-
   // - NCSC-NL Autohunt Update (15 Dec 2026): https://www.ncsc.nl/en/alerts/update-active-exploitation-of-a-vulnerability-in-microsoft-net-framework-nemesiis
   // - MITRE ATT&CK T1505.004: https://attack.mitre.org/techniques/T1505/004/
   // - Azure/Azure-Sentinel Hunting Queries (PR #15930, #15931): https://github.com/Azure/Azure-Sentinel/tree/master/Hunting%20Queries
-
+  //
   let Lookback = 24h;
   let L = ("en" == "pt");
-
+  //
   // 1) NemesIIS corroborated host execution: w3wp.exe spawning vbc.exe / App_Web_*.dll plus suspicious child
   let NemesComp = union isfuzzy=true
       (datatable(TimeGenerated:datetime, DeviceId:string, DeviceName:string, FileName:string, ProcessCommandLine:string, InitiatingProcessFileName:string)[]),
@@ -33,7 +33,7 @@ query: |-
        | where tolower(InitiatingProcessFileName) == "w3wp.exe"
        | where tolower(FileName) in ("vbc.exe", "csc.exe", "cmd.exe", "powershell.exe", "pwsh.exe", "whoami.exe", "nltest.exe", "certutil.exe", "curl.exe", "bitsadmin.exe", "msbuild.exe")
        | project TimeGenerated, DeviceId, DeviceName, FileName = tolower(FileName), ProcessCommandLine = tostring(ProcessCommandLine), InitiatingProcessFileName = tolower(InitiatingProcessFileName));
-
+  //
   let NemesDll = union isfuzzy=true
       (datatable(TimeGenerated:datetime, DeviceId:string, DeviceName:string, FileName:string, InitiatingProcessFileName:string)[]),
       (DeviceImageLoadEvents
@@ -41,7 +41,7 @@ query: |-
        | where tolower(InitiatingProcessFileName) == "w3wp.exe"
        | where FileName matches regex @"(?i)^App_Web_.*\.dll$"
        | project TimeGenerated, DeviceId, DeviceName, FileName, InitiatingProcessFileName = tolower(InitiatingProcessFileName));
-
+  //
   let C_NemesIIS_Corroborated = NemesComp
   | summarize
       LastSeen = max(TimeGenerated),
@@ -65,7 +65,7 @@ query: |-
       Events,
       Area = iff(L, "Web e Servidores", "Web and Servers"),
       WhereToLook = "Hunt by area > Web and IIS (NemesIIS / DeviceProcessEvents + DeviceImageLoadEvents)";
-
+  //
   // 2) NemesIIS Autohunt worm: requires >= 2 independent signals (persistence/AV tamper + outbound scan) or a campaign marker
   let AutoHost = union isfuzzy=true
       (datatable(TimeGenerated:datetime, DeviceId:string, DeviceName:string, Sig:string, Detail:string)[]),
@@ -89,7 +89,7 @@ query: |-
        | summarize Targets = dcount(RemoteIP), LastT = max(TimeGenerated) by DeviceId, DeviceName, InitiatingProcessFileName = Proc, Port = iff(Web, "web", tostring(RemotePort))
        | where Targets >= 25
        | project TimeGenerated = LastT, DeviceId, DeviceName, Sig = "OutboundHttpScan", Detail = strcat("Process=", InitiatingProcessFileName, " Port=", Port, " Targets=", Targets));
-
+  //
   let C_Autohunt = AutoHost
   | summarize LastSeen = max(TimeGenerated), Events = count(), Sigs = make_set(Sig, 10), Samples = make_set(Detail, 3) by DeviceId, DeviceName
   | where array_length(Sigs) >= 2 or Sigs has "AutohuntMarker"
@@ -103,7 +103,7 @@ query: |-
       Events,
       Area = iff(L, "Web e Servidores", "Web and Servers"),
       WhereToLook = "Hunt by area > Web and IIS (Autohunt / DeviceProcessEvents + DeviceNetworkEvents)";
-
+  //
   // 3) IIS Module Persistence (MITRE T1505.004 / Azure-Sentinel PR #15930)
   let IisMod = union isfuzzy=true
       (datatable(TimeGenerated:datetime, DeviceId:string, DeviceName:string, Sig:string, Detail:string)[]),
@@ -116,7 +116,7 @@ query: |-
        | where TimeGenerated >= ago(Lookback)
        | where tolower(FileName) == "applicationhost.config" and ActionType in ("FileModified", "FileCreated")
        | project TimeGenerated, DeviceId, DeviceName, Sig = "AppHostConfigModified", Detail = strcat(InitiatingProcessFileName, " -> ", FolderPath));
-
+  //
   let C_IIS_ModulePersist = IisMod
   | summarize LastSeen = max(TimeGenerated), Events = count(), Sigs = make_set(Sig, 5), Samples = make_set(Detail, 3) by DeviceId, DeviceName
   | project
@@ -129,7 +129,7 @@ query: |-
       Events,
       Area = iff(L, "Web e Servidores", "Web and Servers"),
       WhereToLook = "Hunt by area > Web and IIS (IIS Module Persistence T1505.004)";
-
+  //
   union isfuzzy=true C_NemesIIS_Corroborated, C_Autohunt, C_IIS_ModulePersist
   | order by Priority asc, LastSeen desc
-version: '3.4.1'
+version: '3.4.2'

@@ -47,7 +47,7 @@ query: |-
   // - AADNonInteractiveUserSignInLogs schema: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/aadnoninteractiveusersigninlogs
   // - MicrosoftGraphActivityLogs schema: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/microsoftgraphactivitylogs
   // - MITRE ATT&CK T1528: https://attack.mitre.org/techniques/T1528/  T1550.001: https://attack.mitre.org/techniques/T1550/001/  T1550.004: https://attack.mitre.org/techniques/T1550/004/
-
+  //
   let Lookback = 24h;
   let L = ("en" == "pt");
   let ProxyIps = split(replace_string("0.0.0.0", " ", ""), ",");
@@ -56,7 +56,7 @@ query: |-
   let Act = iff(L, "Confirmar com o usuário, revogar sessões e exigir nova autenticação (avaliar Token Protection/CAE)", "Confirm with the user, revoke sessions and force re-authentication (evaluate Token Protection/CAE)");
   let Ar = iff(L, "Identidade e Tokens", "Identity and Tokens");
   let W = "Identity & CI/CD (User Token Replay - Hunt 15)";
-
+  //
   // Corporate egress / proxy IPs (watchlist EgressIPs plus 0.0.0.0; plain IPs or CIDRs; safe if the watchlist is absent)
   let EgressSet = coalesce(toscalar(union isfuzzy=true
       (datatable(Ip:string)[]),
@@ -64,7 +64,7 @@ query: |-
       (_GetWatchlist("EgressIPs") | extend Ip = trim(" ", tolower(coalesce(tostring(column_ifexists("SearchKey", "")), tostring(column_ifexists("EgressIp", ""))))) | project Ip)
       | where isnotempty(Ip) and Ip != "0.0.0.0"
       | summarize make_set(Ip, 2000)), dynamic([]));
-
+  //
   // Risk Ids whose LATEST state is resolved: their RequestId / CorrelationId must not survive through older sign-in rows
   let ResolvedIds = union isfuzzy=true
       (datatable(RK:string, RiskK:string)[]),
@@ -76,7 +76,7 @@ query: |-
        | mv-expand RK = pack_array(RequestId, CorrelationId) to typeof(string)
        | where isnotempty(RK)
        | distinct RK, RiskK);
-
+  //
   // Normalized token-use stream (isfuzzy=true + empty datatable guarantee zero error when a table is missing)
   let TU = materialize(union isfuzzy=true
       (datatable(TimeGenerated:datetime, Src:string, Upn:string, ObjId:string, Uti:string, Sid:string, Ip:string, Ua:string, Dev:string, Asn:string, Ctry:string, Os:string, Cmp:bool, Tp:string)[]),
@@ -116,7 +116,7 @@ query: |-
       | where isnotempty(Ip) and not(IsInt) and not(IsEgr)
       | extend IpKey = coalesce(parse_ipv6(Ip), Ip)
       | extend Os = case(Os startswith "windows", "windows", Os startswith "mac" or Os == "os x", "macos", Os startswith "ios" or Os startswith "iphone", "ios", Os startswith "android", "android", Os matches regex "linux|ubuntu|debian|fedora", "linux", Os));
-
+  //
   // Exact managed -> unmanaged transitions (no set truncation): a Uti (Branch A, sign-ins only) or Sid (Branch B) with an IP that has ONLY unmanaged rows while another IP has managed rows
   let M2uUtis = TU
       | where isnotempty(Uti) and Src in ("SigninLogs", "NonInteractive")
@@ -130,7 +130,7 @@ query: |-
       | summarize AnyM = countif(HM) > 0, UnmOnly = countif(HU and not(HM)) > 0 by Sid
       | where AnyM and UnmOnly
       | project Sid;
-
+  //
   // Branch A: same token identifier used from 2+ external IPs with a real divergence signal
   let BranchA = TU
       | where isnotempty(Uti)
@@ -149,7 +149,7 @@ query: |-
                 Action = Act,
                 Evidence = strcat("Signal=UTI_CrossOrigin_Replay; Signals=", iff(UaSwitch, "UA_browser_to_programmatic ", ""), iff(DevDiv, "DeviceId_diverge ", ""), iff(AsnDiv, "ASN_diverge ", ""), iff(CtryDiv, "Country_diverge ", ""), iff(SignInM2U, "Managed_to_unmanaged", ""), "; IPs=", tostring(Ips), "; ASNs=", tostring(Asns), "; Countries=", tostring(Ctrs), "; Devices=", array_length(Devs), "; TokenProtection(bound=", Bnd, ", unbound=", Unb, "); Src=", tostring(Srcs)),
                 LastSeen, Events, Area = Ar, WhereToLook = W;
-
+  //
   // Branch B: same session id across devices (managed -> unmanaged/other device on a distinct IP, or OS change) with external IPs
   let BranchB = TU
       | where isnotempty(Sid)
@@ -164,7 +164,7 @@ query: |-
                 Action = Act,
                 Evidence = strcat("Signal=SessionId_CrossDevice_Hijack; Signals=", iff(M2U, "Managed_to_unmanaged ", ""), iff(DevDiv, "DeviceId_diverge ", ""), iff(OsDiv, "OS_change", ""), "; OS=", tostring(Oss), "; IPs=", tostring(Ips), "; Devices=", array_length(Devs), "; TokenProtection(bound=", Bnd, ", unbound=", Unb, "); Src=", tostring(Srcs)),
                 LastSeen, Events, Area = Ar, WhereToLook = W;
-
+  //
   // Branch C: Entra ID Protection token risk events (latest state per risk Id; resolved ids removed from sign-ins) with Graph / Azure activity observed for the same user
   let RiskSrc = union isfuzzy=true
       (datatable(TimeGenerated:datetime, Upn:string, ObjId:string, Ip:string, Risk:string)[]),
@@ -198,7 +198,7 @@ query: |-
                 Action = Act,
                 Evidence = strcat("Signal=Entra_AnomalousToken_Corroborated; Risks=", tostring(Risks), "; IPs=", tostring(Ips), "; GraphEvents=", GraphEv, "; AzureEvents=", AzureEv),
                 LastSeen, Events, Area = Ar, WhereToLook = W;
-
+  //
   // Branch D: preventive posture, informational only (never an attack alert)
   let BranchD = union isfuzzy=true
       (datatable(TimeGenerated:datetime, Tp:string)[]),
@@ -212,8 +212,8 @@ query: |-
                 Evidence = strcat("Signal=TokenProtection_Posture; Total=", Total, "; Bound=", Bound, "; Unbound=", Unbound, "; Unknown=", Total - Bound - Unbound),
                 LastSeen, Events = Total,
                 Area = Ar, WhereToLook = W;
-
+  //
   union isfuzzy=true BranchA, BranchB, BranchC, BranchD
   | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, LastSeen desc
   | take 100
-version: '3.4.1'
+version: '3.4.2'

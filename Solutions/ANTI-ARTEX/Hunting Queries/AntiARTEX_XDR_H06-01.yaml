@@ -32,14 +32,14 @@ query: |-
   // R2 fixes: removed routine "az login"/"aws sts" false P1s, grouped strictly by runner process instance,
   //           labeled new-origin SPN honestly without claiming unverified OIDC proof, empty datatable guards,
   //           dynamic ObservedSources/MissingSources (GitHub/ADO audit Blind in XDR).
-
+  //
   let LookbackWindow = 24h;
   let ExpectedSourcesList = dynamic(["DeviceProcessEvents", "EntraIdSpnSignInEvents", "ExposureGraphNodes"]);
   let MissingInXdr = dynamic(["GitHubAuditLogsV2_CL/V3_CL (Blind in XDR - use Sentinel Variant B)", "AzureDevOpsAuditing (Blind in XDR - use Sentinel Variant B)"]);
-
+  //
   let RunnerParents = dynamic(["runner.worker.exe", "runner.listener.exe", "agent.worker.exe", "agent.listener.exe", "runner.worker", "agent.worker"]);
   let HighRiskHarvestTokens = dynamic(["ACTIONS_ID_TOKEN_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "SYSTEM_ACCESSTOKEN", "169.254.169.254", "IDENTITY_ENDPOINT", "ssm send-command"]);
-
+  //
   let SourceProbe =
       union isfuzzy=true
       (datatable(Src:string)[]),
@@ -52,7 +52,7 @@ query: |-
   let BaselineSpnOk = toscalar(union isfuzzy=true (datatable(x:long)[]), (EntraIdSpnSignInEvents | where Timestamp between (ago(LookbackWindow + 14d) .. ago(LookbackWindow)) | take 1 | project x = 1) | count) > 0;
   let MissingList = array_concat(set_difference(ExpectedSourcesList, ObservedList), MissingInXdr, iff(BaselineSpnOk, dynamic([]), dynamic(["Baseline: no SPN sign-ins before the analysed window; new origin not measured"])));
   let BaseCoverage = iff(array_length(ObservedList) == 0, "Blind", "Partial");
-
+  //
   let DeviceExposure =
       union isfuzzy=true (datatable(NodeId:string, EntityIds:dynamic, NodeProperties:dynamic)[]), (ExposureGraphNodes)
       | mv-expand Entity = EntityIds
@@ -68,7 +68,7 @@ query: |-
               countif(RawInet == "false") > 0, "NotExposed",
               "Unknown")
         by DeviceId;
-
+  //
   // Branch 1: Self-hosted runner process instance probing OIDC/IMDS/access tokens directly
   let BranchRunnerAbuse =
       union isfuzzy=true (datatable(Timestamp:datetime, DeviceId:string, DeviceName:string, FileName:string, ProcessCommandLine:string, InitiatingProcessFileName:string, InitiatingProcessCommandLine:string, InitiatingProcessId:long, InitiatingProcessCreationTime:datetime)[]),
@@ -109,14 +109,14 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = coalesce(ExposureContext, "Unknown")
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   // Branch 2: New-origin SPN multi-resource sign-in (honestly labeled without claiming unverified OIDC proof in XDR)
   let BaselineSpnIps =
       union isfuzzy=true (datatable(Timestamp:datetime, ErrorCode:int, ServicePrincipalId:string, IPAddress:string)[]),
       (EntraIdSpnSignInEvents | where Timestamp between (ago(LookbackWindow + 14d) .. ago(LookbackWindow)) | project Timestamp, ErrorCode, ServicePrincipalId, IPAddress)
       | where ErrorCode == 0 and isnotempty(ServicePrincipalId) and isnotempty(IPAddress)
       | distinct ServicePrincipalId, IPAddress;
-
+  //
   let BranchSpnNewOrigin =
       union isfuzzy=true (datatable(Timestamp:datetime, ErrorCode:int, ServicePrincipalId:string, ApplicationId:string, IPAddress:string, ResourceDisplayName:string)[]),
       (EntraIdSpnSignInEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, ErrorCode, ServicePrincipalId, ApplicationId, IPAddress, ResourceDisplayName)
@@ -148,9 +148,9 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "Unknown"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let Findings = union BranchRunnerAbuse, BranchSpnNewOrigin;
-
+  //
   let CoverageRow =
       print Placeholder = 1
       | extend FindingCount = toscalar(Findings | count)
@@ -173,8 +173,8 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "Unknown"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by Priority asc, DetectionTimeUtc desc
-version: '3.4.1'
+version: '3.4.2'

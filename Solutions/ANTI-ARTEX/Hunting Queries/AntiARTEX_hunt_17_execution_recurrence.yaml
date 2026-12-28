@@ -47,14 +47,14 @@ query: |-
   // - summarize on an empty input returns one row with default values: https://learn.microsoft.com/en-us/kusto/query/summarize-operator
   // - union isfuzzy=true turns resolution failures into warnings: https://learn.microsoft.com/en-us/kusto/query/union-operator
   // - timespan division returns a real number: https://learn.microsoft.com/en-us/kusto/query/scalar-data-types/timespan
-
+  //
   let Lookback = 24h;
   let L = ("en" == "pt");
   let MinGapSec = 1.0;
   let MinIntervals = 5;
   let MaxIqrRatio = 0.30;
   let ZeroGuid = "00000000-0000-0000-0000-000000000000";
-
+  //
   // 1) Process-creation events from the two sensors. The fuzzy union skips a table that does not exist; the empty typed leg keeps the schema.
   let ProcRaw = union isfuzzy=true
       (datatable(Sensor:string, DevId:string, DevName:string, EventId:string, EventTime:datetime, Parent:string, Child:string)[]),
@@ -68,36 +68,36 @@ query: |-
        | project Sensor = "SecurityEvent4688", DevId = tolower(tostring(SourceComputerId)), DevName = tolower(tostring(Computer)), EventId = tostring(EventRecordId),
                  EventTime = TimeGenerated,
                  Parent = coalesce(tolower(tostring(split(ParentProcessName, @"\")[-1])), "(unknown)"), Child = coalesce(tolower(tostring(split(NewProcessName, @"\")[-1])), "(unknown)"));
-
+  //
   // 2) Stable device identity: the sensor id when present (an all-zero id counts as empty), otherwise a fully qualified name. Never a short name, an IP address or an empty value.
   let Ident = ProcRaw
   | extend IdOk = isnotempty(DevId) and DevId != ZeroGuid
   | extend FqdnOk = not(IdOk) and DevName matches regex @"^[a-z0-9_-]+(\.[a-z0-9_-]+)+$" and DevName matches regex @"[a-z]"
   | extend DevKey = case(IdOk, strcat(Sensor, ":id:", DevId), FqdnOk, strcat(Sensor, ":fqdn:", DevName), "");
-
+  //
   // 3) Raw rows per series (this also feeds the Coverage row). Rows without identity are counted and never evaluated.
   let SeriesRaw = materialize(Ident | summarize RawN = count() by Sensor, DevKey, Parent, Child);
-
+  //
   // A series needs more than MinIntervals rows to reach the sample. The busiest series are evaluated first; ties are broken by key.
   let Kept = SeriesRaw
   | where isnotempty(DevKey) and RawN > MinIntervals
   | sort by RawN desc, DevKey asc, Parent asc, Child asc
   | take 2000
   | project Sensor, DevKey, Parent, Child;
-
+  //
   // 4) Unique events of the evaluated series. A redelivered copy has the same sensor, device, event id and event time.
   let UniqueEvents = Ident
   | where isnotempty(DevKey)
   | join kind=inner (Kept) on Sensor, DevKey, Parent, Child
   | summarize Copies = count(), DevName = take_any(DevName) by Sensor, DevKey, Parent, Child, EventId, EventTime;
-
+  //
   // 5) Order by event time and measure the gap to the previous event of the same series. A gap under MinGapSec is one burst, not an interval.
   let Ordered = UniqueEvents
   | sort by Sensor asc, DevKey asc, Parent asc, Child asc, EventTime asc, EventId asc
   | extend SameSeries = (Sensor == prev(Sensor) and DevKey == prev(DevKey) and Parent == prev(Parent) and Child == prev(Child))
   | extend GapSec = iff(SameSeries, (EventTime - prev(EventTime)) / 1s, real(null))
   | extend UseGap = iff(isnotnull(GapSec) and GapSec >= MinGapSec, GapSec, real(null));
-
+  //
   // 6) One row per series: counts, first and last event, useful intervals and their percentiles.
   let SeriesStats = materialize(Ordered
   | summarize
@@ -111,12 +111,12 @@ query: |-
       P75Sec = percentile(UseGap, 75),
       DevLabel = take_any(DevName)
       by Sensor, DevKey, Parent, Child);
-
+  //
   // 7) Regularity = (P75 - P25) / median. Fewer than MinIntervals intervals is Insufficient; otherwise Recurrent within the tolerance, else Irregular.
   let Classified = SeriesStats
   | extend IqrRatio = iff(Intervals >= MinIntervals and MedianSec > 0, round((P75Sec - P25Sec) / MedianSec, 3), real(null))
   | extend Class = case(Intervals < MinIntervals, "Insufficient", IqrRatio <= MaxIqrRatio, "Recurrent", "Irregular");
-
+  //
   // 8) Findings: informational rows for recurrent series. Image names only, no command line.
   let Findings = Classified
   | where Class == "Recurrent"
@@ -139,7 +139,7 @@ query: |-
       IqrRatio,
       Intervals,
       CoverageState = "Observed";
-
+  //
   // 9) Coverage row: always present, always last. State Unknown means no process-creation event was read.
   let CoverageBase = SeriesRaw
   | summarize
@@ -148,7 +148,7 @@ query: |-
       MdeRows = sumif(RawN, Sensor == "MDE"),
       SecRows = sumif(RawN, Sensor == "SecurityEvent4688"),
       Candidates = countif(isnotempty(DevKey) and RawN > MinIntervals);
-
+  //
   let ClassCounts = Classified
   | summarize
       Evaluated = count(),
@@ -156,7 +156,7 @@ query: |-
       Irregular = countif(Class == "Irregular"),
       Insufficient = countif(Class == "Insufficient"),
       DupsRemoved = sum(Dups);
-
+  //
   let CoverageRow = CoverageBase
   | extend K = 1
   | join kind=inner (ClassCounts | extend K = 1) on K
@@ -181,8 +181,8 @@ query: |-
       Area = iff(L, "Cobertura de telemetria", "Telemetry coverage"),
       WhereToLook = "Hunt 17 > Coverage",
       CoverageState = CState;
-
+  //
   union Findings, CoverageRow
   | order by case(Priority == "Coverage", 2, 1) asc, IqrRatio asc, Events desc
   | take 200
-version: '3.4.1'
+version: '3.4.2'

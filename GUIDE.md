@@ -2,7 +2,7 @@
 
 [Start page](README.md) | [Português (Brasil)](GUIA.md)
 
-Version 3.4.1 of a solution in the [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions) format, generated from ANTI-ARTEX 8.0. **It is not listed in the Content Hub catalog.** It is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE).
+Version 3.4.2 of a solution in the [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions) format, generated from ANTI-ARTEX 8.0. **It is not listed in the Content Hub catalog.** It is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE).
 
 ## What is included
 
@@ -17,7 +17,7 @@ Version 3.4.1 of a solution in the [Content Hub](https://learn.microsoft.com/en-
 | Defender custom detections (preview) | 2 | [XDR Detections](Solutions/ANTI-ARTEX/XDR%20Detections/) | **Off.** If chosen, created **disabled**. |
 | Coverage by scenario | 18 scenarios | [COVERAGE.md](coverage/COVERAGE.md) | Source, schema, license, scope, latency and cost. |
 
-Package: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) and `3.4.1.zip` (both files), described in the [release notes](Solutions/ANTI-ARTEX/ReleaseNotes.md). 3.3.0 added watchlists, the playbook template, the Defender queries and detections and both languages, and carried the detection changes of 27 December 2026 (see [Known limits](#known-limits)); 3.3.1 removed an internal reference from a query comment, 3.3.2 fixes the deployment form in the Azure portal, 3.3.3 lets the Defender portal list rule 08, 3.4.0 adds the external attack surface content (Defender EASM) and creates the analytics rules enabled, and 3.4.1 fixes the Defender EASM priority and source filtering, runs the exposure rule every hour, starts alert titles with ANTI-ARTEX and adds the daily export script.
+Package: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) and `3.4.2.zip` (both files), described in the [release notes](Solutions/ANTI-ARTEX/ReleaseNotes.md). 3.3.0 added watchlists, the playbook template, the Defender queries and detections and both languages, and carried the detection changes of 27 December 2026 (see [Known limits](#known-limits)); 3.3.1 removed an internal reference from a query comment, 3.3.2 fixes the deployment form in the Azure portal, 3.3.3 lets the Defender portal list rule 08, 3.4.0 adds the external attack surface content (Defender EASM) and creates the analytics rules enabled, and 3.4.1 fixes the Defender EASM priority and source filtering, runs the exposure rule every hour, starts alert titles with ANTI-ARTEX and adds the daily export script; 3.4.2 lets hunting queries run whole in the portal editors (no blank lines).
 
 In the main workbook, the SOC tab became a card that points to the **SOC Wallboard** workbook, which has the same panels. This keeps each resource under the [1 MB limit of Azure Resource Manager](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/best-practices#template-limits); no panel left the solution.
 

@@ -27,11 +27,11 @@ query: |-
   // - Microsoft Sentinel UEBA / BehaviorAnalytics: https://learn.microsoft.com/en-us/azure/sentinel/identify-threats-with-entity-behavior-analytics
   // - Microsoft Defender XDR Schema: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables
   // - MITRE ATT&CK T1098 & Discovery: https://attack.mitre.org/techniques/T1098/
-
+  //
   let Lookback = 24h;
   let BaselineDays = 14d;
   let L = ("en" == "pt");
-
+  //
   // Unified normalized activity stream across 4 core behavioral planes (isfuzzy=true guarantees zero error if any table is missing)
   let UnifiedEvents = union isfuzzy=true
       (datatable(TimeGenerated:datetime, Actor:string, Plane:string, ActionObj:string)[]),
@@ -55,7 +55,7 @@ query: |-
        | extend Actor = tolower(strcat(DeviceName, "\\", AccountName))
        | where isnotempty(AccountName) and tolower(AccountName) !in ("system", "local service", "network service")
        | project TimeGenerated, Actor, Plane = "EndpointMDE", ActionObj = tolower(FileName));
-
+  //
   // 1) Individual 14-day historical baseline per (Actor, Plane) aggregated directly without sort (fast even on 100+ GB workspaces)
   let ActorBaseline = UnifiedEvents
       | where TimeGenerated between (ago(Lookback + BaselineDays) .. ago(Lookback))
@@ -68,17 +68,17 @@ query: |-
           P95Targets = round(percentile(HourlyTargets, 95), 2),
           HabitualHours = make_set(HourOfDay, 24)
         by Actor, Plane;
-
+  //
   // 2) Current window metrics + mechanical inter-event cadence scoped to top 200 active actors (prevents sort memory exhaustion at enterprise scale)
   let RecentRaw = UnifiedEvents
       | where TimeGenerated >= ago(Lookback);
-
+  //
   let TopRecentActors = RecentRaw
       | summarize C = count() by Actor, Plane
       | where C >= 15
       | top 200 by C desc
       | project Actor, Plane;
-
+  //
   let RecentHourly = RecentRaw
       | join kind=inner TopRecentActors on Actor, Plane
       | sort by Actor asc, Plane asc, TimeGenerated asc
@@ -92,7 +92,7 @@ query: |-
           LastSeen = max(TimeGenerated),
           SampleObjs = make_set(ActionObj, 4)
         by Actor, Plane, HourBucket = bin(TimeGenerated, 1h), CurHour;
-
+  //
   // 3) Optional Sentinel UEBA enrichment (BehaviorAnalytics + UserPeerAnalytics TF-IDF peer groups; safe via union isfuzzy=true)
   let UebaBoost = union isfuzzy=true
       (datatable(Actor:string, UebaMaxPrio:int, PeerAnomalies:long)[]),
@@ -103,7 +103,7 @@ query: |-
        // Peer anomaly = a documented "...AmongPeers" ActivityInsights flag that is True (keys are single words).
        // https://learn.microsoft.com/en-us/azure/sentinel/ueba-reference
        | summarize UebaMaxPrio = toint(max(InvestigationPriority)), PeerAnomalies = countif(tostring(ActivityInsights) matches regex @'(?i)"\w*AmongPeers"\s*:\s*"?true') by Actor);
-
+  //
   // 4) Join current behavior against the actor's OWN historical baseline + optional UEBA peer-group anomaly boost
   RecentHourly
   | join kind=leftouter ActorBaseline on Actor, Plane
@@ -161,4 +161,4 @@ query: |-
       WhereToLook = "Hunt by area > Human Baseline Disparity (14d Self-Baseline + UEBA Peer + Cadence)"
   | order by Priority asc, Events desc
   | take 50
-version: '3.4.1'
+version: '3.4.2'

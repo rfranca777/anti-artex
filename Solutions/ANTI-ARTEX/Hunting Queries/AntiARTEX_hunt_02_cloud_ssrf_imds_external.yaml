@@ -28,11 +28,11 @@ query: |-
   // - Microsoft ARTEX Blog (25 Nov 2026): https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
   // - Wiz Cloud AI Attack Anatomy (19 Oct 2026): https://www.wiz.io/blog/anatomy-of-ai-driven-cloud-attacks
   // - Azure IMDS Reference: https://learn.microsoft.com/en-us/azure/virtual-machines/instance-metadata-service
-
+  //
   let Lookback = 24h;
   let L = ("en" == "pt");
   let ImdsRx = @"(?i)(169\.254\.169\.254|2852039166|0xa9fea9fe|0251\.0376\.0251\.0376|/metadata/identity/oauth2/token|/latest/meta-data/iam/security-credentials)";
-
+  //
   let ImdsWeb = union isfuzzy=true
       (datatable(TimeGenerated:datetime, SourceIp:string, Target:string, Detail:string, TableName:string)[]),
       (W3CIISLog
@@ -51,7 +51,7 @@ query: |-
        | where TimeGenerated >= ago(Lookback)
        | where RequestURL matches regex ImdsRx or DestinationIP == "169.254.169.254"
        | project TimeGenerated, SourceIp = SourceIP, Target = coalesce(DestinationHostName, DestinationIP), Detail = substring(coalesce(RequestURL, AdditionalExtensions), 0, 180), TableName = "CommonSecurityLog");
-
+  //
   let ImdsHost = union isfuzzy=true
       (datatable(TimeGenerated:datetime, DeviceName:string, Detail:string)[]),
       (DeviceNetworkEvents
@@ -59,14 +59,14 @@ query: |-
        | where RemoteIP == "169.254.169.254"
        | where tolower(InitiatingProcessFileName) in ("w3wp.exe", "node.exe", "python.exe", "python3", "java.exe", "php-cgi.exe", "curl.exe", "curl", "wget", "powershell.exe", "pwsh.exe", "cmd.exe")
        | project TimeGenerated, DeviceName, Detail = strcat(InitiatingProcessFileName, " -> ", RemoteIP, ":", RemotePort));
-
+  //
   let ManagedIdSignIn = union isfuzzy=true
       (datatable(TimeGenerated:datetime, ServicePrincipalName:string, IPAddress:string, Location:string, ResourceDisplayName:string)[]),
       (AADManagedIdentitySignInLogs
        | where TimeGenerated >= ago(Lookback)
        | where ResultType == "0"
        | project TimeGenerated, ServicePrincipalName, IPAddress, Location = tostring(parse_json(tostring(LocationDetails)).countryOrRegion), ResourceDisplayName);
-
+  //
   // Correlate IMDS access with anomalous external/new IP usage of Managed Identity (or flag IMDS probe/host fetch as P2).
   // The history is the 14 days before the period; without it no IP is called unseen.
   let BaselineIps = union isfuzzy=true
@@ -76,14 +76,14 @@ query: |-
        | where ResultType == "0"
        | distinct ServicePrincipalName, IPAddress);
   let BaselineMiOk = toscalar(union isfuzzy=true (datatable(x:long)[]), (AADManagedIdentitySignInLogs | where TimeGenerated between (ago(Lookback + 14d) .. ago(Lookback)) | take 1 | project x = 1) | count) > 0;
-
+  //
   let ImdsIps = coalesce(toscalar(ImdsWeb | where isnotempty(SourceIp) | summarize make_set(tolower(SourceIp), 2000)), dynamic([]));
   let NewMiIp = ManagedIdSignIn
   | where BaselineMiOk
   | join kind=leftanti BaselineIps on ServicePrincipalName, IPAddress
   | extend SameIpImds = set_has_element(ImdsIps, tolower(IPAddress))
   | summarize LastSeen = max(TimeGenerated), Events = count(), Ips = make_set(IPAddress, 5), Resources = make_set(ResourceDisplayName, 5), MatchedImdsIp = countif(SameIpImds) > 0 by ServicePrincipalName;
-
+  //
   let C_Imds_MiReuse = NewMiIp
   | project
       Priority = iff(MatchedImdsIp, "P1", "P2"),
@@ -97,7 +97,7 @@ query: |-
       Events,
       Area = iff(L, "Nuvem e Secrets", "Cloud and Secrets"),
       WhereToLook = "Azure & AWS (SSRF / IMDS + AADManagedIdentitySignInLogs)";
-
+  //
   let C_Imds_Attempt = union isfuzzy=true
       (ImdsWeb | summarize LastSeen = max(TimeGenerated), Events = count(), Targets = make_set(Target, 5), Samples = make_set(Detail, 3) by Entity = strcat("IP: ", SourceIp)),
       (ImdsHost | summarize LastSeen = max(TimeGenerated), Events = count(), Targets = make_set(DeviceName, 5), Samples = make_set(Detail, 3) by Entity = strcat("Server: ", DeviceName))
@@ -111,7 +111,7 @@ query: |-
       Events,
       Area = iff(L, "Nuvem e Secrets", "Cloud and Secrets"),
       WhereToLook = "Hunt by area > Cloud (SSRF / IMDS)";
-
+  //
   // No history before the period: say so instead of staying silent about new IPs.
   let C_Imds_Baseline = print Probe = 1
   | where not(BaselineMiOk) and toscalar(ManagedIdSignIn | count) > 0
@@ -125,7 +125,7 @@ query: |-
       Events = 0,
       Area = iff(L, "Nuvem e Secrets", "Cloud and Secrets"),
       WhereToLook = "Azure (AADManagedIdentitySignInLogs)";
-
+  //
   union isfuzzy=true C_Imds_MiReuse, C_Imds_Attempt, C_Imds_Baseline
   | order by Priority asc, LastSeen desc
-version: '3.4.1'
+version: '3.4.2'

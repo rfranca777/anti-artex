@@ -35,16 +35,16 @@ query: |-
   // Pure ASCII per Constitution L13. Uses occurrence clock (Timestamp).
   // R2 fixes: preserves ALL (DeviceId, NodeId) pairs before the hop distance step (no any(NodeId)), implements real P2->P1
   //           blast elevation, expands AttackTechniques, typed EntityKey, exact decoy matching, dynamic ObservedSources.
-
+  //
   let ShortWindow = 24h;
   let RecurrenceWindow = 30d;
   let SilenceGapDays = 7;
   let ContainmentCutoffUtc = datetime(null); // Populate after real containment to upgrade recurrence from Hipotese to Impact/Persistence
   let ExpectedSourcesList = dynamic(["AlertInfo", "AlertEvidence", "ExposureGraphNodes", "ExposureGraphEdges", "EntraIdSignInEvents", "DeviceNetworkEvents"]);
-
+  //
   let DecoyAccounts = dynamic(["svc-decoy-artex-01@contoso.invalid", "admin-honeypot-lab@contoso.invalid"]);
   let DecoyIpsOrHosts = dynamic(["198.51.100.250", "decoy-iis-tarpit.internal.invalid"]);
-
+  //
   let SourceProbe =
       union isfuzzy=true
       (datatable(Src:string)[]),
@@ -60,35 +60,35 @@ query: |-
   let BaselineRecOk = toscalar(union isfuzzy=true (datatable(x:long)[]), (AlertEvidence | where Timestamp between (ago(ShortWindow + RecurrenceWindow) .. ago(ShortWindow)) | take 1 | project x = 1) | count) > 0;
   let MissingList = array_concat(set_difference(ExpectedSourcesList, ObservedList), iff(BaselineRecOk, dynamic([]), dynamic(["Baseline: no alerts before the analysed window; recurrence not measured"])));
   let BaseCoverage = case(array_length(ObservedList) == 0, "Blind", array_length(MissingList) == 0, "Complete", "Partial");
-
+  //
   // Wrap ExposureGraphNodes, ExposureGraphEdges, AlertInfo, AlertEvidence with empty typed datatables (R2 blocker fix)
   let SafeGraphNodes =
       union isfuzzy=true
       (datatable(NodeId:string, Categories:string, EntityIds:dynamic, NodeProperties:dynamic)[]),
       (ExposureGraphNodes | project NodeId, Categories = tostring(Categories), EntityIds, NodeProperties);
-
+  //
   let SafeGraphEdges =
       union isfuzzy=true
       (datatable(EdgeId:string, SourceNodeId:string, TargetNodeId:string, EdgeLabel:string)[]),
       (ExposureGraphEdges | project EdgeId, SourceNodeId, TargetNodeId, EdgeLabel);
-
+  //
   let SafeAlertInfo =
       union isfuzzy=true
       (datatable(Timestamp:datetime, AlertId:string, AttackTechniques:string, Category:string, Title:string)[]),
       (AlertInfo | where Timestamp >= ago(ShortWindow) | project Timestamp, AlertId, AttackTechniques = tostring(AttackTechniques), Category, Title);
-
+  //
   let SafeAlertEvidence =
       union isfuzzy=true
       (datatable(Timestamp:datetime, AlertId:string, DeviceId:string, AccountObjectId:string)[]),
       (AlertEvidence | where Timestamp >= ago(ShortWindow + RecurrenceWindow) | project Timestamp, AlertId, DeviceId, AccountObjectId);
-
+  //
   // Preserve ALL (DeviceId, NodeId) pairs before graph distance calculation
   let CriticalNodes =
       SafeGraphNodes
       | where toint(NodeProperties.rawData.criticalityLevel.criticalityLevel) in (0, 1)
          or Categories has "critical"
       | distinct NodeId;
-
+  //
   let DeviceNodePairs =
       SafeGraphNodes
       | mv-expand Entity = EntityIds
@@ -99,7 +99,7 @@ query: |-
           tolower(tostring(NodeProperties.rawData.IsInternetFacing)),
           tolower(tostring(NodeProperties.rawData.exposedToInternet)))
       | distinct DeviceId, NodeId, RawInet;
-
+  //
   // Hop joins instead of make-graph + graph-match 1..3, which returned HTTP 500 in Advanced Hunting from every node. The
   // shortest path with at least one edge never repeats an edge, so the minimum hop count from 1 to 3 is the same.
   let PathEdgesOnly =
@@ -116,7 +116,7 @@ query: |-
   let GraphPaths =
       union (Hop1 | extend Hops = 1), (Hop2 | extend Hops = 2), (Hop3 | extend Hops = 3)
       | summarize MinHopsToCritical = min(Hops) by NodeId;
-
+  //
   let DeviceBlastRadius =
       DeviceNodePairs
       | extend IsDirectCritical = NodeId in (CriticalNodes)
@@ -131,7 +131,7 @@ query: |-
         by DeviceId
       | extend BlastHops = iff(MinHops == 99, -1, MinHops)
       | project DeviceId, ExposureContext, BlastHops;
-
+  //
   // Branch A: Cross-Domain Meta-Hunt preserving P2 and elevating P2 -> P1 via ExposureGraph blast radius
   let AlertExpanded =
       SafeAlertInfo
@@ -154,7 +154,7 @@ query: |-
           Title = any(Title),
           DeviceId = any(DeviceId)
         by AlertId, TypedEntity;
-
+  //
   let BranchMachineSpeed =
       AlertExpanded
       | mv-expand Tech = Techniques
@@ -199,7 +199,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = coalesce(ExposureContext, "Unknown")
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   // Branch B: Recurrence using SafeAlertEvidence
   let BranchRecurrence =
       SafeAlertEvidence
@@ -239,7 +239,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "Unknown"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   // Branch C: Exact Decoy / Tarpit Match (Tentativa on failed auth; Efeito Confirmado on success/network)
   let BranchDecoyTouch =
       union isfuzzy=true
@@ -271,9 +271,9 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "Unknown"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let Findings = union BranchMachineSpeed, BranchRecurrence, BranchDecoyTouch;
-
+  //
   let CoverageRow =
       print Placeholder = 1
       | extend FindingCount = toscalar(Findings | count)
@@ -297,8 +297,8 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "Unknown"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by Priority asc, DetectionTimeUtc desc
-version: '3.4.1'
+version: '3.4.2'

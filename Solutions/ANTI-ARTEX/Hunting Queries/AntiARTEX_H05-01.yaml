@@ -21,7 +21,7 @@ query: |-
   // Pure ASCII per Constitution L13. Uses occurrence clock (TimeGenerated/Timestamp).
   // R2 fixes: empty datatable guards, real Click -> Signin -> OfficeActivity correlation,
   //           parameter-gated Set-Mailbox, RequestUri mailbox extraction, dynamic ObservedSources.
-
+  //
   let LookbackWindow = 24h;
   let SessionGapMin = 60;
   let SensitiveSearchTerms = dynamic(["password", "secret", "machinekey", "kubeconfig", ".env", "client_secret", "private key", "token", "credential", "pfx", "connectionstring"]);
@@ -29,7 +29,7 @@ query: |-
   let MailRiskParams = dynamic(["forwardingsmtpaddress", "forwardingaddress", "delete", "markasread", "movetofolder", "applicationimpersonation"]);
   let ExpectedSourcesList = dynamic(["UrlClickEvents", "SigninLogs", "OfficeActivity", "MicrosoftGraphActivityLogs"]);
   let SentinelBlindCapabilities = dynamic(["DataSecurityEvents (Purview XDR preview - verify LA ingestion)", "ExposureGraphNodes (XDR-only)"]);
-
+  //
   let SourceProbe =
       union isfuzzy=true
       (datatable(Src:string)[]),
@@ -41,7 +41,7 @@ query: |-
   let ObservedList = coalesce(toscalar(SourceProbe | project Observed), dynamic([]));
   let MissingList = array_concat(set_difference(ExpectedSourcesList, ObservedList), SentinelBlindCapabilities);
   let BaseCoverage = iff(array_length(ObservedList) == 0, "Blind", "Partial");
-
+  //
   let ClickToSignIn =
       union isfuzzy=true (datatable(Timestamp:datetime, AccountUpn:string, ActionType:string, Workload:string)[]),
       (UrlClickEvents | where Timestamp >= ago(LookbackWindow) and ActionType != "ClickBlocked" | project Timestamp, AccountUpn, ActionType, Workload)
@@ -55,7 +55,7 @@ query: |-
       ) on NormUpn
       | where datetime_diff("minute", SignInTime, Timestamp) between (0 .. SessionGapMin)
       | project ClickTime = Timestamp, SignInTime, NormUpn, ClickWorkload = Workload;
-
+  //
   let OfficeSessions =
       union isfuzzy=true (datatable(TimeGenerated:datetime, UserId:string, Operation:string, Parameters:string, SourceFileName:string, ClientIP:string, OfficeWorkload:string, ResultStatus:string)[]),
       (OfficeActivity | where TimeGenerated >= ago(LookbackWindow) | project TimeGenerated, UserId, Operation, Parameters = tostring(Parameters), SourceFileName = tostring(SourceFileName), ClientIP, OfficeWorkload, ResultStatus)
@@ -82,7 +82,7 @@ query: |-
         by NormUpn, SessionId
       | extend SpanMinutes = datetime_diff("minute", LastEvt, FirstEvt)
       | where MailRuleHits > 0 or SearchHits >= 3 or (SearchHits >= 1 and DownloadHits >= 5) or DownloadHits >= 25;
-
+  //
   let BranchOfficeActivity =
       OfficeSessions
       | join kind=leftouter ClickToSignIn on NormUpn
@@ -121,7 +121,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let BranchGraphMailSentinel =
       union isfuzzy=true (datatable(TimeGenerated:datetime, ResponseStatusCode:int, RequestUri:string, RequestMethod:string, IPAddress:string, AppId:string, ServicePrincipalId:string, UserId:string)[]),
       (MicrosoftGraphActivityLogs | where TimeGenerated >= ago(LookbackWindow) | project TimeGenerated, ResponseStatusCode = toint(ResponseStatusCode), RequestUri, RequestMethod, IPAddress, AppId, ServicePrincipalId, UserId)
@@ -162,9 +162,9 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let Findings = union BranchOfficeActivity, BranchGraphMailSentinel;
-
+  //
   let CoverageRow =
       print Placeholder = 1
       | extend FindingCount = toscalar(Findings | count)
@@ -187,8 +187,8 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by Priority asc, DetectionTimeUtc desc
-version: '3.4.1'
+version: '3.4.2'

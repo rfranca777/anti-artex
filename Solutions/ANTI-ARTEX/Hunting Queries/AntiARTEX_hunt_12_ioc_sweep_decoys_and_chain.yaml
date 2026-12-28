@@ -50,11 +50,11 @@ query: |-
   // - Decoy touches from ARTEX_Decoys are P1 (nobody legitimate should ever touch a decoy); a decoy route seen only
   //   in a command line, with no web request, is a P2 lead.
   // - Multi-stage chain from one source IP within ChainMinutes: >= 4 stages with one identity and in order = P1, otherwise P2.
-
+  //
   let Lookback = 24h;
   let ChainWindow = toint("180") * 1m;
   let L = ("en" == "pt");
-
+  //
   // 1) Decoy touches (P1; command-line-only route = P2)
   let DecoyList = union isfuzzy=true
       (datatable(SearchKey:string, Kind:string)[]),
@@ -66,14 +66,14 @@ query: |-
   let Routes = coalesce(toscalar(DecoyList | where Kind in ("url", "path", "route") or (Kind == "" and SearchKey startswith "/") | summarize make_set(SearchKey, 1000)), dynamic([]));
   let WebKeys = coalesce(toscalar(Web | summarize make_set(K, 1000)), dynamic([]));
   let PathKeys = coalesce(toscalar(Web | where Kind != "" or K startswith "/" | summarize make_set(K, 1000)), dynamic([]));
-
+  //
   let DecoyHits = union isfuzzy=true
       (datatable(TimeGenerated:datetime, Decoy:string, Actor:string, Source:string)[]),
       (SigninLogs | where TimeGenerated >= ago(Lookback) and array_length(Acct) > 0 and tolower(UserPrincipalName) in (Acct) | project TimeGenerated, Decoy = tolower(UserPrincipalName), Actor = IPAddress, Source = "SigninLogs"),
       (AuditLogs | where TimeGenerated >= ago(Lookback) and array_length(Acct) > 0 and tolower(tostring(TargetResources[0].displayName)) in (Acct) | project TimeGenerated, Decoy = tolower(tostring(TargetResources[0].displayName)), Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), "unknown"), Source = "AuditLogs"),
       (W3CIISLog | where TimeGenerated >= ago(Lookback) and array_length(WebKeys) > 0 | extend Seg = split(tolower(csUriStem), "/"), Full = tolower(csUriStem) | mv-expand Key = WebKeys to typeof(string) | where Full == Key or (not(set_has_element(PathKeys, Key)) and set_has_element(Seg, Key)) | project TimeGenerated, Decoy = Key, Actor = cIP, Source = "W3CIISLog"),
       (DeviceProcessEvents | where TimeGenerated >= ago(Lookback) and array_length(Decoys) > 0 and tolower(ProcessCommandLine) has_any (Decoys) | mv-expand Key = Decoys to typeof(string) | where tolower(ProcessCommandLine) has Key | project TimeGenerated, Decoy = Key, Actor = AccountName, Source = "DeviceProcessEvents");
-
+  //
   let C_Decoy_Touch = DecoyHits
   | summarize LastSeen = max(TimeGenerated), Events = count(), Actors = make_set(Actor, 5), Sources = make_set(Source, 5), Strong = countif(not(Source == "DeviceProcessEvents" and set_has_element(Routes, Decoy))) by Decoy
   | project
@@ -86,7 +86,7 @@ query: |-
       Events,
       Area = iff(L, "Intel e Decoys", "Intel and Decoys"),
       WhereToLook = "Investigate > Intel and Decoys (ARTEX_Decoys)";
-
+  //
   // 2) Curated IOC Sweep across Azure, Web, Endpoints & Evidence-Backed AWS (NEVER P1 alone; ValidUntil enforced)
   let IocNow = now();
   let IocValid = union isfuzzy=true
@@ -99,10 +99,10 @@ query: |-
   | where isnotempty(SearchKey) and SourceVerified == "Yes"
   | where SearchKey !in ("192.163.172.224", "193.143.1.163", "deutz-diagnose.de")
   | where Type == "sha256" or (isnotnull(todatetime(ValidUntil)) and todatetime(ValidUntil) >= IocNow);
-
+  //
   let ActiveIps = coalesce(toscalar(IocValid | where Type == "ip" | summarize make_set(SearchKey, 500)), dynamic([]));
   let ActiveHashes = coalesce(toscalar(IocValid | where Type == "sha256" | summarize make_set(SearchKey, 500)), dynamic([]));
-
+  //
   let IocHits = union isfuzzy=true
       (datatable(TimeGenerated:datetime, Indicator:string, Kind:string, Source:string, Detail:string)[]),
       (SigninLogs | where TimeGenerated >= ago(Lookback) and array_length(ActiveIps) > 0 and tolower(IPAddress) in (ActiveIps) | project TimeGenerated, Indicator = tolower(IPAddress), Kind = "ip", Source = "SigninLogs", Detail = strcat(UserPrincipalName, " res=", ResultType)),
@@ -116,7 +116,7 @@ query: |-
       (DeviceFileEvents | where TimeGenerated >= ago(Lookback) and array_length(ActiveHashes) > 0 and tolower(SHA256) in (ActiveHashes) | project TimeGenerated, Indicator = tolower(SHA256), Kind = "sha256", Source = "DeviceFileEvents", Detail = strcat(DeviceName, " ", FileName)),
       (DeviceProcessEvents | where TimeGenerated >= ago(Lookback) and array_length(ActiveHashes) > 0 and tolower(SHA256) in (ActiveHashes) | project TimeGenerated, Indicator = tolower(SHA256), Kind = "sha256", Source = "DeviceProcessEvents", Detail = strcat(DeviceName, " ", FileName)),
       (DeviceImageLoadEvents | where TimeGenerated >= ago(Lookback) and array_length(ActiveHashes) > 0 and tolower(SHA256) in (ActiveHashes) | project TimeGenerated, Indicator = tolower(SHA256), Kind = "sha256", Source = "DeviceImageLoadEvents", Detail = strcat(DeviceName, " ", FileName));
-
+  //
   let C_Network_Ioc = IocHits
   | summarize LastSeen = max(TimeGenerated), Events = count(), Sources = make_set(Source, 6), Samples = make_set(substring(Detail, 0, 120), 3) by Indicator, Kind
   | project
@@ -131,9 +131,9 @@ query: |-
       Events,
       Area = iff(L, "Intel e Decoys", "Intel and Decoys"),
       WhereToLook = "Investigate > Intel and Decoys (ARTEX_IOCs)";
-
+  //
   // 3) Multi-Stage Attack Chain by Source IP (preserved from v5 q-chain: row_window_session + SpanMinutes + prev)
-
+  //
   let StageEvents = union isfuzzy=true
       (datatable(TimeGenerated:datetime, SourceIp:string, Stage:string, Upn:string, Oid:string)[]),
       (W3CIISLog | where TimeGenerated >= ago(Lookback) and toint(scStatus) >= 400 | project TimeGenerated, SourceIp = cIP, Stage = "1_WebProbe", Upn = "", Oid = ""),
@@ -148,7 +148,7 @@ query: |-
       (AWSCloudTrail | where TimeGenerated >= ago(Lookback) and isempty(ErrorCode) | project TimeGenerated, SourceIp = SourceIpAddress, Stage = "6_AwsControlPlane", Upn = "", Oid = tostring(column_ifexists("UserIdentityArn", ""))),
       (DeviceNetworkEvents | where TimeGenerated >= ago(Lookback) | project TimeGenerated, SourceIp = RemoteIP, Stage = "7_EndpointNet", Upn = "", Oid = "")
   | where isnotempty(SourceIp);
-
+  //
   let C_Chain_Rows = StageEvents
   | sort by SourceIp asc, TimeGenerated asc
   | extend Session = row_window_session(TimeGenerated, ChainWindow, ChainWindow, SourceIp != prev(SourceIp)),
@@ -176,7 +176,7 @@ query: |-
       Events,
       Area = iff(L, "Attack Chain", "Attack Chain"),
       WhereToLook = "Investigate > Chain by source IP";
-
+  //
   union isfuzzy=true C_Decoy_Touch, C_Network_Ioc, C_Attack_Chain
   | order by Priority asc, LastSeen desc
-version: '3.4.1'
+version: '3.4.2'

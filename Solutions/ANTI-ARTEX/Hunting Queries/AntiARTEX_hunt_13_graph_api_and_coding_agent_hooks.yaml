@@ -16,17 +16,17 @@ query: |-
   // - Microsoft Learn MicrosoftGraphActivityLogs: https://learn.microsoft.com/en-us/graph/microsoft-graph-activity-logs-overview
   // - Microsoft Security Blog ARTEX (25 Nov 2026): https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
   // - Azure/Azure-Sentinel Hunting Queries (AI coding agent startup hook): https://github.com/Azure/Azure-Sentinel/pulls?q=is%3Apr+state%3Aclosed+author%3AIamIshrar
-
+  //
   let Lookback = 24h;
   let L = ("en" == "pt");
-
+  //
   // 1) Microsoft Graph API rapid directory / app / secret / mail reconnaissance by a single principal or IP
   let GraphRec = union isfuzzy=true
       (datatable(TimeGenerated:datetime, AppId:string, ServicePrincipalId:string, UserId:string, IPAddress:string, RequestMethod:string, RequestUri:string, ResponseStatusCode:int, UserAgent:string)[]),
       (MicrosoftGraphActivityLogs
        | where TimeGenerated >= ago(Lookback)
        | project TimeGenerated, AppId, ServicePrincipalId, UserId, IPAddress, RequestMethod, RequestUri = tostring(RequestUri), ResponseStatusCode = toint(ResponseStatusCode), UserAgent = tostring(UserAgent));
-
+  //
   let C_Graph_ReconAndTamper = GraphRec
   | extend Actor = coalesce(iff(isnotempty(ServicePrincipalId), strcat("SP:", ServicePrincipalId), ""), iff(isnotempty(UserId), strcat("User:", UserId), ""), strcat("App:", AppId)),
            IsReconUri = RequestUri has_any ("/users", "/applications", "/servicePrincipals", "/directoryRoles", "/roleAssignments", "/groups", "/devices"),
@@ -56,7 +56,7 @@ query: |-
       Events,
       Area = iff(L, "Identidade e Microsoft Graph", "Identity and Microsoft Graph"),
       WhereToLook = "Hunt by area > Identity and CI/CD (MicrosoftGraphActivityLogs)";
-
+  //
   // 2) AI coding agent startup hook / MCP process downloading scripts, accessing credentials or exfiltrating Git history
   // Sources: Azure/Azure-Sentinel PR #15908 (https://github.com/Azure/Azure-Sentinel/pull/15908) and Unit 42 (Dec 2026)
   let C_CodingAgent_Hook = union isfuzzy=true
@@ -79,7 +79,7 @@ query: |-
       Events,
       Area = iff(L, "Endpoints e Engenharia", "Endpoints and Engineering"),
       WhereToLook = "Hunt by area > Endpoints and EDR (AI Coding Agent Startup Hook)";
-
+  //
   union isfuzzy=true C_Graph_ReconAndTamper, C_CodingAgent_Hook
   | order by Priority asc, LastSeen desc
-version: '3.4.1'
+version: '3.4.2'

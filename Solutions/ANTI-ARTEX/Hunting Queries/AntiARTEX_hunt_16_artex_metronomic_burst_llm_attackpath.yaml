@@ -49,7 +49,7 @@ query: |-
   // - Microsoft Security Blog Supply Chain AOF (14 Dec 2026): https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/
   // - Azure/Azure-Sentinel AIModelApiTrafficFromServers.yaml: https://github.com/Azure/Azure-Sentinel/blob/master/Hunting%20Queries/CommonSecurityLog/AIModelApiTrafficFromServers.yaml
   // - ThreatDefence/artex-detections: https://github.com/ThreatDefence/artex-detections
-
+  //
   let Lookback = 24h;
   let L = ("en" == "pt");
   let ProxyIps = split(replace_string("0.0.0.0", " ", ""), ",");
@@ -62,7 +62,7 @@ query: |-
       | extend Ip = trim(" ", tolower(Ip))
       | where isnotempty(Ip) and Ip != "0.0.0.0"
       | summarize make_set(Ip, 2000)), dynamic([]));
-
+  //
   // Regexes grounded in BaaRai/ARTEX source code and public detection research
   let ReconOffTools = dynamic(["nmap", "nmap.exe", "naabu", "masscan", "nuclei", "nuclei.exe", "httpx", "katana", "ffuf", "ffuf.exe", "dalfox", "gobuster", "feroxbuster", "sqlmap", "sqlmap.py", "hydra", "kerbrute", "netexec", "nxc", "curl", "curl.exe", "wget", "wget.exe", "nc", "ncat", "netcat", "whoami", "whoami.exe", "nltest", "nltest.exe", "ipconfig", "ipconfig.exe", "ss", "netstat", "netstat.exe", "arp", "arp.exe", "az", "aws", "kubectl", "jq", "rg", "playwright"]);
   let AgentCliRx = @"(?i)(@anthropic-ai[/\\]claude-code|@qwen-code[/\\]|@openai[/\\]codex|kimi[-_]cli|opencode-ai|\b(claude|codex|qwen|kimi|opencode|hermes)(\.exe|\.cmd|\.js)?\b|--provider\s+cairn|artex-[0-9]{3,6}\b|hexstrike|pentagi)";
@@ -77,7 +77,7 @@ query: |-
       "openrouter.ai", "api.novita.ai", "api.together.xyz", "api.groq.com"
   ]);
   let ImdsCredRx = @"(?i)(169\.254\.169\.254|/metadata/identity/oauth2/token|/latest/meta-data/iam/security-credentials|\.aws[/\\]credentials|\.azure[/\\]msal_token_cache|\.kube[/\\]config)";
-
+  //
   // Source presence probe (anti false silence)
   let ObservedProbe = union isfuzzy=true
       (datatable(Src:string)[]),
@@ -94,7 +94,7 @@ query: |-
   | summarize Obs = make_set(Src);
   let ObservedSources = coalesce(toscalar(ObservedProbe | project Obs), dynamic([]));
   let MissingSources = set_difference(ExpectedSources, ObservedSources);
-
+  //
   // Normalized host process stream (MDE primary + Windows 4688 fallback)
   let HostProcs = materialize(union isfuzzy=true
       (datatable(TimeGenerated:datetime, Host:string, Account:string, Proc:string, Cmd:string, ParentProc:string, ParentCmd:string)[]),
@@ -111,7 +111,7 @@ query: |-
   | where isnotempty(Host)
   // Exact copies of one event count once.
   | summarize by TimeGenerated, Host, Account, Proc, Cmd, ParentProc, ParentCmd);
-
+  //
   // Platform traffic on loopback is removed only by its own signature, never all of 127.0.0.1: App Service Always On
   // (GET / every five minutes, https://learn.microsoft.com/en-us/azure/app-service/configure-common). Loopback requests up to
   // two minutes after SenseIR.exe ran a DataCollection script stay visible: web logs do not prove who sent them (P2 with a note).
@@ -124,7 +124,7 @@ query: |-
        | mv-expand K = range(0, 2)
        | project HostKey = strcat(Name, "|", tostring(bin(TimeGenerated, 1m) + tolong(K) * 1m)));
   let CollectionKeys = toscalar(DefenderCollection | summarize make_set(HostKey, 10000));
-
+  //
   // Normalized web/proxy stream
   let WebProxy = materialize(union isfuzzy=true
       (datatable(TimeGenerated:datetime, SourceIp:string, Target:string, Path:string, Query:string, Status:int, UserAgent:string, Computer:string)[]),
@@ -140,7 +140,7 @@ query: |-
   | extend NearCollect = Loopback and set_has_element(CollectionKeys, strcat(tolower(Computer), "|", tostring(bin(TimeGenerated, 1m))))
   | summarize by TimeGenerated, SourceIp, Target, Path, Query, Status, UserAgent, NearCollect);
   let CollectionNear = toscalar(WebProxy | where NearCollect | summarize make_set(SourceIp, 10));
-
+  //
   // =========================================================================
   // PILLAR 1: Metronomic Telemetry (15s/30s/60s/300s/600s +-25% jitter) + Bimodal LLM Rhythm
   // Anti-FP Guard: REQUIRES target/command entropy (DistinctObjs >= 3). Fixed cron/healthchecks (DistinctObjs < 3) are excluded.
@@ -151,13 +151,13 @@ query: |-
        | project TimeGenerated, EntityKey = strcat("Host:", Host, "|", Account), Plane = "HostCommand", Obj = strcat(Proc, "|", substring(Cmd, 0, 80))),
       (WebProxy
        | project TimeGenerated, EntityKey = strcat("IP:", SourceIp), Plane = "WebProxy", Obj = strcat(Target, "|", tostring(split(Path, "?")[0])));
-
+  //
   let CadenceTop = CadenceStream
   | summarize C = count(), ObjN = dcount(Obj) by EntityKey, Plane
   | where C >= 6 and ObjN >= 3
   | top 300 by C desc
   | project EntityKey, Plane;
-
+  //
   let P1_Metronomic = CadenceStream
   | join kind=inner CadenceTop on EntityKey, Plane
   | sort by EntityKey asc, Plane asc, TimeGenerated asc
@@ -221,7 +221,7 @@ query: |-
       StageConfirmed = "Probing",
       ChainKey = EntityKey,
       FirstSeen;
-
+  //
   // =========================================================================
   // PILLAR 2: Host Tool Bursts, ARTEX noise_profile Flags, MITM Proxy Artifacts & Sleep Loops
   // =========================================================================
@@ -270,7 +270,7 @@ query: |-
       // An artefact or tool run shows an attempt; it does not show that the effect happened.
       StageConfirmed = "Tentativa",
       ChainKey = strcat("Host:", Host, "|", Account);
-
+  //
   // =========================================================================
   // PILLAR 3: Multi-LLM API Egress & Failover Correlation (llmpool/pool.go + provider.go)
   // Correlates outbound LLM API calls (including >=2 provider failover) with host recon/tool execution
@@ -289,11 +289,11 @@ query: |-
        | project TimeGenerated, Host = tolower(coalesce(tostring(SourceHostName), tostring(SourceIP))), DestHost, DestPort, Proc = tolower(tostring(RequestClientApplication)), Account = "")
   | where isnotempty(Host)
   | extend ProviderHost = coalesce(extract(@"([a-z0-9.-]+\.(com|ai|cn|io|xyz))", 1, DestHost), iff(DestPort == 11434, "ollama:11434", DestHost));
-
+  //
   let HostExecSummary = HostProcs
   | where Proc in (ReconOffTools) or Cmd matches regex ImdsCredRx or Cmd matches regex NoiseProfileFlagRx
   | summarize ExecEvents = count(), ExecTools = dcount(Proc), ExecLast = max(TimeGenerated), ExecSample = make_set(Proc, 6) by Host;
-
+  //
   let P3_MultiLlm = LlmNet
   | extend Win30 = bin(TimeGenerated, 30m)
   | summarize
@@ -333,7 +333,7 @@ query: |-
       StageConfirmed = iff(ExecTools >= 2, "Tentativa", "Probing"),
       Host,
       Accounts;
-
+  //
   // =========================================================================
   // PILLAR 4: Directed 5-Stage Attack Path (S1..S5) per Entity in Dynamic 60m Session
   // Mirrors ARTEX Dual-Graph + Shared Todolist progression
@@ -343,7 +343,7 @@ query: |-
   | extend IsRecovery = (prev(SourceIp) == SourceIp and prev(Target) == Target and prev(Status) >= 400 and Status between (200 .. 299) and datetime_diff("second", TimeGenerated, prev(TimeGenerated)) between (1 .. 120))
   | where IsRecovery
   | project TimeGenerated, EntityKey = strcat("IP:", SourceIp), Stage = "S2_Probe_Adapt", Detail = strcat(Target, ":", Path);
-
+  //
   let PathEvents = union isfuzzy=true
       (P1_Metronomic | project TimeGenerated = LastSeen, EntityKey = ChainKey, Stage = "S1_Recon_Enrich", Detail = Finding, StartedAt = FirstSeen),
       (WebOrdered),
@@ -364,7 +364,7 @@ query: |-
           (AzureActivity | where TimeGenerated >= ago(Lookback) and ActivityStatusValue =~ "Success" and OperationNameValue has_any ("roleAssignments/write", "listKeys", "runCommand", "publishxml", "diagnosticSettings/delete") | project TimeGenerated, Actor = tolower(coalesce(tostring(Caller), tostring(CallerIpAddress))), Op = OperationNameValue)
        | where isnotempty(Actor)
        | project TimeGenerated, EntityKey = iff(Actor matches regex @"^[0-9a-f.:]+$", strcat("IP:", Actor), strcat("ID:", Actor)), Stage = "S5_Lateral_Impact", Detail = Op);
-
+  //
   let P4_AttackPath = PathEvents
   | summarize by TimeGenerated, EntityKey, Stage, Detail, StartedAt
   | sort by EntityKey asc, TimeGenerated asc
@@ -409,9 +409,9 @@ query: |-
       Area = iff(L, "Attack Path Agentic (Dual-Graph)", "Agentic Attack Path (Dual-Graph)"),
       WhereToLook = "Hunt 16 > Pillar 4 (Directed 5-Stage Attack Path)",
       StageConfirmed = iff(Effects > 0, "Efeito Confirmado", iff(Chains > 0, "Tentativa", "Hipotese"));
-
+  //
   let Findings = union isfuzzy=true P1_Metronomic, P2_HostBehavior, P3_MultiLlm, P4_AttackPath;
-
+  //
   let CoverageRow = print _p = 1
   | extend FindingCount = toscalar(Findings | count)
   | where FindingCount == 0
@@ -428,10 +428,10 @@ query: |-
       Area = iff(L, "Cobertura de Telemetria", "Telemetry Coverage"),
       WhereToLook = "Hunt 16 > Coverage",
       StageConfirmed = "Controle";
-
+  //
   union Findings, CoverageRow
   | extend Near = set_has_element(CollectionNear, extract(@"^IP:\s*(.*)$", 1, Affected))
   | project Priority = iff(Near and Priority == "P1", "P2", Priority), Affected, Finding, Action, Evidence = iff(Near, strcat(Evidence, "; loopback near a Defender collection (SenseIR), origin not proven"), Evidence), LastSeen, Events, Area, WhereToLook, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed)
   | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, LastSeen desc
   | take 100
-version: '3.4.1'
+version: '3.4.2'

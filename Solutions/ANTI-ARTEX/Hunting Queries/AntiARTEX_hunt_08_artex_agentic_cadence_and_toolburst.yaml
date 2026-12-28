@@ -41,12 +41,12 @@ query: |-
   // - CISA Alert on Agentic Offensive Frameworks (30 Nov 2026): https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
   // - FBI FLASH / PSA (13 Nov & 05 Dec 2026): https://www.ic3.gov/PSA/2026/PSA261205
   // - Azure/Azure-Sentinel PR #15756 (01 Dec 2026): https://github.com/Azure/Azure-Sentinel/pulls?q=is%3Apr+state%3Aclosed+author%3AIamIshrar
-
+  //
   let Lookback = 24h;
   let L = ("en" == "pt");
   let ProxyIps = split(replace_string("0.0.0.0", " ", ""), ",");
   let ArtexMarkerRx = @"(?i)(artex-enrich/|artex-[0-9]{3,6}\b|norma/[0-9])";
-
+  //
   // 1) Web Agentic Burst + Error-to-Success Self-Correction (and optional ARTEX marker corroboration)
   let WebAll = union isfuzzy=true
       (datatable(TimeGenerated:datetime, SourceIp:string, Target:string, Path:string, Status:int, UserAgent:string)[]),
@@ -60,7 +60,7 @@ query: |-
        | where TimeGenerated >= ago(Lookback)
        | project TimeGenerated, SourceIp = ClientIp, Target = Host, Path = RequestUri, Status = toint(HttpStatus), UserAgent = tostring(UserAgent))
   | where isnotempty(SourceIp) and SourceIp !in (ProxyIps);
-
+  //
   // 1) Web Ordered 4xx/5xx -> 2xx Sequence on Same Target (Microsoft & NCSC-UK: observes ordered status transitions on the same target within 120s; does not claim proven self-correction from HTTP logs alone)
   let WebOrdered = WebAll
   | sort by SourceIp asc, Target asc, TimeGenerated asc
@@ -76,7 +76,7 @@ query: |-
       IsOrderedRecovery = (PrevIp == SourceIp and PrevTarget == Target and PrevStatus >= 400 and Status between (200 .. 299) and datetime_diff('second', TimeGenerated, PrevTime) between (1 .. 120)),
       RecoveryPair = iff(PrevIp == SourceIp and PrevTarget == Target and PrevStatus >= 400 and Status between (200 .. 299) and datetime_diff('second', TimeGenerated, PrevTime) between (1 .. 120), strcat(PrevPath, "(", PrevStatus, ")->", Path, "(", Status, ")"), ""),
       PairHasMarker = (PrevIp == SourceIp and PrevTarget == Target and PrevStatus >= 400 and Status between (200 .. 299) and datetime_diff('second', TimeGenerated, PrevTime) between (1 .. 120) and (PrevHasMarker or CurHasMarker));
-
+  //
   let C_Artex_WebCadence = WebOrdered
   | summarize
       LastSeen = max(TimeGenerated),
@@ -101,7 +101,7 @@ query: |-
       Events,
       Area = iff(L, "ARTEX e Frameworks Agentic", "ARTEX and Agentic Frameworks"),
       WhereToLook = "Web & IIS (Ordered 4xx/5xx -> 2xx Cadence)";
-
+  //
   // 1b) Web Agentic Think-Pause Cadence (preserved from v5 q-web_cadence: FastGaps <= 1s + ThinkPauses 20..35s via prev + datetime_diff)
   let WebNormCadence = union isfuzzy=true
       (datatable(TimeGenerated:datetime, ClientIp:string)[]),
@@ -110,13 +110,13 @@ query: |-
        | where TimeGenerated >= ago(Lookback) and Category in ("ApplicationGatewayAccessLog", "FrontDoorAccessLog")
        | project TimeGenerated, ClientIp = coalesce(tostring(column_ifexists("clientIP_s", "")), tostring(column_ifexists("clientIp_s", "")))
        | where isnotempty(ClientIp) and ClientIp !in (ProxyIps));
-
+  //
   let CadenceCandidates = WebNormCadence
   | where isnotempty(ClientIp)
   | summarize Req = count() by ClientIp, bin(TimeGenerated, 5m)
   | where Req >= 10
   | distinct ClientIp;
-
+  //
   let C_Web_ThinkPause = WebNormCadence
   | where ClientIp in (CadenceCandidates)
   | summarize by ClientIp, TimeGenerated
@@ -135,7 +135,7 @@ query: |-
       Events = Requests,
       Area = iff(L, "ARTEX e Frameworks Agentic", "ARTEX and Agentic Frameworks"),
       WhereToLook = "Hunt by area > Web and API (Web Think-Pause Cadence)";
-
+  //
   // 2) Agentic Offensive Framework Tool Burst (ARTEX, HexStrike, PentAGI, Cairn - PR #15756 pattern)
   let AgenticTools = dynamic(["nmap", "nmap.exe", "nuclei", "nuclei.exe", "ffuf", "ffuf.exe", "sqlmap", "sqlmap.py", "gobuster", "feroxbuster", "curl", "curl.exe", "wget", "wget.exe", "nc", "ncat", "netcat", "rg", "rg.exe", "jq", "jq.exe", "playwright"]);
   let C_Agentic_ToolBurst = union isfuzzy=true
@@ -165,7 +165,7 @@ query: |-
       Events,
       Area = iff(L, "ARTEX e Frameworks Agentic", "ARTEX and Agentic Frameworks"),
       WhereToLook = "Hunt by area > Endpoints and EDR (Agentic Tool Burst - PR #15756)";
-
+  //
   // 3) Identity & Cloud Rapid Escalation: Service Principal / Managed Identity accessing >= 3 resources + privilege change or bulk Azure Key Vault / AWS secret reads
   let C_Artex_SpnBurst = union isfuzzy=true
       (datatable(TimeGenerated:datetime, ServicePrincipalName:string, IPAddress:string, ResourceDisplayName:string, ResultType:string)[]),
@@ -200,9 +200,9 @@ query: |-
       Events,
       Area = iff(L, "Identidade e Nuvem", "Identity and Cloud"),
       WhereToLook = "Hunt by area > Identity (Service Principal Burst)";
-
+  //
   let MarkedIps=WebAll|where UserAgent matches regex ArtexMarkerRx or Path matches regex ArtexMarkerRx|project Ip=SourceIp,MT=TimeGenerated;
-
+  //
   let SecretOps = union isfuzzy=true
       (datatable(TimeGenerated:datetime, Actor:string, Cloud:string, Op:string, Target:string, Ip:string)[]),
       (AzureDiagnostics
@@ -243,7 +243,7 @@ query: |-
       Events,
       Area = iff(L, "Nuvem e Secrets", "Cloud and Secrets"),
       WhereToLook = "Hunt by area > Cloud (Azure Key Vault / Storage / App Service / AWS)";
-
+  //
   union isfuzzy=true C_Artex_WebCadence, C_Web_ThinkPause, C_Agentic_ToolBurst, C_Artex_SpnBurst, C_Artex_SecretSweep
   | order by Priority asc, LastSeen desc
-version: '3.4.1'
+version: '3.4.2'

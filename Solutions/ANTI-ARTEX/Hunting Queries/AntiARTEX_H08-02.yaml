@@ -19,17 +19,17 @@ query: |-
   // Pure ASCII per Constitution L13. ExposureContext = "GraphUnavailable".
   // R2 fixes: split+mv-expand Tactics (no serialized list inflation), typed EntityKey, ContainmentCutoffUtc,
   //           exact decoy matching + empty typed datatables, dynamic ObservedSources/MissingSources.
-
+  //
   let ShortWindow = 24h;
   let RecurrenceWindow = 30d;
   let SilenceGapDays = 7;
   let ContainmentCutoffUtc = datetime(null);
   let ExpectedSourcesList = dynamic(["SecurityAlert", "SigninLogs", "DeviceNetworkEvents"]);
   let SentinelBlindCapabilities = dynamic(["ExposureGraphNodes (XDR-only)", "ExposureGraphEdges (XDR-only)"]);
-
+  //
   let DecoyAccounts = dynamic(["svc-decoy-artex-01@contoso.invalid", "admin-honeypot-lab@contoso.invalid"]);
   let DecoyIpsOrHosts = dynamic(["198.51.100.250", "decoy-iis-tarpit.internal.invalid"]);
-
+  //
   let SourceProbe =
       union isfuzzy=true
       (datatable(Src:string)[]),
@@ -42,7 +42,7 @@ query: |-
   let BaselineRecOk = toscalar(union isfuzzy=true (datatable(x:long)[]), (SecurityAlert | where TimeGenerated between (ago(ShortWindow + RecurrenceWindow) .. ago(ShortWindow)) | take 1 | project x = 1) | count) > 0;
   let MissingList = array_concat(set_difference(ExpectedSourcesList, ObservedList), SentinelBlindCapabilities, iff(BaselineRecOk, dynamic([]), dynamic(["Baseline: no alerts before the analysed window; recurrence not measured"])));
   let BaseCoverage = iff(array_length(ObservedList) == 0, "Blind", "Partial");
-
+  //
   // Branch A: Expand serialized Tactics CSV properly and use typed stable entity keys
   let AlertEntities =
       union isfuzzy=true (datatable(TimeGenerated:datetime, SystemAlertId:string, Tactics:string, AlertName:string, Entities:string)[]),
@@ -58,7 +58,7 @@ query: |-
       | extend TacticNorm = trim(" ", tostring(RawTactic))
       | where isnotempty(TacticNorm)
       | distinct SystemAlertId, AlertTime = TimeGenerated, TacticNorm, AlertName, TypedEntity;
-
+  //
   let BranchMachineSpeed =
       AlertEntities
       | sort by TypedEntity asc, AlertTime asc
@@ -92,7 +92,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   // Branch B: Recurrence with explicit ContainmentCutoffUtc guard
   let BranchRecurrence =
       union isfuzzy=true (datatable(TimeGenerated:datetime, SystemAlertId:string, Entities:string)[]),
@@ -135,7 +135,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   // Branch C: Exact Decoy / Tarpit Touch with empty datatable guard
   let BranchDecoyTouch =
       union isfuzzy=true
@@ -167,9 +167,9 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let Findings = union BranchMachineSpeed, BranchRecurrence, BranchDecoyTouch;
-
+  //
   let CoverageRow =
       print Placeholder = 1
       | extend FindingCount = toscalar(Findings | count)
@@ -193,8 +193,8 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by Priority asc, DetectionTimeUtc desc
-version: '3.4.1'
+version: '3.4.2'

@@ -19,7 +19,7 @@ query: |-
   // Pure ASCII per Constitution L13. Sanitizes command evidence (L12). No ExposureGraph* in Sentinel.
   // R2 fixes: empty typed datatables, arg_max before filter, active Graph/AuditLogs correlation for AgentsInfo,
   //           strict parent instance grouping + egress corroboration for MCP P1, dynamic ObservedSources.
-
+  //
   let LookbackWindow = 24h;
   let ApprovedAgentIds = dynamic([]);
   let HasApprovedList = array_length(ApprovedAgentIds) > 0;
@@ -27,7 +27,7 @@ query: |-
   let CredIndicators = dynamic([".aws/credentials", ".azure/", ".kube/config", "id_rsa", "web.config", "169.254.169.254"]);
   let DownloadIndicators = dynamic(["Invoke-WebRequest", "curl ", "wget ", "bitsadmin", "certutil"]);
   let ExpectedSourcesList = dynamic(["AgentsInfo", "DeviceProcessEvents", "DeviceNetworkEvents", "MicrosoftGraphActivityLogs", "AuditLogs"]);
-
+  //
   let ResolvedSources =
       union isfuzzy=true
       (datatable(Src:string)[]),
@@ -40,7 +40,7 @@ query: |-
   let ObservedList = coalesce(toscalar(ResolvedSources | project Observed), dynamic([]));
   let MissingList = set_difference(ExpectedSourcesList, ObservedList);
   let BaseCoverage = case(array_length(ObservedList) == 0, "Blind", array_length(MissingList) == 0, "Complete", "Partial");
-
+  //
   // Branch 1: Latest AgentsInfo snapshot correlated with MicrosoftGraphActivityLogs (ServicePrincipalId) & AuditLogs
   let LatestAgentsLa =
       union isfuzzy=true
@@ -49,7 +49,7 @@ query: |-
       | where isnotempty(AgentId)
       | summarize arg_max(TimeGenerated, *) by AgentIdStr = AgentId
       | where array_length(ApprovedAgentIds) == 0 or not(AgentIdStr in (ApprovedAgentIds));
-
+  //
   let AgentGraphLa =
       union isfuzzy=true
       (datatable(TimeGenerated:datetime, ResponseStatusCode:int, RequestUri:string, RequestMethod:string, ServicePrincipalId:string, UserId:string)[]),
@@ -62,7 +62,7 @@ query: |-
           PrivWrites = countif(RequestMethod in ("POST", "PATCH", "PUT", "DELETE") and RequestUri has_any ("/applications", "/servicePrincipals", "/roleAssignments", "/messageRules")),
           SensitiveReads = countif(RequestUri has_any ("/messages", "/drive", "/secrets", "/roleAssignments"))
         by EntraAgentID;
-
+  //
   let BranchAgentsLa =
       LatestAgentsLa
       | join kind=leftouter AgentGraphLa on EntraAgentID
@@ -89,7 +89,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   // Branch 2: MCP Server grouped strictly by parent instance + outbound network corroboration
   let McpChildProcs =
       union isfuzzy=true
@@ -101,14 +101,14 @@ query: |-
       | where HasCredTarget or HasNetDownload
       | extend IndicatorClass = case(HasCredTarget and HasNetDownload, "CredAndDownload", HasCredTarget, "CredPathTarget", "DownloadUtility")
       | project DeviceId, DeviceName, ChildTime = Timestamp, ProcessId, ProcessCreationTime, ChildFile = FileName, ParentFile = InitiatingProcessFileName, InitiatingProcessId, InitiatingProcessCreationTime, IndicatorClass;
-
+  //
   let McpChildNet =
       union isfuzzy=true
       (datatable(Timestamp:datetime, ActionType:string, DeviceId:string, InitiatingProcessId:long, InitiatingProcessCreationTime:datetime, RemoteIP:string)[]),
       (DeviceNetworkEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, ActionType, DeviceId, InitiatingProcessId, InitiatingProcessCreationTime, RemoteIP)
       | where ActionType == "ConnectionSuccess" and not(ipv4_is_private(RemoteIP))
       | project DeviceId, NetTime = Timestamp, ProcessId = InitiatingProcessId, ProcessCreationTime = InitiatingProcessCreationTime, RemoteIP;
-
+  //
   let BranchMcpSentinel =
       McpChildProcs
       | join kind=leftouter McpChildNet on DeviceId, ProcessId, ProcessCreationTime
@@ -148,7 +148,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let InventoryLa =
       LatestAgentsLa
       | join kind=leftouter AgentGraphLa on EntraAgentID
@@ -169,9 +169,9 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let Findings = union BranchAgentsLa, BranchMcpSentinel;
-
+  //
   let CoverageRow =
       print Placeholder = 1
       | extend FindingCount = toscalar(Findings | count)
@@ -194,8 +194,8 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "GraphUnavailable"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   union Findings, InventoryLa, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, DetectionTimeUtc desc
-version: '3.4.1'
+version: '3.4.2'

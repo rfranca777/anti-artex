@@ -27,10 +27,10 @@ query: |-
   // - Microsoft ARTEX Blog (25 Nov 2026): https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
   // - Wiz Cloud AI Attacks (19 Oct & 23 Nov 2026): https://www.wiz.io/blog/anatomy-of-ai-driven-cloud-attacks
   // - Elastic AWS CloudTrail AI Intrusion (13 Nov 2026): https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion
-
+  //
   let Lookback = 24h;
   let L = ("en" == "pt");
-
+  //
   // 1) Azure Control Plane, Compute (VM RunCommand), Storage listKeys, Log Tampering, AKS Privileged Pods
   let AzRows = union isfuzzy=true
       (datatable(TimeGenerated:datetime, Actor:string, Op:string, Resource:string, Sig:string)[]),
@@ -89,7 +89,7 @@ query: |-
       Events,
       Area = iff(L, "Nuvem (Azure)", "Cloud (Azure)"),
       WhereToLook = "Hunt by area > Cloud (Azure Resources, Compute, Storage, App Service & AKS)";
-
+  //
   // 2) Azure Data Plane (Storage Blob write/delete bursts & App Service publishing/Kudu + Defender EASM high risks)
   let C_Azure_DataPlane = union isfuzzy=true
       (datatable(TimeGenerated:datetime, Entity:string, Op:string, Target:string, Sig:string)[]),
@@ -116,7 +116,7 @@ query: |-
       Events,
       Area = iff(L, "Nuvem (Azure)", "Cloud (Azure)"),
       WhereToLook = "Hunt by area > Cloud (Azure Storage, App Service & EASM)";
-
+  //
   // 3) Evidence-Backed AWS Detections (preserved from v5: CloudTrail IAM/SSM/log tamper & High GuardDuty)
   let C_Cloud_Aws = union isfuzzy=true
       (datatable(TimeGenerated:datetime, Actor:string, Op:string, Target:string, Sig:string)[]),
@@ -139,7 +139,7 @@ query: |-
       Events,
       Area = iff(L, "Nuvem (AWS)", "Cloud (AWS)"),
       WhereToLook = "Hunt by area > Cloud (AWS CloudTrail & GuardDuty)";
-
+  //
   // 4) Evidence-Backed AWS Machine-Speed Sequences (preserved from v5 q-aws_machine_speed: SendMinute 5m after Decrypt + EC2 external role + bulk userData)
   let AwsExt = materialize(union isfuzzy=true
       (datatable(TimeGenerated:datetime, EventName:string, SourceIpAddress:string, UserIdentityArn:string, UserIdentityType:string, RecipientAccountId:string, RequestParameters:string)[]),
@@ -147,11 +147,11 @@ query: |-
        | where TimeGenerated >= ago(Lookback)
        | project TimeGenerated, EventName, SourceIpAddress, UserIdentityArn, UserIdentityType, RecipientAccountId, RequestParameters = tostring(RequestParameters))
   | where isnotempty(parse_ipv4(SourceIpAddress)) and not(ipv4_is_private(SourceIpAddress)) and UserIdentityType != "AWSService");
-
+  //
   let AwsMultiIpRole = AwsExt | where UserIdentityArn matches regex @"/i-[0-9a-f]+$" | summarize Addresses = dcount(SourceIpAddress) by UserIdentityArn | where Addresses > 1;
   let AwsDecrypt = AwsExt | where EventName in ("GetParameter", "GetParameters", "GetParametersByPath") and RequestParameters has "withDecryption" and RequestParameters has "true" | summarize DecryptReads = count() by UserIdentityArn, SourceIpAddress, DecryptMinute = bin(TimeGenerated, 1m);
   let AwsSend = AwsExt | where EventName == "SendCommand" | summarize Sends = count(), Sample = take_any(substring(RequestParameters, 0, 160)) by UserIdentityArn, SendMinute = bin(TimeGenerated, 1m);
-
+  //
   let C_Aws_MachineSpeed = union isfuzzy=true
       (AwsDecrypt
        | join kind=inner AwsSend on UserIdentityArn
@@ -173,7 +173,7 @@ query: |-
                  Action = iff(L, "Revogar sessões temporárias do role IAM, exigir IMDSv2 na instância EC2 e investigar SSRF", "Revoke temporary IAM role sessions, enforce IMDSv2 on the EC2 instance and investigate SSRF"),
                  Evidence = strcat("IP=", SourceIpAddress, "; Ops=", tostring(Ops)),
                  LastSeen, Events, Area = iff(L, "Nuvem (AWS)", "Cloud (AWS)"), WhereToLook = "Hunt by area > Cloud (AWS Machine Speed - EC2 Role)");
-
+  //
   // 5) Azure Authorization Probing (GTIG/Mandiant: PutBlob followed rapidly by DeleteBlob on exact same blob URI + rapid multi-type deployments/validate)
   // Primary source: https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
   let BlobPuts = union isfuzzy=true
@@ -186,7 +186,7 @@ query: |-
       (StorageBlobLogs
        | where TimeGenerated >= ago(Lookback) and OperationName == "DeleteBlob" and toint(StatusCode) between (200 .. 299)
        | project DelTime = TimeGenerated, Actor = coalesce(RequesterUpn, RequesterObjectId, CallerIpAddress), Uri = tostring(Uri));
-
+  //
   let C_Azure_Authz_Probing = union isfuzzy=true
       (BlobPuts
        | join kind=inner BlobDels on Actor, Uri
@@ -208,7 +208,7 @@ query: |-
                  Action = iff(L, "Confirmar se é pipeline de CI/CD autorizado; caso contrário, revisar papéis RBAC e revogar sessões do ator", "Confirm whether this is an authorized CI/CD pipeline; otherwise review RBAC roles and revoke actor sessions"),
                  Evidence = strcat("Validates=", Events, "; DistinctResources=", DistinctResources, "; DistinctTypes=", DistinctTypes, "; SpanMinutes=", SpanMinutes, "; Providers=", tostring(Providers)),
                  LastSeen, Events, Area = iff(L, "Nuvem (Azure)", "Cloud (Azure)"), WhereToLook = "Azure & AWS (Azure Authorization Probing)");
-
+  //
   // 6) Evidence-Backed AWS CloudWatch Log-Secret Hunting & Cognito Temp Credential Flow (Datadog Security Labs observation, Nov/Dec 2026)
   // API contract references (AWS docs verify API names/parameters; operational pattern observed by Datadog Security Labs):
   // - AWS CloudWatch Logs FilterLogEvents: https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_FilterLogEvents.html
@@ -217,7 +217,7 @@ query: |-
       (datatable(CredTime:datetime, SourceIp:string, CredOk:bool)[]),
       (AWSCloudTrail | where TimeGenerated >= ago(Lookback) and EventName == "GetCredentialsForIdentity" and isempty(ErrorCode) | project CredTime = TimeGenerated, SourceIp = SourceIpAddress, CredOk = true)
   | where isnotempty(SourceIp) and CredOk == true;
-
+  //
   let h_CogAfter = h_CogCreds
   | join kind=inner (
       union isfuzzy=true
@@ -226,7 +226,7 @@ query: |-
   ) on SourceIp
   | where ApiTime between (CredTime .. (CredTime + 60m))
   | summarize SubsequentApis = make_set(EventName, 8), SubseqOk = countif(isempty(ErrorCode)), SubseqDenied = countif(ErrorCode has_any ("AccessDenied", "Unauthorized")) by SourceIp;
-
+  //
   let C_Aws_CloudWatch_Cognito = union isfuzzy=true
       (union isfuzzy=true (datatable(TimeGenerated:datetime, Actor:string, SourceIp:string, ErrorCode:string, Params:string)[]),
           (AWSCloudTrail | where TimeGenerated >= ago(Lookback) and EventName == "FilterLogEvents" | project TimeGenerated, Actor = coalesce(UserIdentityArn, SourceIpAddress), SourceIp = SourceIpAddress, ErrorCode, Params = tostring(RequestParameters))
@@ -251,7 +251,7 @@ query: |-
                  Action = iff(L, "Confirmar se cadastro/autenticação Cognito pública é intencional e distinguir AccessDenied de sucesso nas APIs posteriores (vínculo por IP, confirmar ARN da credencial)", "Confirm whether public Cognito signup/auth is intended and distinguish AccessDenied from real success in subsequent APIs (IP-linked, verify credential ARN)"),
                  Evidence = strcat("CogOps=", tostring(CogOps), "; CredOk=", CredOk, "; SubseqOk=", SubseqOk, "; SubseqDenied=", SubseqDenied, "; SubseqApis=", tostring(SubsequentApis)),
                  LastSeen, Events, Area = iff(L, "Nuvem (AWS)", "Cloud (AWS)"), WhereToLook = "Azure & AWS (AWS CloudWatch & Cognito)");
-
+  //
   union isfuzzy=true C_Cloud_Azure, C_Azure_DataPlane, C_Cloud_Aws, C_Aws_MachineSpeed, C_Azure_Authz_Probing, C_Aws_CloudWatch_Cognito
   | order by Priority asc, LastSeen desc
-version: '3.4.1'
+version: '3.4.2'

@@ -34,14 +34,14 @@ query: |-
   //           and use ServicePrincipalId for app-only); real Click -> EntraIdSignInEvents -> CloudAppEvents join
   //           via normalized UPN -> AccountObjectId picking closest preceding click; filter Set-Mailbox for actual
   //           forwarding/hiding params; Purview DLP enforcement + ActivityId dedup; dynamic ObservedSources.
-
+  //
   let LookbackWindow = 24h;
   let SessionGapMin = 60;
   let SensitiveSearchTerms = dynamic(["password", "secret", "machinekey", "kubeconfig", ".env", "client_secret", "private key", "token", "credential", "pfx", "connectionstring"]);
   let MailPersistenceActions = dynamic(["New-InboxRule", "Set-InboxRule", "New-TransportRule", "Add-MailboxPermission", "Add-RecipientPermission"]);
   let MailPersistenceParams = dynamic(["forwardingsmtpaddress", "forwardingaddress", "delete", "markasread", "movetofolder", "rss subscriptions", "conversation history", "applicationimpersonation"]);
   let ExpectedSourcesList = dynamic(["UrlClickEvents", "EntraIdSignInEvents", "CloudAppEvents", "GraphAPIAuditEvents", "DataSecurityEvents"]);
-
+  //
   let SourceProbe =
       union isfuzzy=true
       (datatable(Src:string)[]),
@@ -54,7 +54,7 @@ query: |-
   let ObservedList = coalesce(toscalar(SourceProbe | project Observed), dynamic([]));
   let MissingList = set_difference(ExpectedSourcesList, ObservedList);
   let BaseCoverage = case(array_length(ObservedList) == 0, "Blind", array_length(MissingList) == 0, "Complete", "Partial");
-
+  //
   let ClickToSignIn =
       union isfuzzy=true (datatable(Timestamp:datetime, AccountUpn:string, ActionType:string, Url:string, Workload:string)[]),
       (UrlClickEvents | where Timestamp >= ago(LookbackWindow) and ActionType != "ClickBlocked" | project Timestamp, AccountUpn, ActionType, Url, Workload)
@@ -69,7 +69,7 @@ query: |-
       ) on NormUpn
       | where datetime_diff("minute", SignInTime, Timestamp) between (0 .. SessionGapMin)
       | project ClickTime = Timestamp, SignInTime, AccountObjectId, ClickUrl = Url, ClickWorkload = Workload;
-
+  //
   let SensitiveCloudSessions =
       union isfuzzy=true (datatable(Timestamp:datetime, AccountObjectId:string, ActionType:string, Application:string, IPAddress:string, RawEventData:dynamic)[]),
       (CloudAppEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, AccountObjectId, ActionType, Application, IPAddress, RawEventData)
@@ -93,7 +93,7 @@ query: |-
         by AccountObjectId, SessionId
       | extend SpanMinutes = datetime_diff("minute", LastAct, FirstAct)
       | where MailRuleHits > 0 or SearchHits >= 3 or (SearchHits >= 1 and DownloadHits >= 5) or DownloadHits >= 25;
-
+  //
   let BranchMdoMdaChain =
       SensitiveCloudSessions
       | join kind=leftouter ClickToSignIn on AccountObjectId
@@ -134,7 +134,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "Unknown"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let BranchGraphMailAbuse =
       union isfuzzy=true (datatable(Timestamp:datetime, ResponseStatusCode:string, RequestUri:string, RequestMethod:string, IpAddress:string, ApplicationId:string, ServicePrincipalId:string, AccountObjectId:string)[]),
       (GraphAPIAuditEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, ResponseStatusCode, RequestUri, RequestMethod, IpAddress, ApplicationId, ServicePrincipalId, AccountObjectId)
@@ -175,7 +175,7 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "Unknown"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let BranchPurviewBurst =
       union isfuzzy=true
       (datatable(Timestamp:datetime, AccountObjectId:string, ActionType:string, ObjectId:string, ActivityIdStr:string, DlpPolicyMatchInfo:string, DlpPolicyEnforcementMode:string)[]),
@@ -218,9 +218,9 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "Unknown"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   let Findings = union BranchMdoMdaChain, BranchGraphMailAbuse, BranchPurviewBurst;
-
+  //
   let CoverageRow =
       print Placeholder = 1
       | extend FindingCount = toscalar(Findings | count)
@@ -243,8 +243,8 @@ query: |-
           CoverageStatus = BaseCoverage,
           ExposureContext = "Unknown"
       | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
-
+  //
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by Priority asc, DetectionTimeUtc desc
-version: '3.4.1'
+version: '3.4.2'

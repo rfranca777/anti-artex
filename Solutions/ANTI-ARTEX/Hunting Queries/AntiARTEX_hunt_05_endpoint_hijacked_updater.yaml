@@ -22,12 +22,12 @@ query: |-
   // - Microsoft Security Blog (14 Dec 2026): https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/
   // Policy (R1-02 / T5): Never match bare vendor domain; match the confirmed collector path (/zz9911b/) or
   // corroborate updater process behavior (autorun/persistence + rare child + anomalous outbound connection).
-
+  //
   let Lookback = 24h;
   let L = ("en" == "pt");
   let DeutzCollectorRx = @"(?i)https?://([a-z0-9-]+\.)?deutz-diagnose\.de/zz9911b(/|$|\?)";
   let UpdaterNameRx = @"(?i)(update|updater|patcher|auto-update|setup|installer).*\.exe$";
-
+  //
   // 1) Confirmed supply-chain collector URL with path (never bare domain)
   let CollectorHits = union isfuzzy=true
       (datatable(TimeGenerated:datetime, Entity:string, Detail:string, TableName:string)[]),
@@ -43,7 +43,7 @@ query: |-
        | where TimeGenerated >= ago(Lookback)
        | where Url matches regex DeutzCollectorRx
        | project TimeGenerated, Entity = strcat("User: ", AccountUpn), Detail = substring(Url, 0, 160), TableName = "UrlClickEvents");
-
+  //
   let C_CollectorUrl = CollectorHits
   | summarize LastSeen = max(TimeGenerated), Events = count(), Samples = make_set(Detail, 3), Tables = make_set(TableName, 3) by Entity
   | project
@@ -56,7 +56,7 @@ query: |-
       Events,
       Area = iff(L, "Endpoints e EDR", "Endpoints and EDR"),
       WhereToLook = "Hunt by area > Endpoints and EDR (Hijacked Updater / Supply Chain)";
-
+  //
   // 2) Generic hijacked updater behavior: updater spawning shell/script + persistence (autorun/task)
   let UpdaterChild = union isfuzzy=true
       (datatable(TimeGenerated:datetime, DeviceId:string, DeviceName:string, Sig:string, Detail:string)[]),
@@ -71,7 +71,7 @@ query: |-
        | where InitiatingProcessFileName matches regex UpdaterNameRx
          and RegistryKey has_any (@"\CurrentVersion\Run", @"\CurrentVersion\RunOnce")
        | project TimeGenerated, DeviceId, DeviceName, Sig = "UpdaterAutorun", Detail = strcat(InitiatingProcessFileName, " -> ", RegistryValueName));
-
+  //
   let C_HijackedUpdater = UpdaterChild
   | summarize LastSeen = max(TimeGenerated), Events = count(), Sigs = make_set(Sig, 5), Samples = make_set(Detail, 3) by DeviceId, DeviceName
   | project
@@ -84,7 +84,7 @@ query: |-
       Events,
       Area = iff(L, "Endpoints e EDR", "Endpoints and EDR"),
       WhereToLook = "Hunt by area > Endpoints and EDR (Hijacked Updater)";
-
+  //
   union isfuzzy=true C_CollectorUrl, C_HijackedUpdater
   | order by Priority asc, LastSeen desc
-version: '3.4.1'
+version: '3.4.2'

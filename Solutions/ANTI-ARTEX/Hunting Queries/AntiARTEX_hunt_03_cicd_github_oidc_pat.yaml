@@ -32,10 +32,10 @@ query: |-
   // - Wiz Gheist (25 Oct 2026): https://www.wiz.io/blog/gheist-attempted-scaled-abuse-of-stolen-github-tokens-stumbles
   // - GitHub Docs OIDC in Azure: https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-azure
   // - GitHub Docs OIDC in AWS: https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
-
+  //
   let Lookback = 24h;
   let L = ("en" == "pt");
-
+  //
   // 1) GitHub Audit: control/secret/runner modification + run cancellation or removal, mass private archive/clone burst, or
   // wfx-docs/wfx-loot patterns
   // Reads the table set in TblGitHubAudit (default: the deprecated GitHubAuditLogPolling_CL; a custom table replaces it) and the
@@ -51,7 +51,7 @@ query: |-
       (GitHubAuditLogPolling_CL | where TimeGenerated >= ago(Lookback) and "GitHubAuditLogPolling_CL" !in ("GitHubAuditLogsV2_CL", "GitHubAuditLogsV3_CL") | project TimeGenerated, Src = "GitHubAuditLogPolling_CL", R = pack_all(true)),
       (GitHubAuditLogsV2_CL | where TimeGenerated >= ago(Lookback) | project TimeGenerated, Src = "GitHubAuditLogsV2_CL", R = pack_all(true)),
       (GitHubAuditLogsV3_CL | where TimeGenerated >= ago(Lookback) | project TimeGenerated, Src = "GitHubAuditLogsV3_CL", R = pack_all(true));
-
+  //
   let GhRows = materialize(GhRaw
   | project Src,
             At = coalesce(unixtime_milliseconds_todatetime(tolong(R.created_at_d)), unixtime_milliseconds_todatetime(tolong(R.CreatedAt)), TimeGenerated),
@@ -61,7 +61,7 @@ query: |-
             Repo = coalesce(tostring(R.repo_s), tostring(R.repo), tostring(R.Repo), tostring(R.repository_s), tostring(R.Repository)),
             Wfx = toint(tostring(R) has_any ("wfx-docs", "wfx-loot-", "wfx-audit.md"))
   | where At >= ago(Lookback));
-
+  //
   // View = source; View "" = rows with an ID, deduplicated across sources.
   let GhViews = union
       (GhRows | extend View = Src),
@@ -69,11 +69,11 @@ query: |-
   let GhEvents = union
       (GhViews | where isnotempty(Id) | summarize At = min(At), Actor = max(Actor), Action = max(Action), Wfx = max(Wfx) by View, Id),
       (GhViews | where isempty(Id));
-
+  //
   // Distinct repositories are not inflated by copies, so they are counted over all rows.
   let GhSets = GhRows
   | summarize ArchiveBurstRepos = dcountif(Repo, Action has_any ("repo.download_zip", "git.clone", "git.fetch") and isnotempty(Repo)), Repos = make_set(Repo, 5) by Actor;
-
+  //
   let C_GitHub_TamperDelete = GhEvents
   | where isnotempty(Actor)
   | summarize N = count(), W = countif(Wfx == 1), Last = max(At) by Actor, Action, View
@@ -105,7 +105,7 @@ query: |-
       Events,
       Area = iff(L, "Identidade e CI/CD", "Identity and CI/CD"),
       WhereToLook = "Hunt by area > Identity and CI/CD (GitHub audit)";
-
+  //
   // Diagnosis of each GitHub table in the window (Info only, never P1/P2): usable rows (actor and action), rows with an
   // unusable schema, or no rows (table absent or empty; the fuzzy union above would otherwise hide it).
   let C_GitHub_Coverage = GhRows
@@ -126,7 +126,7 @@ query: |-
       Events = 0,
       Area = iff(L, "Identidade e CI/CD", "Identity and CI/CD"),
       WhereToLook = "Identity and CI/CD (GitHub audit sources)";
-
+  //
   // 2) Entra ID Federated Credential / OIDC trust added or modified on Applications/Service Principals
   let C_Entra_FedCred = union isfuzzy=true
       (datatable(TimeGenerated:datetime, OperationName:string, InitiatedBy:dynamic, TargetResources:dynamic, Result:string)[]),
@@ -148,7 +148,7 @@ query: |-
       Events,
       Area = iff(L, "Identidade e CI/CD", "Identity and CI/CD"),
       WhereToLook = "Hunt by area > Identity and CI/CD (AuditLogs OIDC / Federated Credentials)";
-
+  //
   // 3) AWS STS AssumeRoleWithWebIdentity from unseen role/subject/IP
   let AwsOidc = union isfuzzy=true
       (datatable(TimeGenerated:datetime, EventName:string, SourceIpAddress:string, RequestParameters:string, ErrorCode:string)[]),
@@ -156,7 +156,7 @@ query: |-
        | where TimeGenerated >= ago(Lookback)
        | where EventName == "AssumeRoleWithWebIdentity" and isempty(ErrorCode)
        | project TimeGenerated, EventName, SourceIpAddress, RequestParameters = tostring(RequestParameters), ErrorCode);
-
+  //
   let AwsOidcBase = union isfuzzy=true
       (datatable(RoleArn:string, SourceIpAddress:string)[]),
       (AWSCloudTrail
@@ -165,7 +165,7 @@ query: |-
        | extend RoleArn = tostring(parse_json(RequestParameters).roleArn)
        | distinct RoleArn, SourceIpAddress);
   let BaselineAwsOk = toscalar(union isfuzzy=true (datatable(x:long)[]), (AWSCloudTrail | where TimeGenerated between (ago(Lookback + 14d) .. ago(Lookback)) | take 1 | project x = 1) | count) > 0;
-
+  //
   let C_Aws_OidcNew = AwsOidc
   | extend RoleArn = tostring(parse_json(RequestParameters).roleArn)
   | where BaselineAwsOk and isnotempty(RoleArn)
@@ -181,7 +181,7 @@ query: |-
       Events,
       Area = iff(L, "Identidade e CI/CD", "Identity and CI/CD"),
       WhereToLook = "Hunt by area > Identity and CI/CD (AWSCloudTrail OIDC)";
-
+  //
   let C_Aws_Baseline = print Probe = 1
   | where not(BaselineAwsOk) and toscalar(AwsOidc | count) > 0
   | project
@@ -194,7 +194,7 @@ query: |-
       Events = 0,
       Area = iff(L, "Identidade e CI/CD", "Identity and CI/CD"),
       WhereToLook = "Identity and CI/CD (AWSCloudTrail OIDC)";
-
+  //
   union isfuzzy=true C_GitHub_TamperDelete, C_Entra_FedCred, C_Aws_OidcNew, C_Aws_Baseline, C_GitHub_Coverage
   | order by Priority asc, LastSeen desc
-version: '3.4.1'
+version: '3.4.2'
