@@ -61,6 +61,8 @@ The content reads standard Sentinel tables, so most firewalls, proxies and serve
 
 4. On **Content selection**, keep the defaults: the analytics rules are **created enabled**. Clear **Create the analytics rules enabled** to keep only the templates, or if you already created ANTI-ARTEX rules by hand (to avoid duplicates). Defender custom detections stay off.
 
+   ![Content selection tab](images/portal-2-content.png)
+
 5. On **Watchlists**, everything is off. Read [watchlists](GUIDE.md#watchlists) before you turn one on.
 6. **Review + create**, wait for the validation, then **Create**.
 
@@ -81,7 +83,7 @@ The Defender portal does not deploy templates. Install with option 1 or 3, then 
 | Workbooks | **Dashboards & reports** > **Workbooks** > **Templates**, search `ANTI-ARTEX` |
 | Teams digest | **Automation** > **Playbook templates** |
 
-![Rule templates in the Defender portal](images/defender-rules.png)
+![The 11 ANTI-ARTEX analytics rules, enabled, in the Defender portal](images/defender-active-rules.png)
 
 ![Hunting queries in the Defender portal](images/defender-hunting.png)
 

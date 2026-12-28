@@ -61,6 +61,8 @@ O conteúdo lê as tabelas padrão do Sentinel, então a maioria dos firewalls, 
 
 4. Em **Content selection**, deixe o padrão: as regras analíticas são **criadas já habilitadas**. Desmarque **Create the analytics rules enabled** para ficar só com os modelos, ou se você já criou regras ANTI-ARTEX à mão (para não duplicar). As detecções do Defender ficam desligadas.
 
+   ![Aba de seleção de conteúdo](images/portal-2-content.png)
+
 5. Em **Watchlists**, tudo vem desligado. Leia [watchlists](GUIA.md#watchlists) antes de ligar uma.
 6. **Review + create**, espere a validação e selecione **Create**.
 
@@ -81,7 +83,7 @@ O portal Defender não implanta modelos. Instale pela opção 1 ou 3 e use por a
 | Workbooks | **Dashboards & reports** > **Workbooks** > **Templates**, busque `ANTI-ARTEX` |
 | Resumo no Teams | **Automation** > **Playbook templates** |
 
-![Modelos de regra no portal Defender](images/defender-rules.png)
+![As 11 regras analíticas ANTI-ARTEX, habilitadas, no portal Defender](images/defender-active-rules.png)
 
 ![Consultas de caça no portal Defender](images/defender-hunting.png)
 
