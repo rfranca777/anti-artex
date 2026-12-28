@@ -1,0 +1,19 @@
+{
+  "publisherId": "anti-artex-community",
+  "offerId": "azure-sentinel-solution-anti-artex",
+  "firstPublishDate": "2026-12-23",
+  "providers": [
+    "Anti-ARTEX community"
+  ],
+  "categories": {
+    "domains": [
+      "Security - Threat Protection"
+    ],
+    "verticals": []
+  },
+  "support": {
+    "tier": "Community",
+    "name": "Anti-ARTEX community"
+  },
+  "version": "3.3.1"
+}

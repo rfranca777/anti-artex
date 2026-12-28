@@ -1,0 +1,75 @@
+schemaVersion: '1.0.0'
+version: '3.1.3'
+kind: CustomDetection
+resourceType: Microsoft.Security/detectionRules
+apiVersion: '2026-06-01-preview'
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceEvents
+      - DeviceProcessEvents
+      - DeviceRegistryEvents
+contentProvenance:
+  requiredWorkloads:
+    - workload: mde
+      dataTypes:
+        - DeviceEvents
+        - DeviceProcessEvents
+        - DeviceRegistryEvents
+  requiredDataConnectors:
+    - connectorId: MicrosoftThreatProtection
+      dataTypes:
+        - DeviceEvents
+        - DeviceProcessEvents
+        - DeviceRegistryEvents
+  dependencyReviewRequired: false
+  source:
+    platform: ANTI-ARTEX 8.0
+    kind: HuntingQuery
+    id: '24ae9d59-5fba-5e2e-ab00-3d6d938caaf3'
+    path: v7/kql/hunting_suite/04-endpoints-supplychain/H04-01.xdr.kql
+    querySha256: c50d81ac8245e3c3aeddc8135bb48ff4f13bd5b85b4c87a52fe4fb7c6c889a3e
+properties:
+  id: anti-artex-d02-defender-protection-reduced
+  displayName: 'ANTI-ARTEX: Defender or shadow copy command, then a protection change (time correlation)'
+  status: disabled
+  queryCondition:
+    queryText: |-
+      let LookbackWindow = 24h;
+      let CorrelWindowMin = 15;
+      let TamperProcs =
+          union isfuzzy=true (datatable(Timestamp:datetime, DeviceId:string, DeviceName:string, InitiatingProcessFileName:string, ProcessCommandLine:string, ReportId:long)[]),
+          (DeviceProcessEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, DeviceId, DeviceName, InitiatingProcessFileName, ProcessCommandLine, ReportId)
+          | where ProcessCommandLine has_any ("Add-MpPreference", "Set-MpPreference", "DisableRealtimeMonitoring", "ExclusionPath", "sc stop WinDefend", "vssadmin delete shadows")
+          | extend TamperClass = case(
+              ProcessCommandLine has "vssadmin", "ShadowCopyDelete",
+              ProcessCommandLine has_any ("ExclusionPath", "ExclusionExtension", "ExclusionProcess", "ExclusionIpAddress"), "DefenderExclusion",
+              ProcessCommandLine has "sc stop WinDefend" or ProcessCommandLine matches regex @"(?i)-Disable[a-z]+[\s:]+(\$true|1)\b", "DefenderDisableOrStop",
+              "DefenderPreferenceChange")
+          | project DeviceId, DeviceName, ProcTime = Timestamp, ParentFile = InitiatingProcessFileName, TamperClass, ReportId;
+      let TamperEffects =
+          union isfuzzy=true
+          (datatable(DeviceId:string, EffectTime:datetime, EffectType:string)[]),
+          (DeviceRegistryEvents | where Timestamp >= ago(LookbackWindow) and ActionType == "RegistryValueSet" and RegistryKey has @"Windows Defender\Exclusions" | project DeviceId, EffectTime = Timestamp, EffectType = "RegistryExclusionWrite"),
+          (DeviceEvents | where Timestamp >= ago(LookbackWindow) and ActionType in~ ("TamperingAttempt", "DefenderDisabled") | project DeviceId, EffectTime = Timestamp, EffectType = ActionType);
+      TamperProcs
+      | join kind=inner (TamperEffects | where not(EffectType =~ "TamperingAttempt")) on DeviceId
+      | where EffectTime >= ProcTime and EffectTime <= ProcTime + CorrelWindowMin * 1m
+      | extend EffectClass = iff(EffectType == "RegistryExclusionWrite", "DefenderExclusion", "DefenderDisableOrStop")
+      | summarize EffectTime = min(EffectTime), EffectTypes = make_set(EffectType, 5), TamperClasses = make_set(TamperClass, 5), SameClass = countif(EffectClass == TamperClass) by ProcTime, ReportId, DeviceId, DeviceName, ParentFile
+      | project Timestamp = ProcTime, ReportId, DeviceId, DeviceName, ParentFile, TamperClasses, EffectTypes, EffectTime, Correlation = iff(SameClass > 0, "temporal_same_class", "temporal_only")
+  schedule:
+    frequency: PT1H
+  detectionAction:
+    alertTemplate:
+      title: 'ANTI-ARTEX: Defender or shadow copy command, then a protection change (time correlation)'
+      description: 'A command line added a Defender exclusion, turned protection off, changed another Defender preference or removed shadow copies and, within the following 15 minutes, the same device set a value under Windows Defender Exclusions or raised a Defender disabled event. This is a time correlation, not proof that the command caused the change. Column Correlation: temporal_same_class when a change of the command''s class was seen, temporal_only otherwise (preference and shadow copy commands have no change of their class). A tampering attempt alone does not match. Each result is anchored on the command event (Timestamp and ReportId). Derived from the ANTI-ARTEX 8.0 hunt H04-01. Check change approval before acting. Not validated in production.'
+      severity: high
+      entityMappings:
+        hosts:
+          - id: host
+            deviceIdColumn: DeviceId
+      tactics:
+        - tactic: DefenseEvasion
+          techniques:
+            - technique: T1562

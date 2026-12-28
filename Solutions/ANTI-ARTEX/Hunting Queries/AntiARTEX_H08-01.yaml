@@ -1,0 +1,187 @@
+id: '7cfbb489-b01e-5415-b26a-7bdd34e11a40'
+name: 'ANTI-ARTEX H08-01: Telemetry Collection Health, Ingestion Lag & Blind-Spot Audit'
+description: 'Is every critical security table fresh and healthy? Silent is not safe. PT-BR: Cada tabela de segurança crítica está atual e saudável? Silêncio não é segurança.'
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AADManagedIdentitySignInLogs
+      - AADServicePrincipalSignInLogs
+      - AuditLogs
+      - MicrosoftGraphActivityLogs
+      - SigninLogs
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+  - connectorId: AzureMonitor(IIS)
+    dataTypes:
+      - W3CIISLog
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceInfo
+      - DeviceProcessEvents
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+  - connectorId: WindowsSecurityEvents
+    dataTypes:
+      - SecurityEvent
+tactics: []
+relevantTechniques: []
+query: |-
+  // H08-01 (Variante B - Microsoft Sentinel / Log Analytics): saude da coleta e cegueira de telemetria.
+  // Contrato Dual de 12 campos. Todas as linhas sao Priority = "Coverage", StageConfirmed = "Controle".
+  // Zero falso silencio: a lista de fontes esperadas sempre gera linhas (uma por fonte), mesmo com tabela ausente.
+  // Estados computaveis (ASCII): Saudavel | Sem Dados na Janela | Atraso p95 Elevado | Fonte Nao Resolvida.
+  // "Sem Permissao" NAO e computavel em KQL: tratar como aviso operacional (CoverageStatus = Blind) fora do runtime.
+  // Excecao formal M1: ingestion_time() e usado SOMENTE nesta hunt, para latencia p95 de ingestao.
+  // Device* nativo no Sentinel: Timestamp e o relogio de ocorrencia.
+  // Variante B nao possui ExposureGraph*: ExposureContext = "GraphUnavailable".
+  // Validar no tenant: comportamento de union isfuzzy=true quando NENHUMA tabela resolve; nomes de colunas por conector.
+  let ShortWindow = 1h;
+  let LongWindow = 24h;
+  let P95ThresholdMin = 15.0;
+  // Fontes esperadas por dominio. Active1h = true quando a fonte deve ter eventos a cada hora no ambiente.
+  // InvRef indica o inventario usado para comparar entidades distintas (Heartbeat ou DeviceInfo).
+  let Expected = datatable(Src:string, Domain:string, InvRef:string, Active1h:bool)[
+      "SigninLogs", "Identidade", "", true,
+      "AADServicePrincipalSignInLogs", "Identidade", "", false,
+      "AADManagedIdentitySignInLogs", "Identidade", "", false,
+      "MicrosoftGraphActivityLogs", "Identidade", "", false,
+      "AuditLogs", "Identidade", "", true,
+      "AzureActivity", "Azure", "", true,
+      "W3CIISLog", "Web/IIS", "Heartbeat", false,
+      "SecurityEvent", "Windows", "Heartbeat", true,
+      "DeviceProcessEvents", "Endpoint", "DeviceInfo", true,
+      "Heartbeat", "Agente", "", true
+  ];
+  // Cada perna so contribui uma linha quando a tabela RESOLVE (count() sem "by" devolve N24 = 0 para tabela vazia).
+  let Stats = union isfuzzy=true
+      (SigninLogs
+       | where TimeGenerated > ago(LongWindow)
+       | extend Ent = tostring(UserId), Occ = TimeGenerated, DelayMin = datetime_diff("second", ingestion_time(), TimeGenerated) / 60.0
+       | summarize N24 = count(), N1 = countif(Occ > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Occ), P95DelayMin = percentile(DelayMin, 95)
+       | extend StatSrc = "SigninLogs"),
+      (AADServicePrincipalSignInLogs
+       | where TimeGenerated > ago(LongWindow)
+       | extend Ent = tostring(ServicePrincipalId), Occ = TimeGenerated, DelayMin = datetime_diff("second", ingestion_time(), TimeGenerated) / 60.0
+       | summarize N24 = count(), N1 = countif(Occ > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Occ), P95DelayMin = percentile(DelayMin, 95)
+       | extend StatSrc = "AADServicePrincipalSignInLogs"),
+      (AADManagedIdentitySignInLogs
+       | where TimeGenerated > ago(LongWindow)
+       | extend Ent = tostring(ServicePrincipalId), Occ = TimeGenerated, DelayMin = datetime_diff("second", ingestion_time(), TimeGenerated) / 60.0
+       | summarize N24 = count(), N1 = countif(Occ > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Occ), P95DelayMin = percentile(DelayMin, 95)
+       | extend StatSrc = "AADManagedIdentitySignInLogs"),
+      (MicrosoftGraphActivityLogs
+       | where TimeGenerated > ago(LongWindow)
+       | extend Ent = tostring(AppId), Occ = TimeGenerated, DelayMin = datetime_diff("second", ingestion_time(), TimeGenerated) / 60.0
+       | summarize N24 = count(), N1 = countif(Occ > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Occ), P95DelayMin = percentile(DelayMin, 95)
+       | extend StatSrc = "MicrosoftGraphActivityLogs"),
+      (AuditLogs
+       | where TimeGenerated > ago(LongWindow)
+       | extend Ent = iff(isnotempty(tostring(InitiatedBy.app.servicePrincipalId)), tostring(InitiatedBy.app.servicePrincipalId), tostring(InitiatedBy.user.id)), Occ = TimeGenerated, DelayMin = datetime_diff("second", ingestion_time(), TimeGenerated) / 60.0
+       | summarize N24 = count(), N1 = countif(Occ > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Occ), P95DelayMin = percentile(DelayMin, 95)
+       | extend StatSrc = "AuditLogs"),
+      (AzureActivity
+       | where TimeGenerated > ago(LongWindow)
+       | extend Ent = tostring(Caller), Occ = TimeGenerated, DelayMin = datetime_diff("second", ingestion_time(), TimeGenerated) / 60.0
+       | summarize N24 = count(), N1 = countif(Occ > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Occ), P95DelayMin = percentile(DelayMin, 95)
+       | extend StatSrc = "AzureActivity"),
+      (W3CIISLog
+       | where TimeGenerated > ago(LongWindow)
+       | extend Ent = tolower(tostring(Computer)), Occ = TimeGenerated, DelayMin = datetime_diff("second", ingestion_time(), TimeGenerated) / 60.0
+       | summarize N24 = count(), N1 = countif(Occ > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Occ), P95DelayMin = percentile(DelayMin, 95)
+       | extend StatSrc = "W3CIISLog"),
+      (SecurityEvent
+       | where TimeGenerated > ago(LongWindow)
+       | extend Ent = tolower(tostring(Computer)), Occ = TimeGenerated, DelayMin = datetime_diff("second", ingestion_time(), TimeGenerated) / 60.0
+       | summarize N24 = count(), N1 = countif(Occ > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Occ), P95DelayMin = percentile(DelayMin, 95)
+       | extend StatSrc = "SecurityEvent"),
+      (DeviceProcessEvents
+       | where Timestamp > ago(LongWindow)
+       | extend Ent = tostring(DeviceId), Occ = Timestamp, DelayMin = datetime_diff("second", ingestion_time(), Timestamp) / 60.0
+       | summarize N24 = count(), N1 = countif(Occ > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Occ), P95DelayMin = percentile(DelayMin, 95)
+       | extend StatSrc = "DeviceProcessEvents"),
+      (Heartbeat
+       | where TimeGenerated > ago(LongWindow)
+       | extend Ent = tolower(tostring(Computer)), Occ = TimeGenerated, DelayMin = datetime_diff("second", ingestion_time(), TimeGenerated) / 60.0
+       | summarize N24 = count(), N1 = countif(Occ > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Occ), P95DelayMin = percentile(DelayMin, 95)
+       | extend StatSrc = "Heartbeat"),
+      // Perna tipada vazia: impede falha quando nenhuma tabela resolve (B-L1-01).
+      (datatable(N24:long, N1:long, Ent24:long, MaxOcc:datetime, P95DelayMin:real, StatSrc:string)[]);
+  // Inventarios de referencia (0 quando a tabela nao resolve).
+  let HbHosts = tolong(toscalar(union isfuzzy=true
+      (Heartbeat | where TimeGenerated > ago(LongWindow) | summarize N = dcount(Computer)),
+      (print N = long(0))
+      | summarize max(N)));
+  let InvDevices = tolong(toscalar(union isfuzzy=true
+      (DeviceInfo | where Timestamp > ago(7d) | summarize N = dcount(DeviceId)),
+      (print N = long(0))
+      | summarize max(N)));
+  let ExpectedSet = toscalar(Expected | summarize make_set(Src));
+  let ObservedRaw = toscalar(Stats | where N24 > 0 | summarize make_set(StatSrc));
+  let ObservedSet = iff(isnull(ObservedRaw), dynamic([]), ObservedRaw);
+  let MissingSet = set_difference(ExpectedSet, ObservedSet);
+  let HealthRows = Expected
+      | join kind=leftouter Stats on $left.Src == $right.StatSrc
+      | extend Resolved = isnotempty(StatSrc)
+      | extend InvCount = case(InvRef == "Heartbeat", HbHosts, InvRef == "DeviceInfo", InvDevices, long(-1))
+      | extend HostCoverageRatio = iff(InvCount > 0, round(todouble(Ent24) / todouble(InvCount), 3), real(null))
+      | extend HealthState = case(
+          not(Resolved), "Fonte Nao Resolvida",
+          N24 == 0, "Sem Dados na Janela",
+          Active1h and N1 == 0, "Sem Dados na Janela",
+          P95DelayMin > P95ThresholdMin, "Atraso p95 Elevado",
+          "Saudavel")
+      | extend Window = case(not(Resolved), "n/a", N24 == 0, "24h", Active1h and N1 == 0, "1h", "ok")
+      | extend CoverageStatus = case(HealthState == "Saudavel", "Complete", HealthState == "Atraso p95 Elevado", "Partial", "Blind")
+      | extend DomainEn = case(Domain == "Identidade", "Identity", Domain == "Agente", "Agent", Domain),
+          HealthStateEn = case(HealthState == "Saudavel", "Healthy", HealthState == "Atraso p95 Elevado", "High p95 delay", HealthState == "Sem Dados na Janela", "No data in the window", HealthState == "Fonte Nao Resolvida", "Source not resolved", HealthState),
+          Events1hText = iff(Resolved, tostring(N1), "n/a"), Events24hText = iff(Resolved, tostring(N24), "n/a")
+      | project
+          DetectionTimeUtc = now(),
+          Priority = "Coverage",
+          HuntId = "H08-01",
+          StageConfirmed = "Controle",
+          PrimaryEntity = tostring(Src),
+          SecondaryEntities = bag_pack("Domain", iff("en" == "en", DomainEn, Domain), "InventoryRef", InvRef),
+          SummaryNaturalPT = strcat("Fonte ", Src, " (", Domain, "): estado ", HealthState, "; janela ", Window, "; eventos 1h=", Events1hText, ", 24h=", Events24hText, "."),
+          SummaryNaturalEN = strcat("Source ", Src, " (", DomainEn, "): state ", HealthStateEn, "; window ", Window, "; events 1h=", Events1hText, ", 24h=", Events24hText, "."),
+          EvidenceRaw = bag_pack(
+              "HealthState", iff("en" == "en", HealthStateEn, HealthState), "HealthStateCode", HealthState, "Window", Window,
+              "Events1h", N1, "Events24h", N24,
+              "DistinctEntities24h", Ent24, "InventoryCount", InvCount, "HostCoverageRatio", HostCoverageRatio,
+              "LastOccurrenceUtc", MaxOcc, "P95IngestionDelayMin", P95DelayMin, "P95ThresholdMin", P95ThresholdMin,
+              "LatencyMethod", "ingestion_time-minus-occurrence",
+              "ExpectedSources", ExpectedSet, "MissingSources", MissingSet,
+              "OperationalNote", "Sem Permissao nao e computavel em KQL: validar RBAC/DCR/DS fora do runtime"),
+          ObservedSources = ObservedSet,
+          CoverageStatus = CoverageStatus,
+          ExposureContext = "GraphUnavailable"
+      | extend TechnicalEvidence = iff("en" == "en", bag_set_key(EvidenceRaw, "OperationalNote", "Missing permission cannot be computed in KQL: validate RBAC, DCR and diagnostic settings outside the runtime"), EvidenceRaw);
+  // SentinelHealth: falhas de conector/regra na janela longa (somente Variante B).
+  let ConnectorRow = union isfuzzy=true
+      (SentinelHealth
+       | where TimeGenerated > ago(LongWindow)
+       | where OperationName in ("Data fetch status change", "Data fetch failure summary")
+       | where Status in ("Failure", "Warning", "Failed")
+       | summarize FailureEvents = count(), LastFailure = max(TimeGenerated), Resources = make_set(SentinelResourceName, 10)),
+      (datatable(FailureEvents:long, LastFailure:datetime, Resources:dynamic)[])
+      | summarize FailureEvents = sum(FailureEvents), LastFailure = max(LastFailure), Resources = take_any(Resources)
+      | where FailureEvents > 0
+      | project
+          DetectionTimeUtc = now(),
+          Priority = "Coverage",
+          HuntId = "H08-01",
+          StageConfirmed = "Controle",
+          PrimaryEntity = "SentinelHealth",
+          SecondaryEntities = bag_pack("Resources", Resources),
+          SummaryNaturalPT = strcat("SentinelHealth registrou ", tostring(FailureEvents), " falhas/avisos de conector nas ultimas ", toint(LongWindow / 1h), " h."),
+          SummaryNaturalEN = strcat("SentinelHealth recorded ", tostring(FailureEvents), " connector failures/warnings in the last ", toint(LongWindow / 1h), " h."),
+          TechnicalEvidence = bag_pack("FailureEvents", FailureEvents, "LastFailureUtc", LastFailure, "ExpectedSources", ExpectedSet, "MissingSources", MissingSet),
+          ObservedSources = ObservedSet,
+          CoverageStatus = "Partial",
+          ExposureContext = "GraphUnavailable";
+  union HealthRows, ConnectorRow
+  | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
+  | order by CoverageStatus asc, PrimaryEntity asc
+version: '3.3.1'

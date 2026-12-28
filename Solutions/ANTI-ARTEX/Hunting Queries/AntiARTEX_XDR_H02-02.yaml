@@ -1,0 +1,249 @@
+id: '077b0c30-b7b4-590a-9a1e-a0a16cfabe81'
+name: 'ANTI-ARTEX XDR: H02-02: Post-Containment ASP.NET ViewState/machineKey & IIS Module Persistence'
+description: 'Defender Advanced Hunting only. Persistence via stolen machine keys or hidden IIS modules. Tables and licenses in the query header. PT-BR: Só no Defender. Persistence por machine key roubada ou módulo IIS oculto.'
+description-detailed: |-
+  Defender Advanced Hunting (Microsoft Defender portal), not Sentinel Logs: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender
+  Tables: DeviceFileEvents, DeviceImageLoadEvents, DeviceProcessEvents, ExposureGraphNodes
+  Licenses by table: DeviceFileEvents: Defender for Endpoint Plan 2 (Plan 1 has no EDR); DeviceImageLoadEvents: Defender for Endpoint Plan 2 (Plan 1 has no EDR); DeviceProcessEvents: Defender for Endpoint Plan 2 (Plan 1 has no EDR); ExposureGraphNodes: Microsoft Security Exposure Management
+  Needs the tables and licenses above.
+  Saved with the English texts ({Lang} = en); the language choice exists in the workbooks and in the Teams digest.
+
+  PT-BR:
+  Roda no advanced hunting do portal Defender; precisa das tabelas e licenças acima.
+  Salva com os textos em inglês; a escolha de idioma existe nos workbooks e no resumo do Teams.
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceFileEvents
+      - DeviceImageLoadEvents
+      - DeviceProcessEvents
+tactics: []
+relevantTechniques: []
+query: |-
+  // Defender Advanced Hunting (Microsoft Defender portal), not Sentinel Logs: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender
+  // Tables: DeviceFileEvents, DeviceImageLoadEvents, DeviceProcessEvents, ExposureGraphNodes
+  // Licenses by table: DeviceFileEvents: Defender for Endpoint Plan 2 (Plan 1 has no EDR); DeviceImageLoadEvents: Defender for Endpoint Plan 2 (Plan 1 has no EDR); DeviceProcessEvents: Defender for Endpoint Plan 2 (Plan 1 has no EDR); ExposureGraphNodes: Microsoft Security Exposure Management
+  // Needs the tables and licenses above.
+  // Saved with the English texts ({Lang} = en); the language choice exists in the workbooks and in the Teams digest.
+  // PT-BR: Roda no advanced hunting do portal Defender; precisa das tabelas e licenças acima.
+  // PT-BR: Salva com os textos em inglês; a escolha de idioma existe nos workbooks e no resumo do Teams.
+  // ---
+  // H02-02 (Variante A - Defender XDR): pos-containment ASP.NET (Hipotese ViewState/machineKey) e persistence IIS T1505.004.
+  // Ramo A (Hipotese, Partial): exige ContainmentCutoffUtc. Se vazio, emite linha explicita Blind SEM assumir padrao.
+  //   Limites reconhecidos: __VIEWSTATE trafega no corpo do POST (fora de W3C/MDE); MDE nao registra leitura de
+  //   web.config/AutoGenKeyV4. A Variante A nao possui W3CIISLog: o POST .aspx NAO e observavel; o requisito e substituido
+  //   por EFEITO no mesmo PID do w3wp.exe apos o marco (MissingSources declara W3CIISLog).
+  // Ramo B (Efeito Confirmado): alteracao de applicationHost.config/web.config (mesmo sem appcmd) + carga rara de
+  //   modulo/DLL no w3wp.exe contra lista aprovada e baseline de 14 dias.
+  // Escopo: IIS/.NET Framework. Validar no tenant: telemetria de FileModified em inetsrv\config.
+  let ContainmentCutoffUtc = datetime(null);   // PREENCHER: marco de containment/patch (UTC). Vazio -> Ramo A Blind.
+  let Lookback = 7d;
+  let BaselineDays = 14d;
+  let ChainWindowMin = 60;
+  let CompilerFamily = dynamic(["vbc.exe", "csc.exe", "vbcscompiler.exe"]);
+  let ShellDiscovery = dynamic(["cmd.exe", "powershell.exe", "pwsh.exe", "whoami.exe", "net.exe", "net1.exe", "nltest.exe", "ipconfig.exe", "systeminfo.exe", "tasklist.exe", "certutil.exe", "curl.exe", "bitsadmin.exe", "wmic.exe", "reg.exe"]);
+  // Modulos aprovados (preencher). Nomes de DLL em minusculas.
+  let ApprovedModules = datatable(ModuleName:string)["aspnetcorev2.dll", "rewrite.dll"];
+  let CutoffSet = isnotnull(ContainmentCutoffUtc);
+  let DPE = DeviceProcessEvents
+      | where Timestamp > ago(Lookback)
+      | project Timestamp, DeviceId, DeviceName, FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessId, InitiatingProcessCreationTime;
+  let DIL = DeviceImageLoadEvents
+      | where Timestamp > ago(Lookback)
+      | project Timestamp, DeviceId, DeviceName, FileName, FolderPath, SHA1, InitiatingProcessFileName, InitiatingProcessId, InitiatingProcessCreationTime;
+  let DFE = DeviceFileEvents
+      | where Timestamp > ago(Lookback)
+      | project Timestamp, DeviceId, DeviceName, ActionType, FileName, FolderPath, InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessParentFileName;
+  let DirOf = (p:string, f:string) { tolower(trim_end(@"\\+", iff(tolower(p) endswith tolower(f), substring(p, 0, strlen(p) - strlen(f)), p))) };
+  let BaselineLoads = DeviceImageLoadEvents
+      | where Timestamp between (ago(Lookback + BaselineDays) .. ago(Lookback))
+      | where InitiatingProcessFileName =~ "w3wp.exe" and tolower(FileName) endswith ".dll"
+      | extend Dir = DirOf(FolderPath, FileName)
+      | summarize by ModLower = tolower(FileName), Dir;
+  // Sem cargas do w3wp.exe antes da janela, todo modulo pareceria raro (a Advanced Hunting guarda 30 dias).
+  let BaselineModOk = toscalar(BaselineLoads | count) > 0;
+  let DeviceExposure =
+      union isfuzzy=true (datatable(EntityIds:dynamic, NodeProperties:dynamic)[]), (ExposureGraphNodes | project EntityIds, NodeProperties)
+      | mv-expand Entity = EntityIds
+      | where tostring(Entity.type) == "DeviceInventoryId"
+      | extend DeviceId = tostring(Entity.id)
+      | where isnotempty(DeviceId)
+      | extend IsFacing = tolower(tostring(NodeProperties.rawData.IsInternetFacing)), ExposedVm = tolower(tostring(NodeProperties.rawData.exposedToInternet))
+      | extend ExposureRank = case(IsFacing == "true" or ExposedVm == "true", 2, IsFacing == "false" or ExposedVm == "false", 1, 0)
+      | summarize ExposureRank = max(ExposureRank) by DeviceId
+      | project DeviceId, ExpCtx = case(ExposureRank == 2, "Exposed", ExposureRank == 1, "NotExposed", "Unknown");
+  let ExpectedSet = dynamic(["DeviceProcessEvents", "DeviceImageLoadEvents", "DeviceFileEvents", "W3CIISLog", "Event"]);
+  // W3CIISLog e Event (1316/4009) nao existem na Variante A: sempre faltantes aqui.
+  let ObservedRaw = toscalar(union isfuzzy=true
+      (datatable(Src:string)[]),
+      (DeviceProcessEvents | where Timestamp > ago(Lookback) | take 1 | project Src = "DeviceProcessEvents"),
+      (DeviceImageLoadEvents | where Timestamp > ago(Lookback) | take 1 | project Src = "DeviceImageLoadEvents"),
+      (DeviceFileEvents | where Timestamp > ago(Lookback) | take 1 | project Src = "DeviceFileEvents")
+      | summarize make_set(Src));
+  let ObservedSet = iff(isnull(ObservedRaw), dynamic([]), ObservedRaw);
+  let MissingSet = array_concat(set_difference(ExpectedSet, ObservedSet), iff(BaselineModOk, dynamic([]), dynamic(["Baseline: no w3wp.exe image loads before the analysed window; rare modules not measured"])));
+  // ---------- Ramo A: efeito pos-marco no mesmo PID do w3wp.exe ----------
+  let EffectChild = DPE
+      | where CutoffSet and Timestamp > ContainmentCutoffUtc
+      | where InitiatingProcessFileName =~ "w3wp.exe"
+      | extend FnL = tolower(FileName), ProcKey = strcat(DeviceId, "|", tostring(InitiatingProcessId), "|", tostring(InitiatingProcessCreationTime))
+      | summarize
+          CompilerCount = countif(FnL in (CompilerFamily)),
+          ShellCount = countif(FnL in (ShellDiscovery)),
+          FirstCompiler = minif(Timestamp, FnL in (CompilerFamily)),
+          FirstShell = minif(Timestamp, FnL in (ShellDiscovery)),
+          FirstChild = minif(Timestamp, FnL in (CompilerFamily) or FnL in (ShellDiscovery)),
+          LastChild = maxif(Timestamp, FnL in (CompilerFamily) or FnL in (ShellDiscovery)),
+          SampleCmd = make_set_if(substring(ProcessCommandLine, 0, 160), FnL in (ShellDiscovery), 5)
+          by ProcKey, DeviceId, DeviceName, WorkerPid = InitiatingProcessId;
+  let EffectLoad = DIL
+      | where CutoffSet and Timestamp > ContainmentCutoffUtc
+      | where InitiatingProcessFileName =~ "w3wp.exe" and FileName startswith "App_Web_"
+      | extend ProcKey = strcat(DeviceId, "|", tostring(InitiatingProcessId), "|", tostring(InitiatingProcessCreationTime))
+      | summarize AppWebCount = dcount(SHA1), AppWebFirst = min(Timestamp) by ProcKey;
+  let BranchA = EffectChild
+      | join kind=leftouter EffectLoad on ProcKey
+      | extend AppWebCount = coalesce(AppWebCount, long(0))
+      | where CompilerCount > 0 or ShellCount > 0 or AppWebCount > 0
+      | extend FirstEvent = iff(isnull(FirstChild), AppWebFirst, iff(isnull(AppWebFirst) or ShellCount == 0, FirstChild, min_of(AppWebFirst, FirstChild)))
+      | extend SpanMinutes = datetime_diff("minute", LastChild, FirstEvent)
+      | extend MinutesFromCutoff = datetime_diff("minute", FirstEvent, ContainmentCutoffUtc)
+      | extend MinutesToShell = iff(isnull(AppWebFirst), long(null), datetime_diff("minute", FirstShell, AppWebFirst))
+      | extend MinutesCompileToShell = iff(isnull(FirstCompiler), long(null), datetime_diff("minute", FirstShell, FirstCompiler))
+      | extend Strong = (MinutesToShell between (-1 .. 60)) or (MinutesCompileToShell between (-1 .. 60))
+      | join kind=leftouter DeviceExposure on DeviceId
+      | project
+          DetectionTimeUtc = todatetime(FirstEvent),
+          Priority = iff(Strong, "P1", "P2"),
+          HuntId = "H02-02-RA",
+          StageConfirmed = "Hipotese",
+          PrimaryEntity = tostring(DeviceId),
+          SecondaryEntities = bag_pack("DeviceName", DeviceName, "W3wpPid", WorkerPid, "ProcKey", ProcKey),
+          SummaryNaturalPT = strcat("Apos o marco de containment, o processo web do IIS em ", DeviceName, " voltou a compilar/carregar codigo ou criar shell. Hipotese de ASP.NET key reuse; nao e prova."),
+          SummaryNaturalEN = strcat("After the containment cutoff, the IIS web process on ", DeviceName, " compiled/loaded code or created a shell again. ASP.NET key reuse hypothesis; not proof."),
+          TechnicalEvidence = bag_pack(
+              "ContainmentCutoffUtc", ContainmentCutoffUtc, "MinutesFromCutoff", MinutesFromCutoff, "SpanMinutes", SpanMinutes,
+              "CompilerCount", CompilerCount, "ShellCount", ShellCount, "AppWebLoads", AppWebCount, "SampleCommands", SampleCmd,
+              "PostAspxObserved", "not-observable-in-xdr", "Limits", iff("en" == "en", "ViewState is in the POST body; web.config/AutoGenKeyV4 are not read", "ViewState is in the POST body; web.config/AutoGenKeyV4 are not read | ViewState no corpo do POST; sem leitura de web.config/AutoGenKeyV4"),
+              "ExpectedSources", ExpectedSet, "MissingSources", MissingSet),
+          ObservedSources = ObservedSet,
+          CoverageStatus = "Partial",
+          ExposureContext = coalesce(ExpCtx, "Unknown");
+  // Cutoff vazio: falha explicita e visivel, sem assumir marco padrao.
+  let CutoffBlindRow = print
+          DetectionTimeUtc = now(),
+          Priority = "Coverage",
+          HuntId = "H02-02-RA",
+          StageConfirmed = "Controle",
+          PrimaryEntity = "ContainmentCutoffUtc",
+          SecondaryEntities = dynamic({}),
+          SummaryNaturalPT = "ContainmentCutoffUtc nao foi informado: o Ramo A (hipotese post-containment) NAO executou. Preencha o marco de containment/patch.",
+          SummaryNaturalEN = "ContainmentCutoffUtc was not provided: branch A (post-containment hypothesis) did NOT run. Set the containment/patch cutoff.",
+          TechnicalEvidence = bag_pack("Reason", "ContainmentCutoffUtc-empty", "ExpectedSources", ExpectedSet, "MissingSources", MissingSet),
+          ObservedSources = ObservedSet,
+          CoverageStatus = "Blind",
+          ExposureContext = "Unknown"
+      | where not(CutoffSet);
+  // ---------- Ramo B: T1505.004 (config IIS + modulo raro) ----------
+  let ConfigEvents = union
+      (DFE
+       | where tolower(FileName) in ("applicationhost.config", "web.config")
+       | where ActionType in ("FileCreated", "FileModified", "FileRenamed")
+       | extend IsAppHost = tolower(FileName) == "applicationhost.config", WriterL = tolower(InitiatingProcessFileName)
+       // msbuild/appcmd sob w3wp.exe nunca contam como escritor aprovado (M-L1-04).
+       | extend ApprovedWriter = WriterL in ("msiexec.exe", "trustedinstaller.exe", "tiworker.exe", "msdeploy.exe", "msbuild.exe", "devenv.exe", "appcmd.exe", "inetmgr.exe") and not(InitiatingProcessParentFileName =~ "w3wp.exe")
+       | extend ConfigScore = tolong(iff(IsAppHost, 3, 1) + iff(not(ApprovedWriter), 1, 0) + iff(WriterL in ("powershell.exe", "pwsh.exe", "cmd.exe", "w3wp.exe", "wscript.exe", "cscript.exe") or InitiatingProcessParentFileName =~ "w3wp.exe", 1, 0))
+       | project HostKey = tolower(tostring(split(DeviceName, ".")[0])), CfgDeviceId = DeviceId, CfgDeviceName = DeviceName, CfgTime = Timestamp, ConfigScore, Detail = strcat(FolderPath, "\\", FileName), Writer = InitiatingProcessFileName, Kind = "Config"),
+      (DPE
+       | where FileName =~ "appcmd.exe"
+       | where ProcessCommandLine has_any ("add module", "install module", "/section:modules", "set config", "add trace")
+       | project HostKey = tolower(tostring(split(DeviceName, ".")[0])), CfgDeviceId = DeviceId, CfgDeviceName = DeviceName, CfgTime = Timestamp, ConfigScore = tolong(3), Detail = "appcmd", Writer = InitiatingProcessFileName, Kind = "Appcmd");
+  let LoadEvents = DIL
+      | where BaselineModOk and InitiatingProcessFileName =~ "w3wp.exe" and tolower(FileName) endswith ".dll"
+      | extend ModLower = tolower(FileName), Dir = DirOf(FolderPath, FileName)
+      | where not(Dir matches regex @"\\windows\\(system32|syswow64|microsoft\.net|assembly|winsxs)(\\|$)" or Dir matches regex @"\\temporary asp\.net files(\\|$)")
+      | where not(ModLower startswith "app_web_" or ModLower startswith "app_code")
+      | join kind=leftanti ApprovedModules on $left.ModLower == $right.ModuleName
+      | join kind=leftanti BaselineLoads on ModLower, Dir
+      | project HostKey = tolower(tostring(split(DeviceName, ".")[0])), LdDeviceId = DeviceId, LdDeviceName = DeviceName, LdTime = Timestamp, Module = FileName, LdDir = Dir;
+  // Pareamento evento-a-evento (config <-> carga em ate ChainWindowMin) por HostKey, sem colapsar a janela inteira antes.
+  let PairedEvents = ConfigEvents
+      | join kind=inner LoadEvents on HostKey
+      | extend MinutesConfigToLoad = datetime_diff("minute", LdTime, CfgTime)
+      | where abs(MinutesConfigToLoad) <= ChainWindowMin;
+  let PairedAgg = PairedEvents
+      | summarize
+          FirstEvent = min(min_of(CfgTime, LdTime)),
+          ConfigScore = max(ConfigScore),
+          MinutesConfigToLoad = min(abs(MinutesConfigToLoad)),
+          ConfigFiles = make_set(Detail, 5),
+          Writers = make_set(Writer, 5),
+          RareModules = make_set(Module, 5),
+          RareDirs = make_set(LdDir, 3),
+          RareCount = dcount(Module),
+          DeviceId = take_any(CfgDeviceId),
+          DeviceName = take_any(CfgDeviceName)
+          by HostKey
+      | extend Tier = "Paired";
+  let ConfigOnlyAgg = ConfigEvents
+      | join kind=leftanti PairedEvents on HostKey, CfgTime
+      | where ConfigScore >= 3
+      | summarize
+          FirstEvent = min(CfgTime),
+          ConfigScore = max(ConfigScore),
+          ConfigFiles = make_set(Detail, 5),
+          Writers = make_set(Writer, 5),
+          DeviceId = take_any(CfgDeviceId),
+          DeviceName = take_any(CfgDeviceName)
+          by HostKey
+      | extend MinutesConfigToLoad = long(null), RareModules = dynamic([]), RareDirs = dynamic([]), RareCount = long(0), Tier = "ConfigOnly";
+  let LoadOnlyAgg = LoadEvents
+      | join kind=leftanti PairedEvents on HostKey, LdTime
+      | summarize
+          FirstEvent = min(LdTime),
+          RareModules = make_set(Module, 5),
+          RareDirs = make_set(LdDir, 3),
+          RareCount = dcount(Module),
+          DeviceId = take_any(LdDeviceId),
+          DeviceName = take_any(LdDeviceName)
+          by HostKey
+      | extend ConfigScore = long(0), MinutesConfigToLoad = long(null), ConfigFiles = dynamic([]), Writers = dynamic([]), Tier = "LoadOnly";
+  let ModuleSignals = union PairedAgg, ConfigOnlyAgg, LoadOnlyAgg;
+  let BranchB = ModuleSignals
+      | extend SpanMinutes = coalesce(MinutesConfigToLoad, long(0))
+      | join kind=leftouter DeviceExposure on DeviceId
+      | project
+          DetectionTimeUtc = todatetime(FirstEvent),
+          Priority = iff(Tier == "Paired", "P1", "P2"),
+          HuntId = "H02-02-RB",
+          StageConfirmed = iff(Tier == "ConfigOnly", "Tentativa", "Efeito Confirmado"),
+          PrimaryEntity = tostring(DeviceId),
+          SecondaryEntities = bag_pack("DeviceName", DeviceName, "HostKey", HostKey, "ConfigFiles", ConfigFiles, "Writers", Writers, "RareModules", RareModules),
+          SummaryNaturalPT = strcat("Possivel IIS persistence (T1505.004) em ", DeviceName, ": ", iff(Tier == "Paired", "configuracao do IIS alterada e modulo/DLL incomum carregado pelo w3wp.exe", iff(Tier == "ConfigOnly", "configuracao do IIS alterada", "modulo/DLL incomum carregado pelo w3wp.exe")), "."),
+          SummaryNaturalEN = strcat("Possible IIS persistence (T1505.004) on ", DeviceName, ": ", iff(Tier == "Paired", "IIS configuration changed and an unusual module/DLL loaded by w3wp.exe", iff(Tier == "ConfigOnly", "IIS configuration changed", "unusual module/DLL loaded by w3wp.exe")), "."),
+          TechnicalEvidence = bag_pack(
+              "ConfigScore", ConfigScore, "MinutesConfigToLoad", MinutesConfigToLoad, "SpanMinutes", SpanMinutes,
+              "RareModuleCount", RareCount, "RareDirs", RareDirs, "Tier", Tier, "ChangeWithoutAppcmdCovered", true,
+              "ExpectedSources", ExpectedSet, "MissingSources", MissingSet),
+          ObservedSources = ObservedSet,
+          CoverageStatus = "Partial",
+          ExposureContext = coalesce(ExpCtx, "Unknown");
+  let Findings = union BranchA, BranchB;
+  let CoverageRow = print
+          DetectionTimeUtc = now(),
+          Priority = "Coverage",
+          HuntId = "H02-02",
+          StageConfirmed = "Controle",
+          PrimaryEntity = "H02-02",
+          SecondaryEntities = dynamic({}),
+          SummaryNaturalPT = iff(not(BaselineModOk), "Baseline indisponivel: nao ha cargas do w3wp.exe antes da janela; modulos raros nao foram medidos.", iff(CutoffSet, "Nenhum achado de IIS persistence ou efeito post-containment na janela; esta linha comprova a execucao e a cobertura.", "Nenhum achado de IIS persistence (Ramo B) na janela; o Ramo A nao executou porque ContainmentCutoffUtc esta vazio (ver linha Blind).")),
+          SummaryNaturalEN = iff(not(BaselineModOk), "Baseline unavailable: no w3wp.exe loads before the window; rare modules were not measured.", iff(CutoffSet, "No IIS persistence or post-containment effect found in the window; this row shows the run and coverage.", "No IIS persistence finding (branch B) in the window; branch A did not run because ContainmentCutoffUtc is empty (see the Blind row).")),
+          TechnicalEvidence = bag_pack("ExpectedSources", ExpectedSet, "MissingSources", MissingSet, "CutoffProvided", CutoffSet, "Scope", "IIS/.NET Framework"),
+          ObservedSources = ObservedSet,
+          CoverageStatus = iff(set_has_element(MissingSet, "DeviceProcessEvents"), "Blind", "Partial"),
+          ExposureContext = "Unknown"
+      | where toscalar(Findings | count) == 0 or not(BaselineModOk);
+  union Findings, CutoffBlindRow, CoverageRow
+  | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
+  | order by case(Priority == "P1", 1, Priority == "P2", 2, Priority == "P3", 3, 4) asc, DetectionTimeUtc desc
+version: '3.3.1'

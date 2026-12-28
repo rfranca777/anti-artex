@@ -1,0 +1,213 @@
+id: '306605b0-f2ee-521e-a2a6-2aebbfe43baa'
+name: 'ANTI-ARTEX: agentic framework cadence, tool burst and bulk secret reads'
+description: 'Web cadence with error-to-success pattern, ARTEX markers, offensive tool bursts (idea of Azure-Sentinel PR 15756), service principal bursts and bulk secret reads. Confirm that it is not an approved red team exercise. PT-BR: Cadence web com padrão de erro para sucesso, marcadores ARTEX, tool burst ofensivo (ideia do Azure-Sentinel PR 15756), burst de service principal e leitura em massa de secrets. Confirme que não é um exercício de red team aprovado.'
+severity: High
+status: Available
+requiredDataConnectors:
+  - connectorId: AWS
+    dataTypes:
+      - AWSCloudTrail
+  - connectorId: AwsS3
+    dataTypes:
+      - AWSCloudTrail
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AADServicePrincipalSignInLogs
+  - connectorId: AzureKeyVault
+    dataTypes:
+      - KeyVaultData
+  - connectorId: AzureMonitor(IIS)
+    dataTypes:
+      - W3CIISLog
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+  - connectorId: WAF
+    dataTypes:
+      - AGWAccessLogs
+queryFrequency: '1h'
+queryPeriod: '3h'
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Reconnaissance
+  - Discovery
+  - CredentialAccess
+relevantTechniques:
+  - T1595
+  - T1046
+  - T1552
+query: |-
+  let Lookback = 3h;
+  let L = ("en" == "pt");
+  let ProxyIps = split(replace_string("0.0.0.0", " ", ""), ",");
+  let ArtexMarkerRx = @"(?i)(artex-enrich/|artex-[0-9]{3,6}\b|norma/[0-9])";
+  let WebAll = union isfuzzy=true
+  (datatable(TimeGenerated:datetime, SourceIp:string, Target:string, Path:string, Status:int, UserAgent:string, Ing:datetime)[]),
+  (W3CIISLog
+  | where TimeGenerated >= ago(Lookback)
+  | project TimeGenerated, SourceIp = cIP, Target = sSiteName, Path = csUriStem, Status = toint(scStatus), UserAgent = tostring(csUserAgent), Ing = ingestion_time()),
+  (AppServiceHTTPLogs
+  | where TimeGenerated >= ago(Lookback)
+  | project TimeGenerated, SourceIp = CIp, Target = CsHost, Path = CsUriStem, Status = toint(ScStatus), UserAgent = tostring(UserAgent), Ing = ingestion_time()),
+  (AGWAccessLogs
+  | where TimeGenerated >= ago(Lookback)
+  | project TimeGenerated, SourceIp = ClientIp, Target = Host, Path = RequestUri, Status = toint(HttpStatus), UserAgent = tostring(UserAgent), Ing = ingestion_time())
+  | where isnotempty(SourceIp) and SourceIp !in (ProxyIps);
+  let C_Artex_WebCadence = WebAll
+  | summarize
+  Ing = max(Ing),
+  LastSeen = max(TimeGenerated),
+  Events = count(),
+  DistinctPaths = dcount(Path),
+  Errors4xx5xx = countif(Status >= 400),
+  Success2xx = countif(Status between (200 .. 299)),
+  HasMarker = countif(UserAgent matches regex ArtexMarkerRx or Path matches regex ArtexMarkerRx) > 0,
+  SamplePaths = make_set(Path, 5),
+  Targets = make_set(Target, 3)
+  by SourceIp
+  | where (DistinctPaths >= 20 and Errors4xx5xx >= 10 and Success2xx >= 3) or (HasMarker and Events >= 3)
+  | project
+  Ing,
+  Priority = iff(HasMarker and Success2xx > 0, "P1", "P2"),
+  Affected = strcat("IP: ", SourceIp),
+  Finding = iff(L,
+  iff(HasMarker, "Tráfego web com marcador público ARTEX e respostas bem-sucedidas", "Burst web com diversidade de rotas e padrão de autocorreção (erro -> sucesso)"),
+  iff(HasMarker, "Web traffic carrying public ARTEX marker with successful responses", "High-diversity web burst with error-to-success self-correction pattern")),
+  Action = iff(L, "Confirmar que o IP não é scanner autorizado; bloquear no WAF e checar execução em Hunt > Web and IIS", "Confirm the IP is not an authorized scanner; block in WAF and check Hunt > Web and IIS"),
+  Evidence = strcat("Targets=", tostring(Targets), "; Paths=", DistinctPaths, "; 4xx5xx=", Errors4xx5xx, "; 2xx=", Success2xx, "; Marker=", HasMarker, "; Sample=", tostring(SamplePaths)),
+  LastSeen,
+  Events,
+  Area = iff(L, "ARTEX e Frameworks Agentic", "ARTEX and Agentic Frameworks"),
+  WhereToLook = "Hunt by area > Web and API (ARTEX Cadence & Self-Correction)";
+  let AgenticTools = dynamic(["nmap", "nmap.exe", "nuclei", "nuclei.exe", "ffuf", "ffuf.exe", "sqlmap", "sqlmap.py", "gobuster", "feroxbuster", "curl", "curl.exe", "wget", "wget.exe", "nc", "ncat", "netcat", "rg", "rg.exe", "jq", "jq.exe", "playwright"]);
+  let C_Agentic_ToolBurst = union isfuzzy=true
+  (datatable(TimeGenerated:datetime, DeviceId:string, DeviceName:string, FileName:string, ProcessCommandLine:string, InitiatingProcessFileName:string, Ing:datetime)[]),
+  (DeviceProcessEvents
+  | where TimeGenerated >= ago(Lookback)
+  | where tolower(FileName) in (AgenticTools) or ProcessCommandLine matches regex @"(?i)(artex-[0-9]{3,6}|hexstrike|pentagi|cairn|nuclei\s+-|ffuf\s+-|sqlmap\s+-)"
+  | project TimeGenerated, DeviceId, DeviceName, FileName = tolower(FileName), ProcessCommandLine = tostring(ProcessCommandLine), InitiatingProcessFileName = tolower(InitiatingProcessFileName), Ing = ingestion_time())
+  | summarize
+  Ing = max(Ing),
+  LastSeen = max(TimeGenerated),
+  Events = count(),
+  DistinctTools = dcount(FileName),
+  Tools = make_set(FileName, 10),
+  Parents = make_set(InitiatingProcessFileName, 5),
+  HasExplicitFramework = countif(ProcessCommandLine matches regex @"(?i)(artex-[0-9]{3,6}|hexstrike|pentagi|cairn)") > 0,
+  SampleCmd = take_anyif(substring(ProcessCommandLine, 0, 160), isnotempty(ProcessCommandLine))
+  by DeviceId, DeviceName, bin(TimeGenerated, 15m)
+  | where DistinctTools >= 3 or HasExplicitFramework
+  | summarize LastSeen = max(LastSeen), Events = sum(Events), MaxDistinct = max(DistinctTools), Tools = make_set(Tools, 12), Parents = make_set(Parents, 5), HasExplicitFramework = max(HasExplicitFramework), SampleCmd = take_any(SampleCmd), Ing = max(Ing) by DeviceId, DeviceName
+  | project
+  Ing,
+  Priority = iff(HasExplicitFramework or MaxDistinct >= 4, "P1", "P2"),
+  Affected = strcat("Host: ", DeviceName),
+  Finding = iff(L, "Burst de ferramentas ofensivas ou marcador de framework agentic (ARTEX/HexStrike/PentAGI/Cairn)", "Agentic offensive framework tool burst or marker (ARTEX/HexStrike/PentAGI/Cairn)"),
+  Action = iff(L, "Sem red team aprovado por escrito, isolar o host, coletar comandos e investigar credenciais", "Without a written-approved red team, isolate the host, keep command history and check credentials"),
+  Evidence = strcat("DistinctTools=", MaxDistinct, "; Tools=", tostring(Tools), "; Parents=", tostring(Parents), "; Sample=", SampleCmd),
+  LastSeen,
+  Events,
+  Area = iff(L, "ARTEX e Frameworks Agentic", "ARTEX and Agentic Frameworks"),
+  WhereToLook = "Hunt by area > Endpoints and EDR (Agentic Tool Burst - PR #15756)";
+  let C_Artex_SpnBurst = union isfuzzy=true
+  (datatable(TimeGenerated:datetime, ServicePrincipalName:string, IPAddress:string, ResourceDisplayName:string, ResultType:string, Ing:datetime)[]),
+  (AADServicePrincipalSignInLogs
+  | where TimeGenerated >= ago(Lookback)
+  | project TimeGenerated, ServicePrincipalName, IPAddress, ResourceDisplayName, ResultType, Ing = ingestion_time())
+  | summarize
+  Ing = max(Ing),
+  LastSeen = max(TimeGenerated),
+  Events = count(),
+  DistinctResources = dcount(ResourceDisplayName),
+  Failures = countif(ResultType != "0"),
+  Successes = countif(ResultType == "0"),
+  Ips = make_set(IPAddress, 5),
+  Resources = make_set(ResourceDisplayName, 8)
+  by ServicePrincipalName
+  | where DistinctResources >= 3 and Failures >= 3 and Successes > 0
+  | project
+  Ing,
+  Priority = "P1",
+  Affected = strcat("ServicePrincipal: ", ServicePrincipalName),
+  Finding = iff(L, "Service Principal com falhas seguidas de sucesso em múltiplos recursos na mesma janela", "Service Principal showing failures followed by success across multiple resources in one window"),
+  Action = iff(L, "Auditar secrets da aplicação, revogar os não reconhecidos e revisar AzureActivity e Key Vault", "Audit app secrets, revoke unrecognized ones and review AzureActivity and Key Vault"),
+  Evidence = strcat("DistinctResources=", DistinctResources, "; Fail=", Failures, "; Ok=", Successes, "; IPs=", tostring(Ips), "; Resources=", tostring(Resources)),
+  LastSeen,
+  Events,
+  Area = iff(L, "Identidade e Nuvem", "Identity and Cloud"),
+  WhereToLook = "Hunt by area > Identity (Service Principal Burst)";
+  let Marks = WebAll | where UserAgent matches regex ArtexMarkerRx or Path matches regex ArtexMarkerRx | summarize MI=min(Ing) by Ip=SourceIp, MT=TimeGenerated;
+  let SecretOps = union isfuzzy=true
+  (datatable(TimeGenerated:datetime, Actor:string, Cloud:string, Op:string, Target:string, Ip:string, Ing:datetime)[]),
+  (AzureDiagnostics
+  | where TimeGenerated >= ago(Lookback)
+  | where ResourceProvider == "MICROSOFT.KEYVAULT" and OperationName in ("SecretGet", "SecretList", "KeyGet", "CertificateGet") and ResultType == "Success"
+  | project TimeGenerated, Actor = coalesce(identity_claim_upn_s, identity_claim_appid_g, CallerIPAddress), Cloud = "Azure Key Vault", Op = OperationName, Target = Resource, Ip = CallerIPAddress, Ing = ingestion_time()),
+  (AWSCloudTrail
+  | where TimeGenerated >= ago(Lookback)
+  | where EventName in ("GetSecretValue", "ListSecrets", "GetParameter", "GetParameters", "GetParametersByPath", "SendCommand") and isempty(ErrorCode)
+  | project TimeGenerated, Actor = coalesce(UserIdentityArn, SourceIpAddress), Cloud = "AWS", Op = EventName, Target = AWSRegion, Ip = SourceIpAddress, Ing = ingestion_time())
+  | where isnotempty(Actor)
+  | extend Ssm = Op == "SendCommand";
+  // The marker that supports P1: the latest one from the same IP, up to 60 min before an operation.
+  let Support = SecretOps | join kind=inner Marks on Ip
+  | where TimeGenerated >= MT and datetime_diff('minute', TimeGenerated, MT) <= 60
+  | summarize arg_max(MT, MI) by Actor, Cloud, Ssm;
+  let C_Artex_SecretSweep = SecretOps
+  | summarize LastSeen=max(TimeGenerated), Events=count(), Ops=make_set(Op, 8), Targets=make_set(Target, 5), Ing=max(Ing) by Actor, Cloud, Ssm
+  | where Events >= 15
+  | lookup kind=leftouter Support on Actor, Cloud, Ssm
+  | project
+  Ing=iff(Events >= 40 and isnotnull(MT), max_of(Ing, MI), Ing),
+  Priority = iff(Events >= 40 and isnotnull(MT), "P1", "P2"),
+  Affected = strcat(Cloud, " Actor: ", Actor),
+  Finding = iff(L, strcat(iff(Ssm, "SSM SendCommand burst em ", "Leitura em massa de secrets em "), Cloud), strcat(iff(Ssm, "Bulk SSM SendCommand in ", "Bulk secret enumeration or retrieval in "), Cloud)),
+  Action = iff(L, "Confirmar com o dono da identidade se a leitura em lote é esperada; caso contrário, desabilitar a identidade e rotacionar todos os secrets lidos", "Confirm with identity owner whether bulk secret access is expected; otherwise disable the identity and rotate every accessed secret"),
+  Evidence = strcat("Events=", Events, "; Ops=", tostring(Ops), "; Targets=", tostring(Targets)),
+  LastSeen,
+  Events,
+  Area = iff(L, "Nuvem e Secrets", "Cloud and Secrets"),
+  WhereToLook = "Azure & AWS (Azure Key Vault / AWS Secrets)";
+  union isfuzzy=true C_Artex_WebCadence, C_Agentic_ToolBurst, C_Artex_SpnBurst, C_Artex_SecretSweep
+  | where isnull(Ing) or (Ing > ago(1h) and Ing <= now())
+  | order by Priority asc, LastSeen desc
+  | extend V = trim(" ", extract(@"^[^:]+:\s*(.*)$", 1, Affected)), K = extract(@"^([^:]+):", 1, Affected)
+  | extend HostName = iff(K == "Host", V, ""), IpAddr = iff(K == "IP", V, ""), AccountName = iff(K has_any ("Actor", "ServicePrincipal"), V, ""), SeverityCol = iff(Priority == "P1", "High", "Medium")
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: HostName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IpAddr
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+customDetails:
+  ArtexArea: Area
+  ArtexEvents: Events
+  ArtexWhereToLook: WhereToLook
+alertDetailsOverride:
+  alertDisplayNameFormat: 'ARTEX: {{Finding}}'
+  alertDescriptionFormat: '{{Action}}. Evidence: {{Evidence}}'
+  alertSeverityColumnName: SeverityCol
+incidentConfiguration:
+  createIncident: true
+  groupingConfiguration:
+    enabled: false
+    reopenClosedIncident: false
+    lookbackDuration: PT5H
+    matchingMethod: AllEntities
+    groupByEntities: []
+    groupByAlertDetails: []
+    groupByCustomDetails: []
+suppressionEnabled: false
+suppressionDuration: '5h'
+version: '3.3.1'
+kind: Scheduled

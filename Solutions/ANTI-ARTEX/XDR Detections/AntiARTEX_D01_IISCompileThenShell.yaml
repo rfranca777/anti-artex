@@ -1,0 +1,74 @@
+schemaVersion: '1.0.0'
+version: '3.1.3'
+kind: CustomDetection
+resourceType: Microsoft.Security/detectionRules
+apiVersion: '2026-06-01-preview'
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceImageLoadEvents
+      - DeviceProcessEvents
+contentProvenance:
+  requiredWorkloads:
+    - workload: mde
+      dataTypes:
+        - DeviceImageLoadEvents
+        - DeviceProcessEvents
+  requiredDataConnectors:
+    - connectorId: MicrosoftThreatProtection
+      dataTypes:
+        - DeviceImageLoadEvents
+        - DeviceProcessEvents
+  dependencyReviewRequired: false
+  source:
+    platform: ANTI-ARTEX 8.0
+    kind: HuntingQuery
+    id: '6dfa63f6-b789-50c1-8156-d941880e8d7c'
+    path: v7/kql/hunting_suite/02-web-iis-api-edge/H02-01.xdr.kql
+    querySha256: '8af0a9e64bfdeb9789ad1b10dfaa7472335a89fe0461543144a60aae98b7147d'
+properties:
+  id: anti-artex-d01-w3wp-compile-then-shell
+  displayName: 'ANTI-ARTEX: w3wp.exe compiled or loaded code, then ran shell commands'
+  status: disabled
+  queryCondition:
+    queryText: |-
+      let Lookback = 1d;
+      let CompilerFamily = dynamic(["vbc.exe", "csc.exe", "vbcscompiler.exe"]);
+      let ShellDiscovery = dynamic(["cmd.exe", "powershell.exe", "pwsh.exe", "whoami.exe", "net.exe", "net1.exe", "nltest.exe", "ipconfig.exe", "systeminfo.exe", "tasklist.exe", "certutil.exe", "curl.exe", "bitsadmin.exe", "wmic.exe", "reg.exe", "hostname.exe", "quser.exe", "arp.exe", "nslookup.exe"]);
+      let DPE = DeviceProcessEvents
+          | where Timestamp > ago(Lookback)
+          | project Timestamp, DeviceId, DeviceName, FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessId, InitiatingProcessCreationTime, ReportId;
+      let DIL = union isfuzzy=true (datatable(Timestamp:datetime, DeviceId:string, DeviceName:string, FileName:string, FolderPath:string, SHA1:string, InitiatingProcessFileName:string, InitiatingProcessId:long, InitiatingProcessCreationTime:datetime)[]), (DeviceImageLoadEvents
+          | where Timestamp > ago(Lookback)
+          | project Timestamp, DeviceId, DeviceName, FileName, FolderPath, SHA1, InitiatingProcessFileName, InitiatingProcessId, InitiatingProcessCreationTime);
+      let Shells = DPE
+          | where InitiatingProcessFileName =~ "w3wp.exe" and tolower(FileName) in (ShellDiscovery)
+          | extend ProcKey = strcat(DeviceId, "|", tostring(InitiatingProcessId), "|", tostring(InitiatingProcessCreationTime))
+          | project ProcKey, ShellTime = Timestamp, ReportId, DeviceId, DeviceName, W3wpProcessId = InitiatingProcessId, ShellCommand = substring(ProcessCommandLine, 0, 160);
+      let Triggers = union
+          (DPE
+              | where InitiatingProcessFileName =~ "w3wp.exe" and tolower(FileName) in (CompilerFamily)
+              | project ProcKey = strcat(DeviceId, "|", tostring(InitiatingProcessId), "|", tostring(InitiatingProcessCreationTime)), TriggerTime = Timestamp, TriggerKind = "compiler"),
+          (DIL
+              | where InitiatingProcessFileName =~ "w3wp.exe" and substring(tolower(FileName), 0, 8) == "app_web_"
+              | project ProcKey = strcat(DeviceId, "|", tostring(InitiatingProcessId), "|", tostring(InitiatingProcessCreationTime)), TriggerTime = todatetime(Timestamp), TriggerKind = "app_web_load");
+      Shells
+      | join kind=inner (Triggers) on ProcKey
+      | where ShellTime >= TriggerTime and ShellTime <= TriggerTime + 60m
+      | summarize TriggerTime = max(TriggerTime), TriggerKinds = make_set(TriggerKind, 2) by ShellTime, ReportId, DeviceId, DeviceName, W3wpProcessId, ShellCommand
+      | project Timestamp = ShellTime, ReportId, DeviceId, DeviceName, W3wpProcessId, ShellCommand, TriggerKinds, MinutesSinceTrigger = datetime_diff("minute", ShellTime, TriggerTime)
+  schedule:
+    frequency: PT1H
+  detectionAction:
+    alertTemplate:
+      title: 'ANTI-ARTEX: w3wp.exe compiled or loaded code, then ran shell commands'
+      description: 'w3wp.exe compiled or loaded an ASP.NET dynamic assembly and then, within 60 minutes, the same worker process started a shell or discovery command, consistent with NemesIIS (CVE-2026-142748) exploitation: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/ . Each result is anchored on that command event (Timestamp and ReportId). Derived from the ANTI-ARTEX 8.0 hunt H02-01 with a stricter order. Without the DeviceImageLoadEvents table only the compile path can match. A legitimate application that runs commands after a deployment also matches: confirm before acting. Not validated in production.'
+      severity: high
+      entityMappings:
+        hosts:
+          - id: host
+            deviceIdColumn: DeviceId
+      tactics:
+        - tactic: InitialAccess
+          techniques:
+            - technique: T1190

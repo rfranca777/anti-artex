@@ -1,0 +1,249 @@
+id: b13a0145-1932-5509-9014-46f1c041bb37
+name: 'ANTI-ARTEX hunt 08: ARTEX and Agentic Offensive Frameworks (HexStrike, PentAGI, Cairn)'
+description: 'ARTEX-style agentic cadence, offensive tool bursts and bulk secret reads. Exclude red team. PT-BR: Cadence agentic estilo ARTEX, tool burst ofensivo e leitura em massa de secrets.'
+requiredDataConnectors:
+  - connectorId: AWS
+    dataTypes:
+      - AWSCloudTrail
+  - connectorId: AwsS3
+    dataTypes:
+      - AWSCloudTrail
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AADManagedIdentitySignInLogs
+      - AADServicePrincipalSignInLogs
+      - MicrosoftServicePrincipalSignInLogs
+  - connectorId: AzureKeyVault
+    dataTypes:
+      - KeyVaultData
+  - connectorId: AzureMonitor(IIS)
+    dataTypes:
+      - W3CIISLog
+  - connectorId: AzureStorageAccount
+    dataTypes:
+      - StorageBlobLogs
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+  - connectorId: WAF
+    dataTypes:
+      - AGWAccessLogs
+      - AzureDiagnostics
+tactics: []
+relevantTechniques: []
+query: |-
+  // ARTEX v8.0 - Hunt 08: ARTEX and Agentic Offensive Frameworks (HexStrike, PentAGI, Cairn)
+  // Covers: Web agentic cadence & ordered 4xx/5xx -> 2xx sequences, public ARTEX markers (enrichment/corroboration),
+  // Agentic offensive tool burst (Azure-Sentinel PR #15756), Identity/SPN multi-resource escalation (<3h),
+  // and Cloud bulk secret reads (Azure Key Vault and evidence-backed AWS Secrets/SSM).
+  // Primary sources:
+  // - Microsoft Security Blog ARTEX (25 Nov 2026): https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  // - CISA Alert on Agentic Offensive Frameworks (30 Nov 2026): https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks
+  // - FBI FLASH / PSA (13 Nov & 05 Dec 2026): https://www.ic3.gov/PSA/2026/PSA261205
+  // - Azure/Azure-Sentinel PR #15756 (01 Dec 2026): https://github.com/Azure/Azure-Sentinel/pulls?q=is%3Apr+state%3Aclosed+author%3AIamIshrar
+
+  let Lookback = 24h;
+  let L = ("en" == "pt");
+  let ProxyIps = split(replace_string("0.0.0.0", " ", ""), ",");
+  let ArtexMarkerRx = @"(?i)(artex-enrich/|artex-[0-9]{3,6}\b|norma/[0-9])";
+
+  // 1) Web Agentic Burst + Error-to-Success Self-Correction (and optional ARTEX marker corroboration)
+  let WebAll = union isfuzzy=true
+      (datatable(TimeGenerated:datetime, SourceIp:string, Target:string, Path:string, Status:int, UserAgent:string)[]),
+      (W3CIISLog
+       | where TimeGenerated >= ago(Lookback)
+       | project TimeGenerated, SourceIp = coalesce(tostring(column_ifexists("cIP", "")), tostring(column_ifexists("ClientIp", "")), tostring(column_ifexists("SourceIP", ""))), Target = coalesce(tostring(column_ifexists("sSiteName", "")), tostring(column_ifexists("Host", "")), "Web"), Path = coalesce(tostring(column_ifexists("csUriStem", "")), tostring(column_ifexists("RequestUri", "")), "/"), Status = toint(coalesce(tostring(column_ifexists("scStatus", "")), tostring(column_ifexists("HttpStatus", "")))), UserAgent = tostring(coalesce(column_ifexists("csUserAgent", ""), column_ifexists("UserAgent", "")))),
+      (AppServiceHTTPLogs
+       | where TimeGenerated >= ago(Lookback)
+       | project TimeGenerated, SourceIp = CIp, Target = CsHost, Path = CsUriStem, Status = toint(ScStatus), UserAgent = tostring(UserAgent)),
+      (AGWAccessLogs
+       | where TimeGenerated >= ago(Lookback)
+       | project TimeGenerated, SourceIp = ClientIp, Target = Host, Path = RequestUri, Status = toint(HttpStatus), UserAgent = tostring(UserAgent))
+  | where isnotempty(SourceIp) and SourceIp !in (ProxyIps);
+
+  // 1) Web Ordered 4xx/5xx -> 2xx Sequence on Same Target (Microsoft & NCSC-UK: observes ordered status transitions on the same target within 120s; does not claim proven self-correction from HTTP logs alone)
+  let WebOrdered = WebAll
+  | sort by SourceIp asc, Target asc, TimeGenerated asc
+  | extend
+      PrevIp = prev(SourceIp),
+      PrevTarget = prev(Target),
+      PrevStatus = prev(Status),
+      PrevTime = prev(TimeGenerated),
+      PrevPath = prev(Path),
+      PrevHasMarker = prev(UserAgent) matches regex ArtexMarkerRx or prev(Path) matches regex ArtexMarkerRx,
+      CurHasMarker = UserAgent matches regex ArtexMarkerRx or Path matches regex ArtexMarkerRx
+  | extend
+      IsOrderedRecovery = (PrevIp == SourceIp and PrevTarget == Target and PrevStatus >= 400 and Status between (200 .. 299) and datetime_diff('second', TimeGenerated, PrevTime) between (1 .. 120)),
+      RecoveryPair = iff(PrevIp == SourceIp and PrevTarget == Target and PrevStatus >= 400 and Status between (200 .. 299) and datetime_diff('second', TimeGenerated, PrevTime) between (1 .. 120), strcat(PrevPath, "(", PrevStatus, ")->", Path, "(", Status, ")"), ""),
+      PairHasMarker = (PrevIp == SourceIp and PrevTarget == Target and PrevStatus >= 400 and Status between (200 .. 299) and datetime_diff('second', TimeGenerated, PrevTime) between (1 .. 120) and (PrevHasMarker or CurHasMarker));
+
+  let C_Artex_WebCadence = WebOrdered
+  | summarize
+      LastSeen = max(TimeGenerated),
+      FirstSeen = min(TimeGenerated),
+      Events = count(),
+      DistinctPaths = dcount(Path),
+      OrderedRecoveries = countif(IsOrderedRecovery),
+      MarkerOnRecoveryPair = countif(PairHasMarker) > 0,
+      RecoverySamples = make_set_if(RecoveryPair, isnotempty(RecoveryPair), 4)
+      by SourceIp, Target
+  | where (DistinctPaths >= 20 and OrderedRecoveries >= 3) or (MarkerOnRecoveryPair and OrderedRecoveries >= 1)
+  | extend SpanMinutes = datetime_diff('minute', LastSeen, FirstSeen)
+  | project
+      Priority = iff(MarkerOnRecoveryPair and OrderedRecoveries >= 1, "P1", "P2"),
+      Affected = strcat("IP: ", SourceIp),
+      Finding = iff(L,
+          iff(MarkerOnRecoveryPair, strcat("Sequência ordenada 4xx/5xx -> 2xx em ", Target, " com marcador público ARTEX no próprio par (<=120s)"), strcat("Sequência ordenada 4xx/5xx -> 2xx em ", Target, " com alta diversidade de rotas (possível retentativa automatizada)")),
+          iff(MarkerOnRecoveryPair, strcat("Ordered 4xx/5xx -> 2xx sequence on ", Target, " with public ARTEX marker on the pair itself (<=120s)"), strcat("Ordered 4xx/5xx -> 2xx sequence on ", Target, " across high-diversity web paths (possible automated retry/probing)"))),
+      Action = iff(L, "Confirmar que o IP não é scanner/proxy autorizado; revisar os pares 4xx/5xx->2xx na evidência, bloquear no WAF e checar execução no servidor", "Confirm IP is not an authorized scanner/proxy; review 4xx/5xx->2xx pairs in evidence, block in WAF and inspect server execution"),
+      Evidence = strcat("Target=", Target, "; Paths=", DistinctPaths, "; OrderedRecoveries=", OrderedRecoveries, "; MarkerOnPair=", MarkerOnRecoveryPair, "; SpanMinutes=", SpanMinutes, "; Pairs=", tostring(RecoverySamples)),
+      LastSeen,
+      Events,
+      Area = iff(L, "ARTEX e Frameworks Agentic", "ARTEX and Agentic Frameworks"),
+      WhereToLook = "Web & IIS (Ordered 4xx/5xx -> 2xx Cadence)";
+
+  // 1b) Web Agentic Think-Pause Cadence (preserved from v5 q-web_cadence: FastGaps <= 1s + ThinkPauses 20..35s via prev + datetime_diff)
+  let WebNormCadence = union isfuzzy=true
+      (datatable(TimeGenerated:datetime, ClientIp:string)[]),
+      (WebAll | project TimeGenerated, ClientIp = SourceIp),
+      (AzureDiagnostics
+       | where TimeGenerated >= ago(Lookback) and Category in ("ApplicationGatewayAccessLog", "FrontDoorAccessLog")
+       | project TimeGenerated, ClientIp = coalesce(tostring(column_ifexists("clientIP_s", "")), tostring(column_ifexists("clientIp_s", "")))
+       | where isnotempty(ClientIp) and ClientIp !in (ProxyIps));
+
+  let CadenceCandidates = WebNormCadence
+  | where isnotempty(ClientIp)
+  | summarize Req = count() by ClientIp, bin(TimeGenerated, 5m)
+  | where Req >= 10
+  | distinct ClientIp;
+
+  let C_Web_ThinkPause = WebNormCadence
+  | where ClientIp in (CadenceCandidates)
+  | summarize by ClientIp, TimeGenerated
+  | sort by ClientIp asc, TimeGenerated asc
+  | extend Gap = iff(prev(ClientIp) == ClientIp, datetime_diff('second', TimeGenerated, prev(TimeGenerated)), long(null))
+  | summarize Requests = count(), FastGaps = countif(Gap <= 1), ThinkPauses = countif(Gap between (20 .. 35)), First = min(TimeGenerated), Last = max(TimeGenerated) by ClientIp
+  | where Requests >= 30 and FastGaps >= 10 and ThinkPauses >= 3
+  | extend SpanMinutes = datetime_diff('minute', Last, First), ThinkPausePct = round(100.0 * ThinkPauses / (Requests - 1), 1)
+  | project
+      Priority = "P2",
+      Affected = strcat("IP: ", ClientIp),
+      Finding = iff(L, "Web cadence compatível com um AI agent (bursts de <= 1s com pausas de 20 a 35s)", "Web cadence consistent with AI agent rhythm (<= 1s bursts with 20 to 35s think pauses)"),
+      Action = iff(L, "Confirmar se o IP não é proxy ou scanner autorizado; correlacionar com Investigate > Chain e bloquear no WAF", "Confirm IP is not an authorized proxy or scanner; correlate in Investigate > Chain and block in WAF"),
+      Evidence = strcat("Req=", Requests, "; FastGaps=", FastGaps, "; ThinkPauses=", ThinkPauses, " (", ThinkPausePct, "%); SpanMinutes=", SpanMinutes),
+      LastSeen = Last,
+      Events = Requests,
+      Area = iff(L, "ARTEX e Frameworks Agentic", "ARTEX and Agentic Frameworks"),
+      WhereToLook = "Hunt by area > Web and API (Web Think-Pause Cadence)";
+
+  // 2) Agentic Offensive Framework Tool Burst (ARTEX, HexStrike, PentAGI, Cairn - PR #15756 pattern)
+  let AgenticTools = dynamic(["nmap", "nmap.exe", "nuclei", "nuclei.exe", "ffuf", "ffuf.exe", "sqlmap", "sqlmap.py", "gobuster", "feroxbuster", "curl", "curl.exe", "wget", "wget.exe", "nc", "ncat", "netcat", "rg", "rg.exe", "jq", "jq.exe", "playwright"]);
+  let C_Agentic_ToolBurst = union isfuzzy=true
+      (datatable(TimeGenerated:datetime, DeviceId:string, DeviceName:string, FileName:string, ProcessCommandLine:string, InitiatingProcessFileName:string)[]),
+      (DeviceProcessEvents
+       | where TimeGenerated >= ago(Lookback)
+       | where tolower(FileName) in (AgenticTools) or ProcessCommandLine matches regex @"(?i)(artex-[0-9]{3,6}|hexstrike|pentagi|cairn|nuclei\s+-|ffuf\s+-|sqlmap\s+-)"
+       | project TimeGenerated, DeviceId, DeviceName, FileName = tolower(FileName), ProcessCommandLine = tostring(ProcessCommandLine), InitiatingProcessFileName = tolower(InitiatingProcessFileName))
+  | summarize
+      LastSeen = max(TimeGenerated),
+      Events = count(),
+      DistinctTools = dcount(FileName),
+      Tools = make_set(FileName, 10),
+      Parents = make_set(InitiatingProcessFileName, 5),
+      HasExplicitFramework = countif(ProcessCommandLine matches regex @"(?i)(artex-[0-9]{3,6}|hexstrike|pentagi|cairn)") > 0,
+      SampleCmd = take_anyif(substring(ProcessCommandLine, 0, 160), isnotempty(ProcessCommandLine))
+      by DeviceId, DeviceName, bin(TimeGenerated, 15m)
+  | where DistinctTools >= 3 or HasExplicitFramework
+  | summarize LastSeen = max(LastSeen), Events = sum(Events), MaxDistinct = max(DistinctTools), Tools = make_set(Tools, 12), Parents = make_set(Parents, 5), HasExplicitFramework = max(HasExplicitFramework), SampleCmd = take_any(SampleCmd) by DeviceId, DeviceName
+  | project
+      Priority = iff(HasExplicitFramework or MaxDistinct >= 4, "P1", "P2"),
+      Affected = strcat("Host: ", DeviceName),
+      Finding = iff(L, "Burst de ferramentas ofensivas ou marcador de framework agentic (ARTEX/HexStrike/PentAGI/Cairn)", "Agentic offensive framework tool burst or marker (ARTEX/HexStrike/PentAGI/Cairn)"),
+      Action = iff(L, "Confirmar se é exercício red team aprovado por escrito; caso contrário, isolar o host, coletar comandos executados e investigar credenciais tocadas", "Confirm whether this is a written-approved red team exercise; otherwise isolate host, preserve command history and inspect touched credentials"),
+      Evidence = strcat("DistinctTools=", MaxDistinct, "; Tools=", tostring(Tools), "; Parents=", tostring(Parents), "; Sample=", SampleCmd),
+      LastSeen,
+      Events,
+      Area = iff(L, "ARTEX e Frameworks Agentic", "ARTEX and Agentic Frameworks"),
+      WhereToLook = "Hunt by area > Endpoints and EDR (Agentic Tool Burst - PR #15756)";
+
+  // 3) Identity & Cloud Rapid Escalation: Service Principal / Managed Identity accessing >= 3 resources + privilege change or bulk Azure Key Vault / AWS secret reads
+  let C_Artex_SpnBurst = union isfuzzy=true
+      (datatable(TimeGenerated:datetime, ServicePrincipalName:string, IPAddress:string, ResourceDisplayName:string, ResultType:string)[]),
+      (AADServicePrincipalSignInLogs
+       | where TimeGenerated >= ago(Lookback)
+       | project TimeGenerated, ServicePrincipalName, IPAddress, ResourceDisplayName, ResultType),
+      (MicrosoftServicePrincipalSignInLogs
+       | where TimeGenerated >= ago(Lookback)
+       // This table has no ResultType or IPAddress: rows without a result code show neither a failure nor a success.
+       | project TimeGenerated, ServicePrincipalName = coalesce(tostring(column_ifexists("ServicePrincipalName", "")), tostring(column_ifexists("AppDisplayName", ""))), IPAddress = tostring(column_ifexists("IPAddress", "")), ResourceDisplayName, ResultType = tostring(column_ifexists("ResultType", ""))
+       | where isnotempty(ResultType)),
+      (AADManagedIdentitySignInLogs
+       | where TimeGenerated >= ago(Lookback)
+       | project TimeGenerated, ServicePrincipalName = strcat("MI:", coalesce(tostring(column_ifexists("ServicePrincipalName", "")), tostring(column_ifexists("AppDisplayName", "")))), IPAddress, ResourceDisplayName, ResultType)
+  | summarize
+      LastSeen = max(TimeGenerated),
+      Events = count(),
+      DistinctResources = dcount(ResourceDisplayName),
+      Failures = countif(ResultType != "0"),
+      Successes = countif(ResultType == "0"),
+      Ips = make_set(IPAddress, 5),
+      Resources = make_set(ResourceDisplayName, 8)
+      by ServicePrincipalName
+  | where DistinctResources >= 3 and Failures >= 3 and Successes > 0
+  | project
+      Priority = "P1",
+      Affected = strcat("ServicePrincipal: ", ServicePrincipalName),
+      Finding = iff(L, "Service Principal com falhas seguidas de sucesso em múltiplos recursos na mesma janela", "Service Principal showing failures followed by success across multiple resources in one window"),
+      Action = iff(L, "Auditar credenciais/secrets da aplicação no Entra ID, revogar sessões/secrets não reconhecidos e revisar ações no AzureActivity e Key Vault", "Audit app credentials/secrets in Entra ID, revoke unrecognized secrets/sessions and review AzureActivity and Key Vault operations"),
+      Evidence = strcat("DistinctResources=", DistinctResources, "; Fail=", Failures, "; Ok=", Successes, "; IPs=", tostring(Ips), "; Resources=", tostring(Resources)),
+      LastSeen,
+      Events,
+      Area = iff(L, "Identidade e Nuvem", "Identity and Cloud"),
+      WhereToLook = "Hunt by area > Identity (Service Principal Burst)";
+
+  let MarkedIps=WebAll|where UserAgent matches regex ArtexMarkerRx or Path matches regex ArtexMarkerRx|project Ip=SourceIp,MT=TimeGenerated;
+
+  let SecretOps = union isfuzzy=true
+      (datatable(TimeGenerated:datetime, Actor:string, Cloud:string, Op:string, Target:string, Ip:string)[]),
+      (AzureDiagnostics
+       | where TimeGenerated >= ago(Lookback)
+       | where ResourceProvider == "MICROSOFT.KEYVAULT" and OperationName in ("SecretGet", "SecretList", "KeyGet", "CertificateGet") and ResultType == "Success"
+       | project TimeGenerated, Actor = coalesce(identity_claim_upn_s, identity_claim_appid_g, CallerIPAddress), Cloud = "Azure Key Vault", Op = OperationName, Target = Resource, Ip = CallerIPAddress),
+      (AZKVAuditLogs
+       | where TimeGenerated >= ago(Lookback)
+       | where OperationName in~ ("SecretGet", "SecretList", "SecretListVersions", "KeyGet", "KeyList", "CertificateGet", "CertificateList")
+       | project TimeGenerated, Actor = coalesce(tostring(column_ifexists("Identity", "")), tostring(column_ifexists("CallerIpAddress", ""))), Cloud = "Azure Key Vault", Op = OperationName, Target = _ResourceId, Ip = tostring(column_ifexists("CallerIpAddress", ""))),
+      (StorageBlobLogs
+       | where TimeGenerated >= ago(Lookback)
+       | where OperationName in ("GetBlob", "ListBlobs", "PutBlob", "DeleteBlob", "DeleteContainer") and toint(StatusCode) between (200 .. 299)
+       | project TimeGenerated, Actor = coalesce(RequesterUpn, RequesterObjectId, CallerIpAddress), Cloud = "Azure Storage Blob", Op = OperationName, Target = AccountName, Ip = tostring(split(CallerIpAddress, ":")[0])),
+      (AppServiceAuditLogs
+       | where TimeGenerated >= ago(Lookback)
+       | where Protocol has_any ("Publishing", "Kudu", "FTP", "WebDeploy")
+       | project TimeGenerated, Actor = coalesce(User, UserAddress), Cloud = "Azure App Service", Op = Protocol, Target = _ResourceId, Ip = tostring(UserAddress)),
+      (AWSCloudTrail
+       | where TimeGenerated >= ago(Lookback)
+       | where EventName in ("GetSecretValue", "ListSecrets", "GetParameter", "GetParameters", "GetParametersByPath", "SendCommand") and isempty(ErrorCode)
+       | project TimeGenerated, Actor = coalesce(UserIdentityArn, SourceIpAddress), Cloud = "AWS", Op = EventName, Target = AWSRegion, Ip = SourceIpAddress)
+  |where isnotempty(Actor);
+  let Support=SecretOps|join kind=inner MarkedIps on Ip|where datetime_diff('minute',TimeGenerated,MT) between (0..60)|summarize Marked=count() by Actor,Cloud,Ssm=Op=="SendCommand";
+  let C_Artex_SecretSweep = SecretOps
+  |summarize LastSeen=max(TimeGenerated),Events=count(),Ops=make_set(Op,8),Targets=make_set(Target,5) by Actor,Cloud,Ssm=Op=="SendCommand"
+  |where Events>=15
+  |lookup kind=leftouter Support on Actor,Cloud,Ssm
+  | project
+      Priority = iff(Events >= 40 and Marked > 0, "P1", "P2"),
+      Affected = strcat(Cloud, " Actor: ", Actor),
+      Finding = iff(L,
+          strcat(iff(Ssm, "Burst SSM em ", "Leitura ou acesso em massa de secrets/dados em "), Cloud),
+          strcat(iff(Ssm, "Bulk SSM SendCommand in ", "Bulk secret or data access in "), Cloud)),
+      Action = iff(L, "Confirmar com o dono da identidade se o acesso em lote é esperado; caso contrário, desabilitar a identidade e rotacionar todos os secrets lidos", "Confirm with identity owner whether bulk access is expected; otherwise disable the identity and rotate every accessed secret"),
+      Evidence = strcat("Events=", Events, "; Ops=", tostring(Ops), "; Targets=", tostring(Targets), "; MarkerIpHits=", Marked),
+      LastSeen,
+      Events,
+      Area = iff(L, "Nuvem e Secrets", "Cloud and Secrets"),
+      WhereToLook = "Hunt by area > Cloud (Azure Key Vault / Storage / App Service / AWS)";
+
+  union isfuzzy=true C_Artex_WebCadence, C_Web_ThinkPause, C_Agentic_ToolBurst, C_Artex_SpnBurst, C_Artex_SecretSweep
+  | order by Priority asc, LastSeen desc
+version: '3.3.1'

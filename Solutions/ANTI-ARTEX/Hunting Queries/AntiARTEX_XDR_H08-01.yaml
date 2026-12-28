@@ -1,0 +1,214 @@
+id: '59c48efb-b4e6-5030-8a33-fa3701af05d0'
+name: 'ANTI-ARTEX XDR: H08-01: Telemetry Collection Health, Ingestion Lag & Blind-Spot Audit'
+description: 'Defender Advanced Hunting only. Health and freshness of critical security tables. Tables and licenses in the query header. PT-BR: Só no Defender. Saúde e atualidade das tabelas críticas.'
+description-detailed: |-
+  Defender Advanced Hunting (Microsoft Defender portal), not Sentinel Logs: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender
+  Tables: AlertEvidence, AlertInfo, CloudAuditEvents, DeviceInfo, DeviceProcessEvents, EntraIdSignInEvents, EntraIdSpnSignInEvents, ExposureGraphEdges, ExposureGraphNodes, GraphAPIAuditEvents
+  Licenses by table: AlertEvidence: per Defender product; AlertInfo: per Defender product; CloudAuditEvents: Defender for Cloud; DeviceInfo: Defender for Endpoint (or Defender for Servers); DeviceProcessEvents: Defender for Endpoint Plan 2 (Plan 1 has no EDR); EntraIdSignInEvents: Entra ID P2; EntraIdSpnSignInEvents: Entra ID P2; ExposureGraphEdges: Microsoft Security Exposure Management; ExposureGraphNodes: Microsoft Security Exposure Management; GraphAPIAuditEvents: per Defender product
+  Needs the tables and licenses above.
+  Saved with the English texts ({Lang} = en); the language choice exists in the workbooks and in the Teams digest.
+
+  PT-BR:
+  Roda no advanced hunting do portal Defender; precisa das tabelas e licenças acima.
+  Salva com os textos em inglês; a escolha de idioma existe nos workbooks e no resumo do Teams.
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - AlertEvidence
+      - AlertInfo
+      - DeviceInfo
+      - DeviceProcessEvents
+tactics: []
+relevantTechniques: []
+query: |-
+  // Defender Advanced Hunting (Microsoft Defender portal), not Sentinel Logs: https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender
+  // Tables: AlertEvidence, AlertInfo, CloudAuditEvents, DeviceInfo, DeviceProcessEvents, EntraIdSignInEvents, EntraIdSpnSignInEvents, ExposureGraphEdges, ExposureGraphNodes, GraphAPIAuditEvents
+  // Licenses by table: AlertEvidence: per Defender product; AlertInfo: per Defender product; CloudAuditEvents: Defender for Cloud; DeviceInfo: Defender for Endpoint (or Defender for Servers); DeviceProcessEvents: Defender for Endpoint Plan 2 (Plan 1 has no EDR); EntraIdSignInEvents: Entra ID P2; EntraIdSpnSignInEvents: Entra ID P2; ExposureGraphEdges: Microsoft Security Exposure Management; ExposureGraphNodes: Microsoft Security Exposure Management; GraphAPIAuditEvents: per Defender product
+  // Needs the tables and licenses above.
+  // Saved with the English texts ({Lang} = en); the language choice exists in the workbooks and in the Teams digest.
+  // PT-BR: Roda no advanced hunting do portal Defender; precisa das tabelas e licenças acima.
+  // PT-BR: Salva com os textos em inglês; a escolha de idioma existe nos workbooks e no resumo do Teams.
+  // ---
+  // H08-01 (Variante A - Microsoft Defender XDR / ISOC Advanced Hunting): frescor da coleta + modulo ExposureGraph.
+  // Contrato Dual de 12 campos. Todas as linhas sao Priority = "Coverage", StageConfirmed = "Controle".
+  // Variante A NAO possui SentinelHealth nem latencia de ingestao: o estado "Atraso p95 Elevado" usa FRESCOR
+  // (idade do ultimo evento) como proxy, declarado em TechnicalEvidence.LatencyMethod = "freshness-proxy".
+  // Estados: Saudavel | Sem Dados na Janela | Atraso p95 Elevado | Fonte Nao Resolvida.
+  // Validar no tenant: union isfuzzy=true com tabelas ausentes; formato de EntityIds e NodeProperties (public preview).
+  let ShortWindow = 1h;
+  let LongWindow = 24h;
+  let Expected = datatable(Src:string, Domain:string, InvRef:string, Active1h:bool, StaleMin:long)[
+      "AlertInfo", "Alertas", "", false, 1440,
+      "DeviceInfo", "Endpoint", "DeviceInfo", true, 180,
+      "DeviceProcessEvents", "Endpoint", "DeviceInfo", true, 60,
+      "EntraIdSignInEvents", "Identidade", "", true, 120,
+      "EntraIdSpnSignInEvents", "Identidade", "", false, 360,
+      "CloudAuditEvents", "Cloud", "", false, 720,
+      "GraphAPIAuditEvents", "Identidade", "", false, 720
+  ];
+  let Stats = union isfuzzy=true
+      (AlertInfo
+       | where Timestamp > ago(LongWindow)
+       | extend Ent = tostring(AlertId)
+       | summarize N24 = count(), N1 = countif(Timestamp > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Timestamp)
+       | extend StatSrc = "AlertInfo"),
+      (DeviceInfo
+       | where Timestamp > ago(LongWindow)
+       | extend Ent = tostring(DeviceId)
+       | summarize N24 = count(), N1 = countif(Timestamp > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Timestamp)
+       | extend StatSrc = "DeviceInfo"),
+      (DeviceProcessEvents
+       | where Timestamp > ago(LongWindow)
+       | extend Ent = tostring(DeviceId)
+       | summarize N24 = count(), N1 = countif(Timestamp > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Timestamp)
+       | extend StatSrc = "DeviceProcessEvents"),
+      (EntraIdSignInEvents
+       | where Timestamp > ago(LongWindow)
+       | extend Ent = tostring(AccountObjectId)
+       | summarize N24 = count(), N1 = countif(Timestamp > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Timestamp)
+       | extend StatSrc = "EntraIdSignInEvents"),
+      (EntraIdSpnSignInEvents
+       | where Timestamp > ago(LongWindow)
+       | extend Ent = tostring(ServicePrincipalId)
+       | summarize N24 = count(), N1 = countif(Timestamp > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Timestamp)
+       | extend StatSrc = "EntraIdSpnSignInEvents"),
+      (CloudAuditEvents
+       | where Timestamp > ago(LongWindow)
+       | extend Ent = tostring(coalesce(column_ifexists("AzureResourceId", ""), column_ifexists("ResourceId", "")))
+       | summarize N24 = count(), N1 = countif(Timestamp > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Timestamp)
+       | extend StatSrc = "CloudAuditEvents"),
+      (GraphAPIAuditEvents
+       | where Timestamp > ago(LongWindow)
+       | extend Ent = tostring(ApplicationId)
+       | summarize N24 = count(), N1 = countif(Timestamp > ago(ShortWindow)), Ent24 = dcount(Ent), MaxOcc = max(Timestamp)
+       | extend StatSrc = "GraphAPIAuditEvents"),
+      // Perna tipada vazia: impede falha quando nenhuma tabela resolve (B-L1-01).
+      (datatable(N24:long, N1:long, Ent24:long, MaxOcc:datetime, StatSrc:string)[]);
+  let InvDevices = tolong(toscalar(union isfuzzy=true
+      (DeviceInfo | where Timestamp > ago(7d) | summarize N = dcount(DeviceId)),
+      (print N = long(0))
+      | summarize max(N)));
+  let ExpectedSet = toscalar(Expected | summarize make_set(Src));
+  let ObservedRaw = toscalar(Stats | where N24 > 0 | summarize make_set(StatSrc));
+  let ObservedSet = iff(isnull(ObservedRaw), dynamic([]), ObservedRaw);
+  let MissingSet = set_difference(ExpectedSet, ObservedSet);
+  let HealthRows = Expected
+      | join kind=leftouter Stats on $left.Src == $right.StatSrc
+      | extend Resolved = isnotempty(StatSrc)
+      | extend AgeMin = datetime_diff("minute", now(), MaxOcc)
+      | extend InvCount = iff(InvRef == "DeviceInfo", InvDevices, long(-1))
+      | extend HostCoverageRatio = iff(InvCount > 0, round(todouble(Ent24) / todouble(InvCount), 3), real(null))
+      | extend HealthState = case(
+          not(Resolved), "Fonte Nao Resolvida",
+          N24 == 0, "Sem Dados na Janela",
+          Active1h and N1 == 0, "Sem Dados na Janela",
+          AgeMin > StaleMin, "Atraso p95 Elevado",
+          "Saudavel")
+      | extend Window = case(not(Resolved), "n/a", N24 == 0, "24h", Active1h and N1 == 0, "1h", "ok")
+      | extend CoverageStatus = case(HealthState == "Saudavel", "Complete", HealthState == "Atraso p95 Elevado", "Partial", "Blind")
+      | extend DomainEn = case(Domain == "Identidade", "Identity", Domain == "Alertas", "Alerts", Domain),
+          HealthStateEn = case(HealthState == "Saudavel", "Healthy", HealthState == "Atraso p95 Elevado", "High p95 delay", HealthState == "Sem Dados na Janela", "No data in the window", HealthState == "Fonte Nao Resolvida", "Source not resolved", HealthState),
+          Events1hText = iff(Resolved, tostring(N1), "n/a"), Events24hText = iff(Resolved, tostring(N24), "n/a")
+      | project
+          DetectionTimeUtc = now(),
+          Priority = "Coverage",
+          HuntId = "H08-01",
+          StageConfirmed = "Controle",
+          PrimaryEntity = tostring(Src),
+          SecondaryEntities = bag_pack("Domain", iff("en" == "en", DomainEn, Domain), "InventoryRef", InvRef),
+          SummaryNaturalPT = strcat("Fonte ", Src, " (", Domain, "): estado ", HealthState, "; janela ", Window, "; eventos 1h=", Events1hText, ", 24h=", Events24hText, "."),
+          SummaryNaturalEN = strcat("Source ", Src, " (", DomainEn, "): state ", HealthStateEn, "; window ", Window, "; events 1h=", Events1hText, ", 24h=", Events24hText, "."),
+          EvidenceRaw = bag_pack(
+              "HealthState", iff("en" == "en", HealthStateEn, HealthState), "HealthStateCode", HealthState, "Window", Window,
+              "Events1h", N1, "Events24h", N24,
+              "DistinctEntities24h", Ent24, "InventoryCount", InvCount, "HostCoverageRatio", HostCoverageRatio,
+              "LastOccurrenceUtc", MaxOcc, "FreshnessAgeMin", AgeMin, "StaleThresholdMin", StaleMin,
+              "LatencyMethod", "freshness-proxy",
+              "ExpectedSources", ExpectedSet, "MissingSources", MissingSet,
+              "OperationalNote", "Sem Permissao nao e computavel em KQL; TVM nao possui ingestao nativa no conector Sentinel"),
+          ObservedSources = ObservedSet,
+          CoverageStatus = CoverageStatus,
+          ExposureContext = "Unknown"
+      | extend TechnicalEvidence = iff("en" == "en", bag_set_key(EvidenceRaw, "OperationalNote", "Missing permission cannot be computed in KQL; TVM has no native ingestion in the Sentinel connector"), EvidenceRaw);
+  // ---------- Modulo reutilizavel ExposureGraph (EntityIds -> DeviceInventoryId) ----------
+  // NAO usar AlertEvidence.DeviceId == ExposureGraphNodes.NodeId: a ponte oficial e EntityIds tipado.
+  // Campo ausente retorna "Unknown", nunca "NotExposed". Caminho possivel nao prova exploitation.
+  let ExposureNodes = union isfuzzy=true
+      (ExposureGraphNodes | project NodeId = tostring(NodeId), NodeLabel = tostring(NodeLabel), EntityIds, NodeProperties),
+      (datatable(NodeId:string, NodeLabel:string, EntityIds:dynamic, NodeProperties:dynamic)[]);
+  let ExposureEdges = union isfuzzy=true
+      (ExposureGraphEdges | project SourceNodeId = tostring(SourceNodeId), TargetNodeId = tostring(TargetNodeId), EdgeLabel = tostring(EdgeLabel)),
+      (datatable(SourceNodeId:string, TargetNodeId:string, EdgeLabel:string)[]);
+  let AlertEv = union isfuzzy=true
+      (AlertEvidence | where Timestamp > ago(7d) | project Timestamp, AlertId = tostring(AlertId), DeviceId = tostring(DeviceId)),
+      (datatable(Timestamp:datetime, AlertId:string, DeviceId:string)[]);
+  let DeviceNodes = ExposureNodes
+      | mv-expand Entity = EntityIds
+      | where tostring(Entity.type) == "DeviceInventoryId"
+      | extend DeviceId = tostring(Entity.id)
+      | where isnotempty(DeviceId)
+      | extend IsFacing = tolower(tostring(NodeProperties.rawData.IsInternetFacing)), ExposedVm = tolower(tostring(NodeProperties.rawData.exposedToInternet))
+      | extend ExposureRank = case(IsFacing == "true" or ExposedVm == "true", 2, IsFacing == "false" or ExposedVm == "false", 1, 0)
+      | summarize NodeId = take_any(NodeId), NodeLabel = take_any(NodeLabel), ExposureRank = max(ExposureRank) by DeviceId;
+  let AlertedDevices = AlertEv
+      | where isnotempty(DeviceId)
+      | summarize AlertCount = dcount(AlertId), LastEvidence = max(Timestamp) by DeviceId
+      | top 25 by AlertCount desc;
+  let SourceIdsRaw = toscalar(AlertedDevices | join kind=inner DeviceNodes on DeviceId | summarize make_set(NodeId, 100));
+  let SourceIds = iff(isnull(SourceIdsRaw), dynamic(["none"]), SourceIdsRaw);
+  // Alvo critico: criticalityLevel 0/1 (validar escala no tenant).
+  let CriticalNodes = ExposureNodes
+      | where tostring(NodeProperties.rawData.criticalityLevel.criticalityLevel) in ("0", "1")
+      | project CritNodeId = NodeId;
+  // graph-match 1..3 saltos a partir dos dispositivos com alerta (validar suporte de "in" no tenant).
+  let GraphPaths = ExposureEdges
+      | make-graph SourceNodeId --> TargetNodeId with ExposureNodes on NodeId
+      | graph-match (s)-[e*1..3]->(t)
+          where s.NodeId in (SourceIds)
+          project SrcNode = tostring(s.NodeId), DstNode = tostring(t.NodeId), Hops = array_length(e);
+  // Hops = 0: no alertado que ja e critico.
+  let DirectCritical = DeviceNodes
+      | join kind=inner CriticalNodes on $left.NodeId == $right.CritNodeId
+      | project SrcNode = NodeId, MinHopsToCritical = long(0), CriticalReachable = long(1);
+  let MinHops = union DirectCritical,
+      (GraphPaths
+       | join kind=inner CriticalNodes on $left.DstNode == $right.CritNodeId
+       | summarize MinHopsToCritical = tolong(min(Hops)), CriticalReachable = tolong(dcount(DstNode)) by SrcNode)
+      | summarize MinHopsToCritical = min(MinHopsToCritical), CriticalReachable = max(CriticalReachable) by SrcNode;
+  // Fontes reais do modulo (sonda tabelas via union isfuzzy; vazia = faltante).
+  let ExpExpected = dynamic(["ExposureGraphNodes", "ExposureGraphEdges", "AlertEvidence"]);
+  let ExpObsRaw = toscalar(union
+      (ExposureNodes | summarize N = count() | extend Src = "ExposureGraphNodes"),
+      (ExposureEdges | summarize N = count() | extend Src = "ExposureGraphEdges"),
+      (AlertEv | summarize N = count() | extend Src = "AlertEvidence")
+      | where N > 0
+      | summarize make_set(Src));
+  let ExpObserved = iff(isnull(ExpObsRaw), dynamic([]), ExpObsRaw);
+  let ExpMissing = set_difference(ExpExpected, ExpObserved);
+  let ExposureRows = AlertedDevices
+      | join kind=leftouter DeviceNodes on DeviceId
+      | join kind=leftouter MinHops on $left.NodeId == $right.SrcNode
+      | extend ExposureContext = case(isempty(NodeId), "Unknown", ExposureRank == 2, "Exposed", ExposureRank == 1, "NotExposed", "Unknown")
+      | extend MappingStatus = iff(isempty(NodeId), "Unmapped", "Mapped")
+      | project
+          DetectionTimeUtc = now(),
+          Priority = "Coverage",
+          HuntId = "H08-01-EXP",
+          StageConfirmed = "Controle",
+          PrimaryEntity = tostring(DeviceId),
+          SecondaryEntities = bag_pack("NodeId", NodeId, "NodeLabel", NodeLabel),
+          SummaryNaturalPT = strcat("Dispositivo com ", tostring(AlertCount), " alertas em 7 dias: exposicao ", ExposureContext, "; mapeamento ", MappingStatus, "."),
+          SummaryNaturalEN = strcat("Device with ", tostring(AlertCount), " alerts in 7 days: exposure ", ExposureContext, "; mapping ", MappingStatus, "."),
+          EvidenceRaw = bag_pack(
+              "MappingStatus", MappingStatus, "AlertCount7d", AlertCount, "LastEvidenceUtc", LastEvidence,
+              "MinHopsToCritical", MinHopsToCritical, "CriticalReachable", CriticalReachable, "GraphMatchMaxHops", 3,
+              "ExpectedSources", ExpExpected, "MissingSources", ExpMissing,
+              "Caveat", "Ausencia de caminho no recorte nao equivale a isolamento; caminho possivel nao prova exploitation"),
+          ObservedSources = ExpObserved,
+          CoverageStatus = iff(MappingStatus == "Mapped" and array_length(ExpMissing) == 0, "Complete", "Partial"),
+          ExposureContext = ExposureContext
+      | extend TechnicalEvidence = iff("en" == "en", bag_set_key(EvidenceRaw, "Caveat", "No path in this slice does not mean isolation; a possible path does not prove exploitation"), EvidenceRaw);
+  union HealthRows, ExposureRows
+  | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
+  | order by CoverageStatus asc, PrimaryEntity asc
+version: '3.3.1'

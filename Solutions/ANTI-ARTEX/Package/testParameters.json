@@ -1,0 +1,118 @@
+{
+  "location": {
+    "type": "string",
+    "minLength": 1,
+    "defaultValue": "[resourceGroup().location]",
+    "metadata": {
+      "description": "Not used, but needed to pass arm-ttk test `Location-Should-Not-Be-Hardcoded`.  We instead use the `workspace-location` which is derived from the LA workspace"
+    }
+  },
+  "workspace-location": {
+    "type": "string",
+    "defaultValue": "",
+    "metadata": {
+      "description": "[concat('Region to deploy solution resources -- separate from location selection',parameters('location'))]"
+    }
+  },
+  "workspace": {
+    "defaultValue": "",
+    "type": "string",
+    "metadata": {
+      "description": "Workspace name for Log Analytics where Microsoft Sentinel is setup"
+    }
+  },
+  "workbook1-name": {
+    "type": "string",
+    "defaultValue": "Anti-ARTEX: Agentic Offensive Frameworks Defense (v8.0)",
+    "minLength": 1,
+    "metadata": {
+      "description": "Name for the workbook"
+    }
+  },
+  "workbook2-name": {
+    "type": "string",
+    "defaultValue": "Anti-ARTEX Hunting Suite - 16 Dual Queries (v8.0)",
+    "minLength": 1,
+    "metadata": {
+      "description": "Name for the workbook"
+    }
+  },
+  "workbook3-name": {
+    "type": "string",
+    "defaultValue": "Anti-ARTEX SOC Wallboard - Live Alerting (v8.0)",
+    "minLength": 1,
+    "metadata": {
+      "description": "Name for the workbook"
+    }
+  },
+  "DeployAnalyticsRule": {
+    "type": "bool",
+    "defaultValue": true,
+    "metadata": {
+      "description": "Deploy the analytics rule templates. No rule is created or enabled by the deployment. PT-BR: Faz o deploy dos modelos de analytics rules. Nenhuma regra é criada nem habilitada."
+    }
+  },
+  "DeployWorkbook": {
+    "type": "bool",
+    "defaultValue": true,
+    "metadata": {
+      "description": "Deploy the workbook templates. PT-BR: Faz o deploy dos modelos de workbooks."
+    }
+  },
+  "DeployHuntingQuery": {
+    "type": "bool",
+    "defaultValue": true,
+    "metadata": {
+      "description": "Deploy the hunting queries. PT-BR: Faz o deploy das hunting queries."
+    }
+  },
+  "DeployPlaybook": {
+    "type": "bool",
+    "defaultValue": true,
+    "metadata": {
+      "description": "Deploy the Teams digest playbook template. No Logic App is created. PT-BR: Faz o deploy do modelo de playbook do resumo no Teams. Nenhum Logic App é criado."
+    }
+  },
+  "deployARTEX_IOCs": {
+    "type": "bool",
+    "defaultValue": false,
+    "metadata": {
+      "description": "Create the ARTEX_IOCs watchlist. Check first that the alias does not exist. Use only on the first install. If you deploy it again with this option on, rows you removed come back and rows you edited appear twice; rows you added stay. (Seen in a lab test with the REST API on a test list; not tested through the package.) Never deploy in Complete mode. PT-BR: Cria a watchlist ARTEX_IOCs. Confira antes que o alias não existe. Use só na primeira instalação. Ao implantar de novo com esta opção, linhas que você apagou voltam e linhas que você editou aparecem duas vezes; as que você acrescentou ficam. (Visto num teste de laboratório com a API REST numa lista de teste; não testado pelo pacote.) Nunca use o modo Complete."
+    }
+  },
+  "deployARTEX_Decoys": {
+    "type": "bool",
+    "defaultValue": false,
+    "metadata": {
+      "description": "Create the ARTEX_Decoys watchlist. If the alias already exists, leave this unchecked. In a lab test with the REST API, a redeploy without CSV rewrote the settings and kept the items; this was not tested through the package. Never deploy in Complete mode. Also set confirmCreateNewOrgWatchlists to true; without it nothing is created. PT-BR: Cria a watchlist ARTEX_Decoys. Se o alias já existir, deixe esta opção desmarcada. Num teste de laboratório com a API REST, um novo deploy sem CSV regravou as configurações e manteve os itens; isso não foi testado pelo pacote. Nunca use o modo Complete. Marque também confirmCreateNewOrgWatchlists; sem ela nada é criado."
+    }
+  },
+  "deployEgressIPs": {
+    "type": "bool",
+    "defaultValue": false,
+    "metadata": {
+      "description": "Create the EgressIPs watchlist. If the alias already exists, leave this unchecked. In a lab test with the REST API, a redeploy without CSV rewrote the settings and kept the items; this was not tested through the package. Never deploy in Complete mode. Also set confirmCreateNewOrgWatchlists to true; without it nothing is created. PT-BR: Cria a watchlist EgressIPs. Se o alias já existir, deixe esta opção desmarcada. Num teste de laboratório com a API REST, um novo deploy sem CSV regravou as configurações e manteve os itens; isso não foi testado pelo pacote. Nunca use o modo Complete. Marque também confirmCreateNewOrgWatchlists; sem ela nada é criado."
+    }
+  },
+  "deployARTEX_AnalystWorkstations": {
+    "type": "bool",
+    "defaultValue": false,
+    "metadata": {
+      "description": "Create the ARTEX_AnalystWorkstations watchlist. If the alias already exists, leave this unchecked. In a lab test with the REST API, a redeploy without CSV rewrote the settings and kept the items; this was not tested through the package. Never deploy in Complete mode. Also set confirmCreateNewOrgWatchlists to true; without it nothing is created. PT-BR: Cria a watchlist ARTEX_AnalystWorkstations. Se o alias já existir, deixe esta opção desmarcada. Num teste de laboratório com a API REST, um novo deploy sem CSV regravou as configurações e manteve os itens; isso não foi testado pelo pacote. Nunca use o modo Complete. Marque também confirmCreateNewOrgWatchlists; sem ela nada é criado."
+    }
+  },
+  "DeployCustomDetection": {
+    "type": "bool",
+    "defaultValue": false,
+    "metadata": {
+      "description": "Preview, off by default. Includes the 2 Defender custom detections, disabled. Requires Defender XDR and a workspace onboarded to the Defender portal. Do not redeploy with it selected without first checking whether a rule with the same ID is already in use. PT-BR: Prévia, desligada por padrão. Inclui as 2 custom detections do Defender, desabilitadas. Exige Defender XDR e workspace integrado ao portal Defender. Não faça um novo deploy com ela marcada sem antes conferir se uma regra com o mesmo ID já está em uso."
+    }
+  },
+  "confirmCreateNewOrgWatchlists": {
+    "type": "bool",
+    "defaultValue": false,
+    "metadata": {
+      "description": "Second confirmation for the organization watchlists: the aliases do not exist yet. It does not check the server. Without it, no organization watchlist is created. PT-BR: Segunda confirmação das watchlists da organização: os aliases ainda não existem. Não consulta o servidor. Sem ela, nenhuma watchlist da organização é criada."
+    }
+  }
+}

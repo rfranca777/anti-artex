@@ -1,0 +1,201 @@
+id: '61bb2077-b82c-5bc7-9827-7847beeadd40'
+name: 'ANTI-ARTEX H07-01: Shadow AI Agents & MCP Server Credential Access'
+description: 'AI agents outside ApprovedAgentIds (no list: privileged writers and a count) and coding agents reading keys. PT-BR: AI agents fora de ApprovedAgentIds (sem lista: escrita privilegiada e contagem) e coding agent lendo chaves.'
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+      - MicrosoftGraphActivityLogs
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceNetworkEvents
+      - DeviceProcessEvents
+tactics: []
+relevantTechniques: []
+query: |-
+  // HuntId: H07-01 (Variant B - Microsoft Sentinel / Log Analytics)
+  // Scope: Shadow AI Discovery (AgentsInfo -> MicrosoftGraphActivityLogs/AuditLogs by EntraAgentID)
+  //        + MCP Server Abuse grouped strictly by parent instance + outbound network corroboration.
+  // Pure ASCII per Constitution L13. Sanitizes command evidence (L12). No ExposureGraph* in Sentinel.
+  // R2 fixes: empty typed datatables, arg_max before filter, active Graph/AuditLogs correlation for AgentsInfo,
+  //           strict parent instance grouping + egress corroboration for MCP P1, dynamic ObservedSources.
+
+  let LookbackWindow = 24h;
+  let ApprovedAgentIds = dynamic([]);
+  let HasApprovedList = array_length(ApprovedAgentIds) > 0;
+  let McpPatterns = dynamic(["mcp-server", "@modelcontextprotocol", "fastmcp", "mcp.py", "mcp-proxy", "claude-code", "codex", "artex"]);
+  let CredIndicators = dynamic([".aws/credentials", ".azure/", ".kube/config", "id_rsa", "web.config", "169.254.169.254"]);
+  let DownloadIndicators = dynamic(["Invoke-WebRequest", "curl ", "wget ", "bitsadmin", "certutil"]);
+  let ExpectedSourcesList = dynamic(["AgentsInfo", "DeviceProcessEvents", "DeviceNetworkEvents", "MicrosoftGraphActivityLogs", "AuditLogs"]);
+
+  let ResolvedSources =
+      union isfuzzy=true
+      (datatable(Src:string)[]),
+      (AgentsInfo | where TimeGenerated >= ago(LookbackWindow) | take 1 | project Src = "AgentsInfo"),
+      (DeviceProcessEvents | where Timestamp >= ago(LookbackWindow) | take 1 | project Src = "DeviceProcessEvents"),
+      (DeviceNetworkEvents | where Timestamp >= ago(LookbackWindow) | take 1 | project Src = "DeviceNetworkEvents"),
+      (MicrosoftGraphActivityLogs | where TimeGenerated >= ago(LookbackWindow) | take 1 | project Src = "MicrosoftGraphActivityLogs"),
+      (AuditLogs | where TimeGenerated >= ago(LookbackWindow) | take 1 | project Src = "AuditLogs")
+      | summarize Observed = make_set(Src);
+  let ObservedList = coalesce(toscalar(ResolvedSources | project Observed), dynamic([]));
+  let MissingList = set_difference(ExpectedSourcesList, ObservedList);
+  let BaseCoverage = case(array_length(ObservedList) == 0, "Blind", array_length(MissingList) == 0, "Complete", "Partial");
+
+  // Branch 1: Latest AgentsInfo snapshot correlated with MicrosoftGraphActivityLogs (ServicePrincipalId) & AuditLogs
+  let LatestAgentsLa =
+      union isfuzzy=true
+      (datatable(TimeGenerated:datetime, AgentId:string, Name:string, EntraAgentID:string, Platform:string, LifecycleStatus:string)[]),
+      (AgentsInfo | where TimeGenerated >= ago(7d) | project TimeGenerated, AgentId = tostring(AgentId), Name = tostring(Name), EntraAgentID = tostring(EntraAgentID), Platform = tostring(Platform), LifecycleStatus = tostring(LifecycleStatus))
+      | where isnotempty(AgentId)
+      | summarize arg_max(TimeGenerated, *) by AgentIdStr = AgentId
+      | where array_length(ApprovedAgentIds) == 0 or not(AgentIdStr in (ApprovedAgentIds));
+
+  let AgentGraphLa =
+      union isfuzzy=true
+      (datatable(TimeGenerated:datetime, ResponseStatusCode:int, RequestUri:string, RequestMethod:string, ServicePrincipalId:string, UserId:string)[]),
+      (MicrosoftGraphActivityLogs | where TimeGenerated >= ago(LookbackWindow) | project TimeGenerated, ResponseStatusCode = toint(ResponseStatusCode), RequestUri, RequestMethod, ServicePrincipalId, UserId)
+      | where ResponseStatusCode between (200 .. 299)
+      | extend EntraAgentID = coalesce(ServicePrincipalId, UserId)
+      | where isnotempty(EntraAgentID)
+      | summarize
+          LastGraphCall = max(TimeGenerated),
+          PrivWrites = countif(RequestMethod in ("POST", "PATCH", "PUT", "DELETE") and RequestUri has_any ("/applications", "/servicePrincipals", "/roleAssignments", "/messageRules")),
+          SensitiveReads = countif(RequestUri has_any ("/messages", "/drive", "/secrets", "/roleAssignments"))
+        by EntraAgentID;
+
+  let BranchAgentsLa =
+      LatestAgentsLa
+      | join kind=leftouter AgentGraphLa on EntraAgentID
+      | extend HasPrivWrite = coalesce(PrivWrites, 0) > 0
+      // Without an approved list only privileged writers are findings; the others are counted in one inventory row.
+      | where HasApprovedList or HasPrivWrite
+      | extend
+          DetectionTimeUtc = coalesce(LastGraphCall, TimeGenerated, now()),
+          Priority = iff(HasPrivWrite, "P1", "P2"),
+          HuntId = "H07-01-SHADOW-AI-INVENTORY",
+          StageConfirmed = iff(HasPrivWrite, "Efeito Confirmado", "Probing"),
+          PrimaryEntity = AgentIdStr,
+          SecondaryEntities = pack("Name", Name, "EntraAgentID", EntraAgentID, "Platform", Platform),
+          SummaryNaturalPT = strcat("AI agent", iff(HasApprovedList, " fora do inventario aprovado", ""), " (", Name, ", plataforma=", Platform, ").", iff(HasApprovedList, "", " Sem lista de agentes aprovados definida; preencha ApprovedAgentIds."), " Escritas privilegiadas Graph=", coalesce(PrivWrites, 0), "."),
+          SummaryNaturalEN = strcat("AI agent", iff(HasApprovedList, " outside the approved inventory", ""), " (", Name, ", platform=", Platform, ").", iff(HasApprovedList, "", " No approved agent list defined; fill ApprovedAgentIds."), " Privileged Graph writes=", coalesce(PrivWrites, 0), "."),
+          TechnicalEvidence = pack(
+              "LifecycleStatus", LifecycleStatus,
+              "PrivWrites", coalesce(PrivWrites, 0),
+              "SensitiveReads", coalesce(SensitiveReads, 0),
+              "AtlasMapping", dynamic(["AML.T0051", "AML.T0053"]),
+              "ExpectedSources", ExpectedSourcesList,
+              "MissingSources", MissingList),
+          ObservedSources = ObservedList,
+          CoverageStatus = BaseCoverage,
+          ExposureContext = "GraphUnavailable"
+      | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
+
+  // Branch 2: MCP Server grouped strictly by parent instance + outbound network corroboration
+  let McpChildProcs =
+      union isfuzzy=true
+      (datatable(Timestamp:datetime, DeviceId:string, DeviceName:string, ProcessId:long, ProcessCreationTime:datetime, FileName:string, ProcessCommandLine:string, InitiatingProcessFileName:string, InitiatingProcessCommandLine:string, InitiatingProcessId:long, InitiatingProcessCreationTime:datetime)[]),
+      (DeviceProcessEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, DeviceId, DeviceName, ProcessId, ProcessCreationTime, FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessId, InitiatingProcessCreationTime)
+      | where tolower(InitiatingProcessCommandLine) has_any (McpPatterns)
+         or tolower(InitiatingProcessFileName) has_any ("mcp", "artex")
+      | extend HasCredTarget = ProcessCommandLine has_any (CredIndicators), HasNetDownload = ProcessCommandLine has_any (DownloadIndicators)
+      | where HasCredTarget or HasNetDownload
+      | extend IndicatorClass = case(HasCredTarget and HasNetDownload, "CredAndDownload", HasCredTarget, "CredPathTarget", "DownloadUtility")
+      | project DeviceId, DeviceName, ChildTime = Timestamp, ProcessId, ProcessCreationTime, ChildFile = FileName, ParentFile = InitiatingProcessFileName, InitiatingProcessId, InitiatingProcessCreationTime, IndicatorClass;
+
+  let McpChildNet =
+      union isfuzzy=true
+      (datatable(Timestamp:datetime, ActionType:string, DeviceId:string, InitiatingProcessId:long, InitiatingProcessCreationTime:datetime, RemoteIP:string)[]),
+      (DeviceNetworkEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, ActionType, DeviceId, InitiatingProcessId, InitiatingProcessCreationTime, RemoteIP)
+      | where ActionType == "ConnectionSuccess" and not(ipv4_is_private(RemoteIP))
+      | project DeviceId, NetTime = Timestamp, ProcessId = InitiatingProcessId, ProcessCreationTime = InitiatingProcessCreationTime, RemoteIP;
+
+  let BranchMcpSentinel =
+      McpChildProcs
+      | join kind=leftouter McpChildNet on DeviceId, ProcessId, ProcessCreationTime
+      | where isempty(NetTime) or datetime_diff("minute", NetTime, ChildTime) between (0 .. 15)
+      | extend SameChildCredAndEgress = (IndicatorClass in ("CredPathTarget", "CredAndDownload") and isnotempty(NetTime))
+      | summarize
+          FirstEvt = min(ChildTime),
+          LastEvt = max(coalesce(NetTime, ChildTime)),
+          ExecCount = count(),
+          HasLinkedEgress = countif(isnotempty(NetTime)) > 0,
+          HasSameChildCredAndEgress = countif(SameChildCredAndEgress) > 0,
+          IndicatorClasses = make_set(IndicatorClass, 5),
+          ChildFiles = make_set(ChildFile, 5),
+          EgressIps = make_set_if(RemoteIP, isnotempty(RemoteIP), 5),
+          ParentFile = any(ParentFile)
+        by DeviceId, DeviceName, InitiatingProcessId, InitiatingProcessCreationTime
+      | extend SpanMinutes = datetime_diff("minute", LastEvt, FirstEvt)
+      | extend
+          DetectionTimeUtc = LastEvt,
+          Priority = iff(HasSameChildCredAndEgress, "P1", "P2"),
+          HuntId = "H07-01-MCP-CRED-OR-DOWNLOAD",
+          StageConfirmed = iff(HasLinkedEgress, "Efeito Confirmado", "Tentativa"),
+          PrimaryEntity = DeviceId,
+          SecondaryEntities = pack("DeviceName", DeviceName, "ParentFile", ParentFile, "ParentPid", InitiatingProcessId, "EgressIps", EgressIps),
+          SummaryNaturalPT = strcat("Instancia MCP (PID=", InitiatingProcessId, ") no host ", DeviceName, " disparou atividade de credencial/download (egresso vinculado=", tostring(HasLinkedEgress), ")."),
+          SummaryNaturalEN = strcat("MCP instance (PID=", InitiatingProcessId, ") on host ", DeviceName, " started credential/download activity (linked egress=", tostring(HasLinkedEgress), ")."),
+          TechnicalEvidence = pack(
+              "SpanMinutes", SpanMinutes,
+              "ExecCount", ExecCount,
+              "ParentCreationTime", InitiatingProcessCreationTime,
+              "IndicatorClasses", IndicatorClasses,
+              "ChildFiles", ChildFiles,
+              "HasLinkedEgress", HasLinkedEgress,
+              "ExpectedSources", ExpectedSourcesList,
+              "MissingSources", MissingList),
+          ObservedSources = ObservedList,
+          CoverageStatus = BaseCoverage,
+          ExposureContext = "GraphUnavailable"
+      | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
+
+  let InventoryLa =
+      LatestAgentsLa
+      | join kind=leftouter AgentGraphLa on EntraAgentID
+      | where not(HasApprovedList) and coalesce(PrivWrites, 0) == 0
+      | summarize Agents = count(), Names = make_set(Name, 20)
+      | where Agents > 0
+      | extend
+          DetectionTimeUtc = now(),
+          Priority = "Info",
+          HuntId = "H07-01-SHADOW-AI-INVENTORY",
+          StageConfirmed = "Controle",
+          PrimaryEntity = "Agent inventory",
+          SecondaryEntities = pack("Names", Names),
+          SummaryNaturalPT = strcat("AI agent: ", Agents, " agente(s) no inventario sem escrita privilegiada observada. Sem lista de agentes aprovados definida; preencha ApprovedAgentIds."),
+          SummaryNaturalEN = strcat("AI agent: ", Agents, " agent(s) in the inventory with no privileged write observed. No approved agent list defined; fill ApprovedAgentIds."),
+          TechnicalEvidence = pack("Agents", Agents, "Names", Names, "ExpectedSources", ExpectedSourcesList, "MissingSources", MissingList),
+          ObservedSources = ObservedList,
+          CoverageStatus = BaseCoverage,
+          ExposureContext = "GraphUnavailable"
+      | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
+
+  let Findings = union BranchAgentsLa, BranchMcpSentinel;
+
+  let CoverageRow =
+      print Placeholder = 1
+      | extend FindingCount = toscalar(Findings | count)
+      | where FindingCount == 0
+      | extend
+          DetectionTimeUtc = now(),
+          Priority = "Coverage",
+          HuntId = "H07-01-COVERAGE",
+          StageConfirmed = "Controle",
+          PrimaryEntity = "Sentinel-Workspace",
+          SecondaryEntities = dynamic({}),
+          SummaryNaturalPT = strcat("H07-01 (Sentinel) sem achados na janela de ", toint(LookbackWindow / 1h), " h. Verificar fontes ausentes em MissingSources."),
+          SummaryNaturalEN = strcat("H07-01 (Sentinel) with no findings in the ", toint(LookbackWindow / 1h), " h window. Check the missing sources in MissingSources."),
+          TechnicalEvidence = pack(
+              "FindingsCount", FindingCount,
+              "LookbackWindow", tostring(LookbackWindow),
+              "ExpectedSources", ExpectedSourcesList,
+              "MissingSources", MissingList),
+          ObservedSources = ObservedList,
+          CoverageStatus = BaseCoverage,
+          ExposureContext = "GraphUnavailable"
+      | project DetectionTimeUtc, Priority, HuntId, StageConfirmed, PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext;
+
+  union Findings, InventoryLa, CoverageRow
+  | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
+  | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, DetectionTimeUtc desc
+version: '3.3.1'

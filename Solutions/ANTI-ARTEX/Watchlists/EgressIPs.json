@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "comments": "Direct PUT (incremental only). If the alias already exists, leave this unchecked. In a lab test with the REST API, a redeploy without CSV rewrote the settings and kept the items; this was not tested through the package. Never deploy in Complete mode. PT-BR: PUT direto (somente incremental). Se o alias já existir, deixe esta opção desmarcada. Num teste de laboratório com a API REST, um novo deploy sem CSV regravou as configurações e manteve os itens; isso não foi testado pelo pacote. Nunca use o modo Complete."
+  },
+  "parameters": {
+    "workspace": {
+      "type": "string"
+    },
+    "deploy": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Direct PUT of the EgressIPs watchlist. If the alias already exists, leave this unchecked. In a lab test with the REST API, a redeploy without CSV rewrote the settings and kept the items; this was not tested through the package. Never deploy in Complete mode. PT-BR: PUT direto da watchlist EgressIPs. Se o alias já existir, deixe esta opção desmarcada. Num teste de laboratório com a API REST, um novo deploy sem CSV regravou as configurações e manteve os itens; isso não foi testado pelo pacote. Nunca use o modo Complete."
+      }
+    },
+    "confirmCreateNewOrgWatchlists": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Second confirmation for the organization watchlists: the aliases do not exist yet. It does not check the server. Without it, no organization watchlist is created. PT-BR: Segunda confirmação das watchlists da organização: os aliases ainda não existem. Não consulta o servidor. Sem ela, nenhuma watchlist da organização é criada."
+      }
+    }
+  },
+  "resources": [
+    {
+      "condition": "[and(parameters('deploy'), parameters('confirmCreateNewOrgWatchlists'))]",
+      "type": "Microsoft.OperationalInsights/workspaces/providers/watchlists",
+      "apiVersion": "2025-09-01",
+      "name": "[concat(parameters('workspace'), '/Microsoft.SecurityInsights/', 'EgressIPs')]",
+      "properties": {
+        "displayName": "EgressIPs",
+        "watchlistAlias": "EgressIPs",
+        "provider": "Anti-ARTEX community package v8.0",
+        "description": "Organization known egress IP addresses or CIDR ranges (itemsSearchKey = EgressIp, exposed as SearchKey in KQL). Populate via Sentinel Watchlists after creation; keep deploy flags false on upgrades. PT-BR: IPs ou faixas CIDR de egress conhecidos da organização (itemsSearchKey = EgressIp). Preencha depois de criar.",
+        "itemsSearchKey": "EgressIp"
+      }
+    }
+  ]
+}
