@@ -84,7 +84,7 @@
     "type": "bool",
     "defaultValue": true,
     "metadata": {
-      "description": "Deploy the Teams digest playbook template. No Logic App is created. PT-BR: Faz o deploy do modelo de playbook do resumo no Teams. Nenhum Logic App é criado."
+      "description": "Deploy the playbook templates (Teams digest and application secret revocation). No Logic App is created. PT-BR: Faz o deploy dos modelos de playbook (resumo no Teams e revogação de secret de aplicativo). Nenhum Logic App é criado."
     }
   },
   "deployARTEX_IOCs": {

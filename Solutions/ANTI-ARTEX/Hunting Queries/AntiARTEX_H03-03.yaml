@@ -41,7 +41,7 @@ query: |-
                  Verb = tolower(tostring(column_ifexists("Verb", ""))),
                  Resource = tostring(ObjRef.resource), Ns = tostring(ObjRef.namespace), ObjName = tostring(ObjRef.name),
                  Code = toint(parse_json(tostring(column_ifexists("ResponseStatus", ""))).code),
-                 ClusterKey = tolower(extract(ClusterRegex, 1, tolower(_ResourceId))),
+                 ClusterKey = tolower(extract(ClusterRegex, 1, tolower(column_ifexists("_ResourceId", "")))),
                  ReqObj = tostring(column_ifexists("RequestObject", ""))),
       (AKSAuditAdmin
        | where TimeGenerated > ago(LookbackH + BaselineD)
@@ -53,11 +53,12 @@ query: |-
                  Verb = tolower(tostring(column_ifexists("Verb", ""))),
                  Resource = tostring(ObjRef.resource), Ns = tostring(ObjRef.namespace), ObjName = tostring(ObjRef.name),
                  Code = toint(parse_json(tostring(column_ifexists("ResponseStatus", ""))).code),
-                 ClusterKey = tolower(extract(ClusterRegex, 1, tolower(_ResourceId))),
+                 ClusterKey = tolower(extract(ClusterRegex, 1, tolower(column_ifexists("_ResourceId", "")))),
                  ReqObj = tostring(column_ifexists("RequestObject", "")));
   let Proc = union isfuzzy=true
       (datatable(Time:datetime, ClusterKey:string, Ns:string, Pod:string, Image:string, FileName:string, Cmd:string)[]),
       (CloudProcessEvents
+       | extend TimeGenerated = column_ifexists("TimeGenerated", datetime(null))
        | where TimeGenerated > ago(LookbackH + BaselineD)
        | project Time = TimeGenerated,
                  ClusterKey = tolower(extract(ClusterRegex, 1, tolower(tostring(column_ifexists("AzureResourceId", ""))))),
@@ -68,7 +69,7 @@ query: |-
       (datatable(Time:datetime, RegKey:string, Identity:string, Ip:string, Op:string, Repo:string)[]),
       (ContainerRegistryRepositoryEvents
        | where TimeGenerated > ago(LookbackH + BaselineD)
-       | project Time = TimeGenerated, RegKey = tolower(extract(RegistryRegex, 1, tolower(_ResourceId))),
+       | project Time = TimeGenerated, RegKey = tolower(extract(RegistryRegex, 1, tolower(column_ifexists("_ResourceId", "")))),
                  Identity = tostring(column_ifexists("Identity", "")), Ip = tostring(column_ifexists("CallerIpAddress", "")),
                  Op = tostring(column_ifexists("OperationName", "")), Repo = tostring(column_ifexists("Repository", "")));
   let AcrLogin = union isfuzzy=true
@@ -76,7 +77,7 @@ query: |-
       (ContainerRegistryLoginEvents
        | where TimeGenerated > ago(LookbackH + BaselineD)
        | where tostring(column_ifexists("ResultType", "Success")) in~ ("Success", "200", "")
-       | project Time = TimeGenerated, RegKey = tolower(extract(RegistryRegex, 1, tolower(_ResourceId))),
+       | project Time = TimeGenerated, RegKey = tolower(extract(RegistryRegex, 1, tolower(column_ifexists("_ResourceId", "")))),
                  Identity = tostring(column_ifexists("Identity", "")), Ip = tostring(column_ifexists("CallerIpAddress", "")));
   let AcrArm = union isfuzzy=true
       (datatable(Time:datetime, Caller:string, CallerIp:string, Op:string, RegKey:string, Body:string)[]),
@@ -90,7 +91,7 @@ query: |-
       (datatable(Time:datetime, Client:string, ResKey:string, QName:string, QType:string)[]),
       (DNSQueryLogs
        | where TimeGenerated > ago(LookbackH + BaselineD)
-       | project Time = TimeGenerated, Client = tostring(column_ifexists("SourceIpAddress", "")), ResKey = tolower(_ResourceId),
+       | project Time = TimeGenerated, Client = tostring(column_ifexists("SourceIpAddress", "")), ResKey = tolower(column_ifexists("_ResourceId", "")),
                  QName = tolower(trim_end(@"\.", tostring(column_ifexists("QueryName", "")))), QType = toupper(tostring(column_ifexists("QueryType", "")))),
       (CloudDnsEvents
        | where TimeGenerated > ago(LookbackH + BaselineD)
@@ -103,7 +104,7 @@ query: |-
       (AKSAudit | where TimeGenerated > ago(LookbackH) | take 1 | summarize Events = count() | extend Src = "AKSAudit"),
       (AKSAuditAdmin | where TimeGenerated > ago(LookbackH) | take 1 | summarize Events = count() | extend Src = "AKSAuditAdmin"),
       (ContainerLogV2 | where TimeGenerated > ago(LookbackH) | take 1 | summarize Events = count() | extend Src = "ContainerLogV2"),
-      (CloudProcessEvents | where TimeGenerated > ago(LookbackH) | take 1 | summarize Events = count() | extend Src = "CloudProcessEvents"),
+      (CloudProcessEvents | extend TimeGenerated = column_ifexists("TimeGenerated", datetime(null)) | where TimeGenerated > ago(LookbackH) | take 1 | summarize Events = count() | extend Src = "CloudProcessEvents"),
       (ContainerRegistryRepositoryEvents | where TimeGenerated > ago(LookbackH) | take 1 | summarize Events = count() | extend Src = "ContainerRegistryRepositoryEvents"),
       (ContainerRegistryLoginEvents | where TimeGenerated > ago(LookbackH) | take 1 | summarize Events = count() | extend Src = "ContainerRegistryLoginEvents"),
       (DNSQueryLogs | where TimeGenerated > ago(LookbackH) | take 1 | summarize Events = count() | extend Src = "DNSQueryLogs_or_CloudDnsEvents"),
@@ -371,4 +372,4 @@ query: |-
   union Findings, Control
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | sort by DetectionTimeUtc desc
-version: '3.4.2'
+version: '3.5.0'

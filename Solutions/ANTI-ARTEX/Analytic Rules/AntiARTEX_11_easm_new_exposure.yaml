@@ -22,6 +22,7 @@ query: |-
   // Column names with the _s and _t suffixes, as in https://github.com/Azure/MDEASM-Solutions; names without suffix are
   // also read. Exploited CVEs: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
   let EasmWindow = 35d;
+  let EasmSettle = 6h;
   let RiskPorts = dynamic([21, 22, 23, 135, 139, 389, 445, 636, 1433, 1521, 2375, 2376, 3306, 3389, 5432, 5900, 5985, 5986, 6379, 9200, 10250, 27017]);
   let Kev = externaldata(CveId:string, Vendor:string, Product:string, VulnName:string, Added:datetime)
       [h@"https://www.cisa.gov/sites/default/files/csv/known_exploited_vulnerabilities.csv"]
@@ -62,7 +63,12 @@ query: |-
       | project Source, Workspace, Snapshot, Ingest, Asset, AssetType, Reason, Detail, Port, KevAdded = Added);
   // Each table is compared with its own previous export; the first export seen is the baseline, not a new exposure.
   let LatestExport = EasmRaw | summarize Latest = max(Snapshot) by Source, Workspace;
-  let PreviousExport = EasmRaw | join kind=inner LatestExport on Source, Workspace | where Snapshot < Latest | summarize Previous = max(Snapshot) by Source, Workspace;
+  // PreviousReady: the previous export counts as complete EasmSettle after its first rows arrive, so a partial one never
+  // makes an old exposure look new; a comparison that becomes possible late still alerts once.
+  let PreviousExport = EasmRaw | join kind=inner LatestExport on Source, Workspace | where Snapshot < Latest
+      | summarize Ready = min(Ingest) + EasmSettle by Source, Workspace, Snapshot
+      | summarize arg_max(Snapshot, Ready) by Source, Workspace
+      | project Source, Workspace, Previous = Snapshot, PreviousReady = Ready;
   let SeenBefore = EasmReasons | join kind=inner PreviousExport on Source, Workspace | where Snapshot == Previous | distinct Source, Workspace, Asset, Reason, Detail | extend Seen = true;
   let Exposure = materialize(EasmReasons
       | join kind=inner LatestExport on Source, Workspace
@@ -71,7 +77,7 @@ query: |-
       | join kind=leftouter SeenBefore on Source, Workspace, Asset, Reason, Detail
       | join kind=leftouter PreviousExport on Source, Workspace
       | extend IsNew = isnull(Seen) and isnotnull(Previous)
-      | project Source, Workspace, Snapshot, Ingest, Asset, AssetType, Reason, Detail, Port, KevAdded, IsNew);
+      | project Source, Workspace, Snapshot, Ingest, Asset, AssetType, Reason, Detail, Port, KevAdded, IsNew, PreviousReady);
   let RunTime = now();
   let RunEvery = 1h;
   // Each exposure becomes alertable once: when a new one is first ingested, or, for an exploited CVE, when both the export
@@ -80,9 +86,9 @@ query: |-
   let FirstSeen = EasmReasons | summarize FirstSeen = min(Ingest) by Source, Workspace, Asset, Reason, Detail;
   Exposure
   | join kind=leftouter FirstSeen on Source, Workspace, Asset, Reason, Detail
-  | extend Fresh = iff(IsNew, Ingest, datetime(1900-01-01))
+  | extend Fresh = iff(IsNew, max_of(Ingest, PreviousReady), datetime(1900-01-01))
   | extend Trigger = case(Reason != "kev", Fresh,
-      IsNew, max_of(Ingest, KevAdded + 1d),
+      IsNew, max_of(Ingest, PreviousReady, KevAdded + 1d),
       KevAdded >= startofday(FirstSeen) - 1d, max_of(KevAdded + 1d, FirstSeen),
       datetime(1900-01-01))
   | where Trigger > RunTime - RunEvery and Trigger <= RunTime
@@ -131,5 +137,5 @@ incidentConfiguration:
     groupByCustomDetails: []
 suppressionEnabled: false
 suppressionDuration: '5h'
-version: '3.4.2'
+version: '3.5.0'
 kind: Scheduled

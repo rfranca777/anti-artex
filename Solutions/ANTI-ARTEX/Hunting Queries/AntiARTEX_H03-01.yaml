@@ -58,7 +58,7 @@ query: |-
        | extend ActorOid = tostring(parse_json(tostring(column_ifexists("Identity", ""))).claim.oid)
        | extend SrcIpRaw = tostring(column_ifexists("CallerIpAddress", ""))
        | project TimeGenerated, Actor = tolower(iff(isnotempty(ActorOid), ActorOid, SrcIpRaw)), SrcIp = SrcIpRaw,
-                 Op = tostring(OperationName), Rid = tolower(_ResourceId),
+                 Op = tostring(OperationName), Rid = tolower(column_ifexists("_ResourceId", "")),
                  Obj = tostring(column_ifexists("RequestUri", "")),
                  Ok = tostring(column_ifexists("ResultType", "")) in~ ("Success", "OK") or toint(column_ifexists("HttpStatusCode", 0)) between (200 .. 299)),
       (AzureDiagnostics
@@ -67,7 +67,7 @@ query: |-
        | extend ActorOid = tostring(column_ifexists("identity_claim_oid_g", ""))
        | extend SrcIpRaw = tostring(column_ifexists("CallerIPAddress", ""))
        | project TimeGenerated, Actor = tolower(iff(isnotempty(ActorOid), ActorOid, SrcIpRaw)), SrcIp = SrcIpRaw,
-                 Op = tostring(OperationName), Rid = tolower(_ResourceId),
+                 Op = tostring(OperationName), Rid = tolower(column_ifexists("_ResourceId", "")),
                  Obj = tostring(column_ifexists("requestUri_s", "")),
                  Ok = tostring(column_ifexists("ResultType", "")) in~ ("Success", "OK") or toint(column_ifexists("httpStatusCode_d", 0)) between (200 .. 299));
   // Storage data plane: AuthenticationType inclui AccountSAS, ServiceSAS e UserDelegationSAS (has "SAS") e AccountKey.
@@ -76,20 +76,20 @@ query: |-
       (StorageBlobLogs
        | where TimeGenerated > ago(LookbackH + BaselineD)
        | where AuthenticationType has "SAS" or AuthenticationType =~ "AccountKey"
-       | project TimeGenerated, AcctKey = tolower(extract(StorageRegex, 1, tolower(_ResourceId))), SrcIp = CleanIp(tostring(CallerIpAddress)),
+       | project TimeGenerated, AcctKey = tolower(extract(StorageRegex, 1, tolower(column_ifexists("_ResourceId", "")))), SrcIp = CleanIp(tostring(CallerIpAddress)),
                  Auth = tostring(AuthenticationType), Op = tostring(OperationName), Code = toint(StatusCode));
   // Bancos: SQL e Cosmos DB normalizados na mesma forma (Ok com default false).
   let DbUse = union isfuzzy=true
       (datatable(TimeGenerated:datetime, DbKey:string, ClientIp:string, Principal:string, Ok:bool)[]),
       (SQLSecurityAuditEvents
        | where TimeGenerated > ago(LookbackH + BaselineD)
-       | project TimeGenerated, DbKey = tolower(extract(ServerRegex, 1, tolower(_ResourceId))),
+       | project TimeGenerated, DbKey = tolower(extract(ServerRegex, 1, tolower(column_ifexists("_ResourceId", "")))),
                  ClientIp = tostring(column_ifexists("ClientIp", "")),
                  Principal = tostring(column_ifexists("ServerPrincipalName", "")),
                  Ok = tobool(column_ifexists("Succeeded", false))),
       (CDBDataPlaneRequests
        | where TimeGenerated > ago(LookbackH + BaselineD)
-       | project TimeGenerated, DbKey = tolower(extract(ServerRegex, 1, tolower(_ResourceId))),
+       | project TimeGenerated, DbKey = tolower(extract(ServerRegex, 1, tolower(column_ifexists("_ResourceId", "")))),
                  ClientIp = tostring(column_ifexists("ClientIpAddress", "")),
                  Principal = tostring(column_ifexists("AadPrincipalId", "")),
                  Ok = toint(column_ifexists("StatusCode", 0)) between (200 .. 299));
@@ -334,4 +334,4 @@ query: |-
   union Findings, Control
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | sort by DetectionTimeUtc desc
-version: '3.4.2'
+version: '3.5.0'

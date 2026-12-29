@@ -49,13 +49,13 @@ query: |-
       (AppServiceHTTPLogs
        | where TimeGenerated > ago(LookbackH + BaselineD)
        | where CsHost has ".scm." or CsUriStem startswith "/api/zipdeploy" or CsUriStem startswith "/api/command" or CsUriStem startswith "/api/vfs" or CsUriStem startswith "/api/processes"
-       | project TimeGenerated, SiteKey = tolower(extract(SiteRegex, 1, _ResourceId)),
+       | project TimeGenerated, SiteKey = tolower(extract(SiteRegex, 1, column_ifexists("_ResourceId", ""))),
                  CIp = tostring(CIp), Uri = tostring(CsUriStem), Code = toint(ScStatus), Ua = tostring(UserAgent));
   let PublishLogons = union isfuzzy=true
       (datatable(SiteKey:string, UserAddress:string, LogonTime:datetime)[]),
       (AppServiceAuditLogs
        | where TimeGenerated > ago(LookbackH)
-       | project SiteKey = tolower(extract(SiteRegex, 1, _ResourceId)),
+       | project SiteKey = tolower(extract(SiteRegex, 1, column_ifexists("_ResourceId", ""))),
                  UserAddress = tostring(column_ifexists("UserAddress", "")), LogonTime = TimeGenerated);
   let KvReads = union isfuzzy=true
       (datatable(TimeGenerated:datetime, SrcIp:string, Actor:string)[]),
@@ -324,7 +324,7 @@ query: |-
       (AppServiceHTTPLogs
        | where TimeGenerated > ago(LookbackH)
        | where tostring(CsUriStem) has_any ("169.254.169.254", "a9fea9fe", "2852039166") or tostring(column_ifexists("CsUriQuery", "")) has_any ("169.254.169.254", "metadata/identity/oauth2/token", "a9fea9fe", "2852039166")
-       | summarize Hits = count(), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated) by SiteKey = tolower(extract(SiteRegex, 1, _ResourceId)), CIp = tostring(CIp)
+       | summarize Hits = count(), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated) by SiteKey = tolower(extract(SiteRegex, 1, column_ifexists("_ResourceId", ""))), CIp = tostring(CIp)
        | project DetectionTimeUtc = LastSeen,
            Priority = "P3",
            HuntId = "H03-02-R3",
@@ -404,4 +404,4 @@ query: |-
   union Findings, Control
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | sort by DetectionTimeUtc desc
-version: '3.4.2'
+version: '3.5.0'

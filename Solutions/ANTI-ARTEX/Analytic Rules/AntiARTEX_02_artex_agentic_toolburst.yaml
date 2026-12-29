@@ -143,7 +143,7 @@ query: |-
   (AzureDiagnostics
   | where TimeGenerated >= ago(Lookback)
   | where ResourceProvider == "MICROSOFT.KEYVAULT" and OperationName in ("SecretGet", "SecretList", "KeyGet", "CertificateGet") and ResultType == "Success"
-  | project TimeGenerated, Actor = coalesce(identity_claim_upn_s, identity_claim_appid_g, CallerIPAddress), Cloud = "Azure Key Vault", Op = OperationName, Target = Resource, Ip = CallerIPAddress, Ing = ingestion_time()),
+  | project TimeGenerated, Actor = coalesce(tostring(column_ifexists("identity_claim_upn_s", "")), tostring(column_ifexists("identity_claim_appid_g", "")), CallerIPAddress), Cloud = "Azure Key Vault", Op = OperationName, Target = Resource, Ip = CallerIPAddress, Ing = ingestion_time()),
   (AWSCloudTrail
   | where TimeGenerated >= ago(Lookback)
   | where EventName in ("GetSecretValue", "ListSecrets", "GetParameter", "GetParameters", "GetParametersByPath", "SendCommand") and isempty(ErrorCode)
@@ -210,5 +210,5 @@ incidentConfiguration:
     groupByCustomDetails: []
 suppressionEnabled: false
 suppressionDuration: '5h'
-version: '3.4.2'
+version: '3.5.0'
 kind: Scheduled

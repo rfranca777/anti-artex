@@ -1,6 +1,6 @@
 id: '54d07a81-aae9-5f3a-b4a4-48a69d2b0ee7'
 name: 'ANTI-ARTEX: Azure and AWS control plane persistence and log tampering'
-description: 'Azure role assignments, VM RunCommand, Storage listKeys, App Service publishxml, AKS privileged pods, diagnosticSettings deletion, plus evidence-backed AWS CloudTrail/SSM/IAM persistence and High GuardDuty findings. PT-BR: Atribuições de role no Azure, VM RunCommand, listKeys de Storage, publishxml do App Service, pods privilegiados no AKS, exclusão de diagnosticSettings, além de persistence e achados High do GuardDuty com evidência em AWS CloudTrail/SSM/IAM.'
+description: 'Azure role assignments, VM RunCommand, Storage listKeys, App Service publishxml, AKS privileged pods (P1 only with a 2xx response, otherwise P2), diagnosticSettings deletion, plus evidence-backed AWS CloudTrail/SSM/IAM persistence and High GuardDuty findings. PT-BR: Atribuições de role no Azure, VM RunCommand, listKeys de Storage, publishxml do App Service, pods privilegiados no AKS (P1 só com resposta 2xx; senão P2), exclusão de diagnosticSettings, além de persistence e achados High do GuardDuty com evidência em AWS CloudTrail/SSM/IAM.'
 severity: High
 status: Available
 requiredDataConnectors:
@@ -46,9 +46,10 @@ query: |-
   "Microsoft.KeyVault/vaults/accessPolicies/write")
   | project TimeGenerated, Actor = coalesce(Caller, CallerIpAddress), Op = OperationNameValue, Resource = _ResourceId, Sig = iff(OperationNameValue has_any ("diagnosticSettings/delete", "workspaces/delete"), "LogTamper", "ControlPlaneAction"), Ing = ingestion_time()),
   (AKSAuditAdmin
-  | where TimeGenerated >= ago(Lookback)
+  | where TimeGenerated >= ago(Lookback) and Stage !in~ ("RequestReceived", "ResponseStarted")
   | where Verb == "create" and ObjectRef.resource == "pods" and tostring(RequestObject) has_any ('"privileged":true', '"hostPID":true', '"hostPath"')
-  | project TimeGenerated, Actor = tostring(User.username), Op = "AKS Privileged Pod Create", Resource = tostring(ObjectRef.namespace), Sig = "PrivPod", Ing = ingestion_time())
+  | extend Accepted = toint(ResponseStatus.code) between (200 .. 299)
+  | project TimeGenerated, Actor = tostring(User.username), Op = iff(Accepted, "AKS Privileged Pod Create", "AKS Privileged Pod Create Refused"), Resource = tostring(ObjectRef.namespace), Sig = iff(Accepted, "PrivPod", "RefusedPod"), Ing = ingestion_time())
   | where isnotempty(Actor)
   | summarize Ing = min(Ing) by TimeGenerated, Actor, Op, Resource, Sig;
   let Grants=AzRows|where Op has "roleAssignments"|project Actor,GrantAt=TimeGenerated,S=tostring(split(tolower(Resource),"/providers/microsoft.authorization")[0]);
@@ -64,10 +65,12 @@ query: |-
   Affected = strcat("Azure Actor: ", Actor),
   Finding = iff(L,
   iff(Sigs has "LogTamper", "Exclusão de logs/diagnostic settings no control plane do Azure",
-  iff(Sigs has "PrivPod", "Criação de pod privilegiado ou com acesso ao nó no AKS", "Ações sensíveis em recursos Azure (RBAC, listKeys, RunCommand ou App Service)")),
+  iff(Sigs has "PrivPod", "Criação de pod privilegiado ou com acesso ao nó no AKS", iff(Sigs has "RefusedPod", "Criação de pod privilegiado ou com acesso ao nó no AKS recusada ou sem resposta de sucesso", "Ações sensíveis em recursos Azure (RBAC, listKeys, RunCommand ou App Service)"))),
   iff(Sigs has "LogTamper", "Diagnostic settings or log workspace deletion in Azure control plane",
-  iff(Sigs has "PrivPod", "Privileged or host-access pod created in AKS", "Sensitive Azure resource actions (RBAC, listKeys, RunCommand or App Service)"))),
-  Action = iff(L, "Confirmar autorização da mudança; se indevida, revogar credencial do ator, restaurar diagnostic settings/RBAC e rotacionar chaves de storage", "Confirm change authorization; if unauthorized, revoke actor credential, restore diagnostics/RBAC and rotate storage keys"),
+  iff(Sigs has "PrivPod", "Privileged or host-access pod created in AKS", iff(Sigs has "RefusedPod", "Privileged or host-access pod creation refused or without a success response in AKS", "Sensitive Azure resource actions (RBAC, listKeys, RunCommand or App Service)")))),
+  Action = iff(Sigs has "RefusedPod" and not(Sigs has "PrivPod"),
+  iff(L, "Nenhum pod confirmado como criado: conferir quem pediu e por quê, e revisar essa credencial", "No pod confirmed as created: check who asked and why, and review that credential"),
+  iff(L, "Confirmar autorização da mudança; se indevida, revogar credencial do ator, restaurar diagnostic settings/RBAC e rotacionar chaves de storage", "Confirm change authorization; if unauthorized, revoke actor credential, restore diagnostics/RBAC and rotate storage keys")),
   Evidence = strcat("Ops=", tostring(Ops), "; Targets=", tostring(Targets)),
   LastSeen,
   Events,
@@ -137,5 +140,5 @@ incidentConfiguration:
     groupByCustomDetails: []
 suppressionEnabled: false
 suppressionDuration: '5h'
-version: '3.4.2'
+version: '3.5.0'
 kind: Scheduled

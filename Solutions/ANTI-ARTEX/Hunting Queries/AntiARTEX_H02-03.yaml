@@ -44,13 +44,13 @@ query: |-
       (AppServiceHTTPLogs
           | where TimeGenerated > ago(Lookback)
           | project Time = TimeGenerated, Caller = tostring(CIp), Method = toupper(tostring(CsMethod)), Stem = tostring(CsUriStem),
-                    Query = tostring(CsUriQuery), Code = toint(ScStatus), Host = tostring(_ResourceId), Src = "AppServiceHTTPLogs"),
+                    Query = tostring(CsUriQuery), Code = toint(ScStatus), Host = tostring(column_ifexists("_ResourceId", "")), Src = "AppServiceHTTPLogs"),
       (datatable(Time:datetime, Caller:string, Method:string, Stem:string, Query:string, Code:int, Host:string, Src:string)[]);
   let Apim = union isfuzzy=true
       (ApiManagementGatewayLogs
           | where TimeGenerated > ago(Lookback)
           | project Time = TimeGenerated, Caller = tostring(CallerIpAddress), Method = toupper(tostring(Method)), Stem = tostring(parse_url(tostring(Url)).Path),
-                    Query = "", Code = toint(ResponseCode), Host = tostring(_ResourceId), Src = "ApiManagementGatewayLogs"),
+                    Query = "", Code = toint(ResponseCode), Host = tostring(column_ifexists("_ResourceId", "")), Src = "ApiManagementGatewayLogs"),
       (datatable(Time:datetime, Caller:string, Method:string, Stem:string, Query:string, Code:int, Host:string, Src:string)[]);
   let EdgeAccess = union isfuzzy=true
       (AGWAccessLogs | where TimeGenerated > ago(Lookback) | project Time = TimeGenerated, Ip = tostring(column_ifexists("ClientIp", "")), Src = "AGWAccessLogs"),
@@ -292,4 +292,4 @@ query: |-
   union Output, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | sort by DetectionTimeUtc desc
-version: '3.4.2'
+version: '3.5.0'

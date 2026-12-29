@@ -65,7 +65,7 @@ query: |-
                  Parent = coalesce(tolower(tostring(InitiatingProcessFileName)), "(unknown)"), Child = coalesce(tolower(tostring(FileName)), "(unknown)")),
       (SecurityEvent
        | where TimeGenerated >= ago(Lookback) and EventID == 4688
-       | project Sensor = "SecurityEvent4688", DevId = tolower(tostring(SourceComputerId)), DevName = tolower(tostring(Computer)), EventId = tostring(EventRecordId),
+       | project Sensor = "SecurityEvent4688", DevId = tolower(tostring(SourceComputerId)), DevName = tolower(tostring(Computer)), EventId = tostring(column_ifexists("EventRecordId", "")),
                  EventTime = TimeGenerated,
                  Parent = coalesce(tolower(tostring(split(ParentProcessName, @"\")[-1])), "(unknown)"), Child = coalesce(tolower(tostring(split(NewProcessName, @"\")[-1])), "(unknown)"));
   //
@@ -185,4 +185,4 @@ query: |-
   union Findings, CoverageRow
   | order by case(Priority == "Coverage", 2, 1) asc, IqrRatio asc, Events desc
   | take 200
-version: '3.4.2'
+version: '3.5.0'

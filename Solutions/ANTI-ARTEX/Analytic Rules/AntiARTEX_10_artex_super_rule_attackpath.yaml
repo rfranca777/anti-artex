@@ -84,11 +84,12 @@ query: |-
   |where isnotempty(Band)
   |summarize F=min(F),LastSeen=max(LastSeen),Events=sum(Ev),O=max(ON),Band=take_any(Band),Med=min(Med),Cv=min(Cv),I=max(I) by EK,Pl
   |project Priority='P2',Affected=EK,Finding=strcat('Cadence (',Band,', Med=',Med,'s, CV=',Cv,', Objs=',O,')'),Action='Verify',Evidence=strcat('Band=',Band,';Pl=',Pl),LastSeen,Events,F,I;
-  let P2=HP|where Proc in (Tools) or Cli or Cmd matches regex NoiseRx or Cmd matches regex ArtRx or Cmd matches regex SlpRx|extend W15=bin(T,15m)
+  let PW=HP|where Proc in (Tools) or Cli or Cmd matches regex NoiseRx or Cmd matches regex ArtRx or Cmd matches regex SlpRx|extend W15=bin(T,15m)
   |summarize LastSeen=max(T),Ev=count(),TN=dcountif(Proc,Proc in (Tools)),C=countif(Cli)>0,N=countif(Cmd matches regex NoiseRx and Proc in (Tools))>0,A=countif(Cmd matches regex ArtRx)>0,Slp=countif(Cmd matches regex SlpRx),DC=dcount(substring(Cmd,0,100)),TS=make_set_if(Proc,Proc in (Tools),8),I=max(I) by K,W15
   |where A or N or (C and TN>=2) or TN>=4 or (Slp>=2 and TN>=2 and DC>=3)
-  |summarize LastSeen=max(LastSeen),Events=sum(Ev),MaxTN=max(TN),C=countif(C)>0,N=countif(N)>0,A=countif(A)>0,TS=make_set(TS,8),I=max(I) by K
-  |project Priority=iff(A or (C and MaxTN>=2) or (N and MaxTN>=2),'P1','P2'),Affected=K,Finding=strcat('Host burst/artifact (tools=',MaxTN,',noise=',N,',art=',A,',cli=',C,')'),Action='Isolate, audit creds',Evidence=strcat('Tools=',tostring(TS)),LastSeen,Events,I;
+  |extend H=A or (C or N) and TN>=2;
+  let P2=PW|sort by K asc,H desc,TN desc,W15 desc|where K!=prev(K,1,'')|join kind=inner(PW|summarize LS=max(LastSeen),Events=sum(Ev),J=max(I) by K) on K
+  |project Priority=iff(H,'P1','P2'),Affected=K,Finding=strcat('Host burst/artifact (tools=',TN,',noise=',N,',art=',A,',cli=',C,')'),Action='Isolate, audit creds',Evidence=strcat('Tools=',tostring(TS),';At=',W15),LastSeen=LS,Events,I=J;
   let LNet=union isfuzzy=true
   (datatable(T:datetime,Host:string,DH:string,DP:int,I:datetime)[]),
   (DeviceNetworkEvents|where TimeGenerated>=T0|extend DH=tolower(coalesce(RemoteUrl,RemoteIP)),DP=toint(RemotePort)|where DH matches regex LlmRx or DP==11434|project T=TimeGenerated,Host=tolower(DeviceName),DH,DP,I=ingestion_time()),
@@ -156,5 +157,5 @@ incidentConfiguration:
     groupByCustomDetails: []
 suppressionEnabled: false
 suppressionDuration: '2h'
-version: '3.4.2'
+version: '3.5.0'
 kind: Scheduled

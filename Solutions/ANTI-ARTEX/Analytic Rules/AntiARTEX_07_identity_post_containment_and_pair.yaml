@@ -1,6 +1,6 @@
 id: '6d7216e5-8325-5121-bca7-fd522ece1e4d'
 name: 'ANTI-ARTEX: Entra ID post-containment use, CredentialPlusRole <= 60m and Device Code'
-description: 'Detects confirmed identity activity after containment/revocation (+2m), Entra ID credential added then privileged role granted on the same object within 60 minutes (other order or object is a P2 lead), and Device Code Flow sign-in (P1 only with a risk signal). PT-BR: Detecta atividade de identidade confirmada após containment/revogação (+2m), credencial adicionada no Entra ID e depois role privilegiada concedida no mesmo objeto em até 60 minutos (outra ordem ou outro objeto é pista P2) e sign-in por Device Code Flow (P1 só com sinal de risco).'
+description: 'Detects confirmed identity activity after containment/revocation (+2m), Entra ID credential added then privileged role granted on the same object id within 60 minutes (other order or object, or only the same name, is a P2 lead), and Device Code Flow sign-in (P1 only with a risk signal). PT-BR: Detecta atividade de identidade confirmada após containment/revogação (+2m), credencial adicionada no Entra ID e depois role privilegiada concedida no mesmo ID de objeto em até 60 minutos (outra ordem, outro objeto ou só o mesmo nome é pista P2) e sign-in por Device Code Flow (P1 só com sinal de risco).'
 severity: High
 status: Available
 requiredDataConnectors:
@@ -36,7 +36,7 @@ query: |-
   | summarize RevokeIng = min(RevokeIng) by RevokeTime, TargetUpn, RevokeOp;
   let SecretReads = union isfuzzy=true
     (datatable(TargetUpn:string, SecretReads:long)[]),
-    (AzureDiagnostics | where TimeGenerated >= ago(Lookback) and ResourceProvider == "MICROSOFT.KEYVAULT" and OperationName in~ ("SecretGet", "KeyGet", "CertificateGet") and toint(httpStatusCode_d) between (200 .. 299) | summarize SecretReads = count() by TargetUpn = tolower(tostring(identity_claim_upn_s)) | where isnotempty(TargetUpn));
+    (AzureDiagnostics | where TimeGenerated >= ago(Lookback) and ResourceProvider == "MICROSOFT.KEYVAULT" and OperationName in~ ("SecretGet", "KeyGet", "CertificateGet") and toint(column_ifexists("httpStatusCode_d", 0)) between (200 .. 299) | summarize SecretReads = count() by TargetUpn = tolower(tostring(column_ifexists("identity_claim_upn_s", ""))) | where isnotempty(TargetUpn));
   let C_PostContainment = union isfuzzy=true
     (datatable(UseTime:datetime, TargetUpn:string, Ip:string, Detail:string, Ing:datetime)[]),
     (SigninLogs | where TimeGenerated >= ago(Lookback) and ResultType == "0" | project UseTime = TimeGenerated, TargetUpn = tolower(UserPrincipalName), Ip = IPAddress, Detail = strcat("SigninLogs ", AppDisplayName), Ing = ingestion_time()),
@@ -59,14 +59,14 @@ query: |-
   let C_CredPlusRole = HrChanges | where Stage == "Credential" and Succeeded | project Actor, CredKey = Key, CredAt = TimeGenerated, CredIng = Ing
   | join kind=inner (HrChanges | where Stage == "RoleOrPermission" and Succeeded | project Actor, RoleKey = Key, RoleAt = TimeGenerated, RoleIng = Ing) on Actor
   | where abs(datetime_diff('minute', RoleAt, CredAt)) <= 60
-  // Linked: same object, credential first, then role or permission.
-  | extend Linked = isnotempty(CredKey) and CredKey != "name:" and CredKey == RoleKey and RoleAt >= CredAt
+  // Linked: same object id (a name match is only a lead), credential first, then role or permission.
+  | extend Linked = isnotempty(CredKey) and CredKey !startswith "name:" and CredKey == RoleKey and RoleAt >= CredAt
   | summarize LastSeen = max(max_of(CredAt, RoleAt)), FirstSeen = min(min_of(CredAt, RoleAt)), Events = dcount(strcat(CredAt, '|', RoleAt)), Ing = max(max_of(CredIng, RoleIng)) by Actor, Linked
   | extend SpanMinutes = datetime_diff('minute', LastSeen, FirstSeen)
   | project Ing, Priority = iff(Linked, "P1", "P2"), AccountName = Actor, IpAddr = "", Finding = iff(Linked, strcat("High-risk Entra ID pair: credential then role on the same object within ", SpanMinutes, " min"), strcat("Credential and role changes by one actor without a proven link within ", SpanMinutes, " min")), Action = iff(Linked, "Revoke actor sessions and remove unapproved credentials and roles immediately", "Review both changes; no shared object or order was proven"), Evidence = strcat("CredentialPlusRole=", Linked, "; SpanMinutes=", SpanMinutes), LastSeen, Events, Area = "Identity (Entra ID)", WhereToLook = "Identity & CI/CD (CredentialPlusRole <= 60m)";
   let C_DeviceCode = union isfuzzy=true
     (datatable(TimeGenerated:datetime, UserPrincipalName:string, IPAddress:string, Risky:bool, Ing:datetime)[]),
-    (SigninLogs | where TimeGenerated >= ago(Lookback) and AuthenticationProtocol == "deviceCode" and ResultType == "0" | project TimeGenerated, UserPrincipalName, IPAddress, Risky = tostring(column_ifexists("RiskLevelDuringSignIn", "")) in~ ("medium", "high") or tostring(column_ifexists("RiskState", "")) in~ ("atRisk", "confirmedCompromised"), Ing = ingestion_time())
+    (SigninLogs | where TimeGenerated >= ago(Lookback) and column_ifexists("AuthenticationProtocol", "") == "deviceCode" and ResultType == "0" | project TimeGenerated, UserPrincipalName, IPAddress, Risky = tostring(column_ifexists("RiskLevelDuringSignIn", "")) in~ ("medium", "high") or tostring(column_ifexists("RiskState", "")) in~ ("atRisk", "confirmedCompromised"), Ing = ingestion_time())
   | summarize Ing = min(Ing) by TimeGenerated, UserPrincipalName, IPAddress, Risky
   // Risky and risk-free sign-ins are separate findings, so old risk never hides a new lead.
   | summarize Ing = max(Ing), LastSeen = max(TimeGenerated), Events = count(), Ips = make_set(IPAddress, 5) by UserPrincipalName, Risky
@@ -107,5 +107,5 @@ incidentConfiguration:
     groupByCustomDetails: []
 suppressionEnabled: false
 suppressionDuration: '2h'
-version: '3.4.2'
+version: '3.5.0'
 kind: Scheduled

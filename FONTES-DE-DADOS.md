@@ -37,7 +37,7 @@ union withsource=Tabela isfuzzy=true CommonSecurityLog, Syslog, W3CIISLog, Secur
 | summarize Linhas = count(), UltimoRegistro = max(TimeGenerated) by Tabela
 ```
 
-Tabela que não aparece no resultado não recebeu dados no último dia. As detecções que dependem dela ficam em silêncio, o que não é o mesmo que estar limpo.
+Esta consulta confere só essas sete tabelas; a que faltar no resultado não recebeu dados no último dia. As detecções que dependem dela ficam em silêncio, o que não é o mesmo que estar limpo. Para outras fontes, como os logs do Graph ou o EASM, rode com os nomes das tabelas delas.
 
 ## A. CEF ou syslog
 
@@ -141,4 +141,3 @@ Com linhas fictícias nesses dois adaptadores, num workspace de demonstração d
 |---|---|
 | Um painel ou consulta diz que não há dados | A tabela falta ou está vazia: confira o conector e o nome da tabela |
 | Uma regra nunca alerta | Rode a consulta dela em **Logs**; confira as colunas no passo 4 do caminho A e os tipos do adaptador |
-| A Content hub mostra a solução como DEPRECATED e "No items" | Ela não está no catálogo da Microsoft; o conteúdo está instalado. Veja [a página inicial](LEIA-ME.md#a-content-hub-mostra-deprecated-ou-no-items) |

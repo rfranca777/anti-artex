@@ -177,7 +177,7 @@ query: |-
        | where TimeGenerated >= ago(Lookback) and tostring(column_ifexists("RiskEventTypes_V2", "")) has_any ("anomalousToken", "tokenIssuerAnomaly") and tolower(tostring(column_ifexists("RiskState", ""))) !in ("remediated", "dismissed", "confirmedsafe", "none")
        | mv-expand Risk = dynamic(["anomalousToken", "tokenIssuerAnomaly"]) to typeof(string)
        | where tostring(column_ifexists("RiskEventTypes_V2", "")) has Risk
-       | extend RiskK = tolower(Risk)
+       | extend RiskK = tolower(Risk), OriginalRequestId = tostring(column_ifexists("OriginalRequestId", ""))
        | join kind=leftanti ResolvedIds on $left.CorrelationId == $right.RK and $left.RiskK == $right.RiskK
        | join kind=leftanti ResolvedIds on $left.OriginalRequestId == $right.RK and $left.RiskK == $right.RiskK
        | project TimeGenerated, Upn = tolower(tostring(UserPrincipalName)), ObjId = tolower(tostring(column_ifexists("UserId", ""))), Ip = tostring(IPAddress), Risk)
@@ -216,4 +216,4 @@ query: |-
   union isfuzzy=true BranchA, BranchB, BranchC, BranchD
   | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, LastSeen desc
   | take 100
-version: '3.4.2'
+version: '3.5.0'

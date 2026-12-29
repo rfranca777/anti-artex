@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "3.4.2",
+  "version": "3.5.0",
   "scenarios": [
     {
       "id": "S01",
@@ -8484,6 +8484,129 @@
               "pt": "Não entra no workspace; consulta no advanced hunting",
               "en": "Not ingested into the workspace; query it in advanced hunting",
               "url": "https://learn.microsoft.com/en-us/azure/sentinel/connect-microsoft-365-defender"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S19",
+      "name": "Microsoft Graph API: abuso por aplicativos, secrets novos e revogação",
+      "nameEn": "Microsoft Graph API: abuse by applications, new secrets and revocation",
+      "rules": [
+        "12",
+        "13",
+        "14",
+        "15"
+      ],
+      "hunts": [
+        "19_graph_app_usage"
+      ],
+      "xdrHunts": [],
+      "workbookTabs": [],
+      "defender": [],
+      "note": "Precisa do MicrosoftGraphActivityLogs no diagnostic setting do Entra (Entra ID P1 ou P2) e do AuditLogs. A revogação é um playbook que o analista roda no incidente.",
+      "noteEn": "Needs MicrosoftGraphActivityLogs in the Entra diagnostic setting (Entra ID P1 or P2) and AuditLogs. Revocation is a playbook the analyst runs on the incident.",
+      "sources": [
+        {
+          "table": "AADServicePrincipalSignInLogs",
+          "connectors": [
+            "Microsoft Entra ID (AzureActiveDirectory)"
+          ],
+          "schema": "https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/aadserviceprincipalsigninlogs",
+          "license": [
+            {
+              "pt": "Sign-in logs exigem Entra ID P1 ou P2; os outros tipos aceitam qualquer licença",
+              "en": "Sign-in logs require Entra ID P1 or P2; the other types work with any license",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/connect-azure-active-directory"
+            }
+          ],
+          "scope": [
+            "Tenant: diagnostic setting do Entra ID para o workspace"
+          ],
+          "scopeEn": [
+            "Tenant: Entra ID diagnostic setting to the workspace"
+          ],
+          "latency": [
+            {
+              "pt": "não comprovada em regime; a primeira configuração pode levar dias",
+              "en": "not confirmed in steady state; the first setup can take days",
+              "url": "https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-log-latency"
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Ingestão cobrada; Microsoft 365 E5/E7 tem franquia para sign-in logs e audit logs",
+              "en": "Ingestion is billed; Microsoft 365 E5/E7 includes a data grant for sign-in and audit logs",
+              "url": "https://azure.microsoft.com/en-us/pricing/offers/sentinel-microsoft-365-offer"
+            }
+          ]
+        },
+        {
+          "table": "AuditLogs",
+          "connectors": [
+            "Microsoft Entra ID (AzureActiveDirectory)"
+          ],
+          "schema": "https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs",
+          "license": [
+            {
+              "pt": "Sign-in logs exigem Entra ID P1 ou P2; os outros tipos aceitam qualquer licença",
+              "en": "Sign-in logs require Entra ID P1 or P2; the other types work with any license",
+              "url": "https://learn.microsoft.com/en-us/azure/sentinel/connect-azure-active-directory"
+            }
+          ],
+          "scope": [
+            "Tenant: diagnostic setting do Entra ID para o workspace"
+          ],
+          "scopeEn": [
+            "Tenant: Entra ID diagnostic setting to the workspace"
+          ],
+          "latency": [
+            {
+              "pt": "não comprovada em regime; a primeira configuração pode levar dias",
+              "en": "not confirmed in steady state; the first setup can take days",
+              "url": "https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-log-latency"
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Ingestão cobrada; Microsoft 365 E5/E7 tem franquia para sign-in logs e audit logs",
+              "en": "Ingestion is billed; Microsoft 365 E5/E7 includes a data grant for sign-in and audit logs",
+              "url": "https://azure.microsoft.com/en-us/pricing/offers/sentinel-microsoft-365-offer"
+            }
+          ]
+        },
+        {
+          "table": "MicrosoftGraphActivityLogs",
+          "connectors": [
+            "Microsoft Entra ID (AzureActiveDirectory)"
+          ],
+          "schema": "https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/microsoftgraphactivitylogs",
+          "license": [
+            {
+              "pt": "Entra ID P1 ou P2 e categoria própria no diagnostic setting do Entra",
+              "en": "Entra ID P1 or P2 and its own category in the Entra diagnostic setting",
+              "url": "https://learn.microsoft.com/en-us/graph/microsoft-graph-activity-logs-overview"
+            }
+          ],
+          "scope": [
+            "Tenant: diagnostic setting do Entra ID para o workspace"
+          ],
+          "scopeEn": [
+            "Tenant: Entra ID diagnostic setting to the workspace"
+          ],
+          "latency": [
+            {
+              "pt": "não comprovada em regime; a primeira configuração pode levar dias",
+              "en": "not confirmed in steady state; the first setup can take days",
+              "url": "https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-log-latency"
+            }
+          ],
+          "cost": [
+            {
+              "pt": "Ingestão cobrada; Microsoft 365 E5/E7 tem franquia para sign-in logs e audit logs",
+              "en": "Ingestion is billed; Microsoft 365 E5/E7 includes a data grant for sign-in and audit logs",
+              "url": "https://azure.microsoft.com/en-us/pricing/offers/sentinel-microsoft-365-offer"
             }
           ]
         }

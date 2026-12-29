@@ -26,6 +26,7 @@ query: |-
   // Column names with the _s and _t suffixes, as in https://github.com/Azure/MDEASM-Solutions; names without suffix are
   // also read. Exploited CVEs: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
   let EasmWindow = 35d;
+  let EasmSettle = 6h;
   let RiskPorts = dynamic([21, 22, 23, 135, 139, 389, 445, 636, 1433, 1521, 2375, 2376, 3306, 3389, 5432, 5900, 5985, 5986, 6379, 9200, 10250, 27017]);
   let Kev = externaldata(CveId:string, Vendor:string, Product:string, VulnName:string, Added:datetime)
       [h@"https://www.cisa.gov/sites/default/files/csv/known_exploited_vulnerabilities.csv"]
@@ -66,7 +67,12 @@ query: |-
       | project Source, Workspace, Snapshot, Ingest, Asset, AssetType, Reason, Detail, Port, KevAdded = Added);
   // Each table is compared with its own previous export; the first export seen is the baseline, not a new exposure.
   let LatestExport = EasmRaw | summarize Latest = max(Snapshot) by Source, Workspace;
-  let PreviousExport = EasmRaw | join kind=inner LatestExport on Source, Workspace | where Snapshot < Latest | summarize Previous = max(Snapshot) by Source, Workspace;
+  // PreviousReady: the previous export counts as complete EasmSettle after its first rows arrive, so a partial one never
+  // makes an old exposure look new; a comparison that becomes possible late still alerts once.
+  let PreviousExport = EasmRaw | join kind=inner LatestExport on Source, Workspace | where Snapshot < Latest
+      | summarize Ready = min(Ingest) + EasmSettle by Source, Workspace, Snapshot
+      | summarize arg_max(Snapshot, Ready) by Source, Workspace
+      | project Source, Workspace, Previous = Snapshot, PreviousReady = Ready;
   let SeenBefore = EasmReasons | join kind=inner PreviousExport on Source, Workspace | where Snapshot == Previous | distinct Source, Workspace, Asset, Reason, Detail | extend Seen = true;
   let Exposure = materialize(EasmReasons
       | join kind=inner LatestExport on Source, Workspace
@@ -75,7 +81,7 @@ query: |-
       | join kind=leftouter SeenBefore on Source, Workspace, Asset, Reason, Detail
       | join kind=leftouter PreviousExport on Source, Workspace
       | extend IsNew = isnull(Seen) and isnotnull(Previous)
-      | project Source, Workspace, Snapshot, Ingest, Asset, AssetType, Reason, Detail, Port, KevAdded, IsNew);
+      | project Source, Workspace, Snapshot, Ingest, Asset, AssetType, Reason, Detail, Port, KevAdded, IsNew, PreviousReady);
   let L = ("en" == "pt");
   let Windows = Exposure
       | summarize Reasons = make_set(Reason, 5), Details = make_set(Detail, 10), Ports = make_set_if(Port, isnotnull(Port), 20),
@@ -120,13 +126,13 @@ query: |-
       | project Rank, Priority, Asset, AssetType, Reasons, Details, Ports, ExploitedCves, Findings, NewSincePrevious,
           WafHits = coalesce(WafHits, long(0)), WafSources = coalesce(WafSources, long(0)), FirewallSources = coalesce(FirewallSources, long(0)), Action, LastExport, Workspace;
   let Status = EasmRaw
-      | summarize Exports = dcount(Snapshot), LastExport = max(Snapshot) by Source
-      | project Rank = 9, Priority = "INFO", Asset = strcat("EASM data: ", Source), LastExport,
+      | summarize Exports = dcount(Snapshot), LastExport = max(Snapshot) by Source, Workspace
+      | project Rank = 9, Priority = "INFO", Asset = strcat("EASM data: ", Source, iff(isnotempty(Workspace), strcat(" (", Workspace, ")"), "")), Workspace, LastExport, Exports,
           Action = iff(Exports < 2, iff(L, "Só a baseline: exposição nova aparece a partir da segunda exportação", "Baseline only: new exposure shows from the second export"), strcat(Exports, iff(L, " exportações em 35 dias", " exports in 35 days")));
-  let NoData = print Rank = 9, Priority = "INFO", Asset = "EASM data",
+  let NoData = print Rank = 9, Priority = "INFO", Asset = "EASM data", Exports = long(0),
           Action = iff(L, "Sem dados do Defender EASM em 35 dias: exposição desconhecida, não limpa. Crie a conexão de dados (ativos e insights, diária ou semanal)", "No Defender EASM data in 35 days: exposure is unknown, not clean. Add a data connection (asset data and insights, daily or weekly)")
       | where toscalar(EasmRaw | count) == 0;
   union Results, Status, NoData
   | order by Rank asc, WafHits desc, ExploitedCves desc, Findings desc
   | project-away Rank
-version: '3.4.2'
+version: '3.5.0'

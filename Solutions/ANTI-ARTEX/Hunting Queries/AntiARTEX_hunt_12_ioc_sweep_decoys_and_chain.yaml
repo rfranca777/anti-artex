@@ -47,8 +47,9 @@ query: |-
   // ARTEX v8.0 - Hunt 12: Watchlist IOC Sweep (Never P1 Alone), Decoy Touch (Always P1), and Multi-Stage Attack Chain
   // Policy (ADR-0002, T5 / R1-02):
   // - Network/domain/hash IOC hits from ARTEX_IOCs enforce ValidUntil and NEVER escalate to P1 without independent corroboration.
-  // - Decoy touches from ARTEX_Decoys are P1 (nobody legitimate should ever touch a decoy); a decoy route seen only
-  //   in a command line, with no web request, is a P2 lead.
+  // - Decoy touches from ARTEX_Decoys are P1 (nobody legitimate should ever touch a decoy); a url decoy with a host counts
+  //   only on that host. A decoy route seen only in a command line, with no web request, or a url decoy path in a web log
+  //   without host name (csHost), is a P2 lead.
   // - Multi-stage chain from one source IP within ChainMinutes: >= 4 stages with one identity and in order = P1, otherwise P2.
   //
   let Lookback = 24h;
@@ -62,25 +63,30 @@ query: |-
   | where isnotempty(SearchKey);
   let Decoys = coalesce(toscalar(DecoyList | summarize make_set(SearchKey, 1000)), dynamic([]));
   let Acct = coalesce(toscalar(DecoyList | where Kind !in ("url", "path", "route", "host") and (Kind != "" or not(SearchKey startswith "/")) | summarize make_set(SearchKey, 1000)), dynamic([]));
-  let Web = DecoyList | where Kind in ("url", "path", "route", "") | extend K = iff(SearchKey has "://", extract(@"://[^/]+([^?#]+)", 1, SearchKey), SearchKey) | where isnotempty(K);
+  // A url decoy with a host matches only that host; a web line without host name is a lead.
+  let Web = DecoyList | where Kind in ("url", "path", "route", "")
+      | extend H = iff(Kind == "url", replace_regex(extract(@"^(?:[a-z][a-z0-9+.-]*://)?(?:[^/?#@]*@)?([^/?#]*)", 1, SearchKey), @"\.?(:[0-9]+)?$", ""), "")
+      | extend K = iff(SearchKey has "://" or H != "", extract(@"^(?:[a-z][a-z0-9+.-]*://)?[^/?#]*(/[^?#]*)", 1, SearchKey), SearchKey) | where isnotempty(K);
   let Routes = coalesce(toscalar(DecoyList | where Kind in ("url", "path", "route") or (Kind == "" and SearchKey startswith "/") | summarize make_set(SearchKey, 1000)), dynamic([]));
   let WebKeys = coalesce(toscalar(Web | summarize make_set(K, 1000)), dynamic([]));
   let PathKeys = coalesce(toscalar(Web | where Kind != "" or K startswith "/" | summarize make_set(K, 1000)), dynamic([]));
+  let PlainKeys = coalesce(toscalar(Web | where H == "" | summarize make_set(K, 1000)), dynamic([]));
+  let UrlKeys = coalesce(toscalar(Web | where H != "" | summarize make_set(strcat(H, "|", K), 1000)), dynamic([]));
   //
   let DecoyHits = union isfuzzy=true
-      (datatable(TimeGenerated:datetime, Decoy:string, Actor:string, Source:string)[]),
+      (datatable(TimeGenerated:datetime, Decoy:string, Actor:string, Source:string, NoHost:bool)[]),
       (SigninLogs | where TimeGenerated >= ago(Lookback) and array_length(Acct) > 0 and tolower(UserPrincipalName) in (Acct) | project TimeGenerated, Decoy = tolower(UserPrincipalName), Actor = IPAddress, Source = "SigninLogs"),
       (AuditLogs | where TimeGenerated >= ago(Lookback) and array_length(Acct) > 0 and tolower(tostring(TargetResources[0].displayName)) in (Acct) | project TimeGenerated, Decoy = tolower(tostring(TargetResources[0].displayName)), Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), "unknown"), Source = "AuditLogs"),
-      (W3CIISLog | where TimeGenerated >= ago(Lookback) and array_length(WebKeys) > 0 | extend Seg = split(tolower(csUriStem), "/"), Full = tolower(csUriStem) | mv-expand Key = WebKeys to typeof(string) | where Full == Key or (not(set_has_element(PathKeys, Key)) and set_has_element(Seg, Key)) | project TimeGenerated, Decoy = Key, Actor = cIP, Source = "W3CIISLog"),
+      (W3CIISLog | where TimeGenerated >= ago(Lookback) and array_length(WebKeys) > 0 | extend Seg = split(tolower(csUriStem), "/"), Full = tolower(csUriStem), Hst = replace_regex(tolower(tostring(column_ifexists("csHost", ""))), @"\.?(:[0-9]+)?$", "") | mv-expand Key = WebKeys to typeof(string) | where Full == Key or (not(set_has_element(PathKeys, Key)) and set_has_element(Seg, Key)) | extend Plain = set_has_element(PlainKeys, Key) | where Plain or Hst in ("", "-") or set_has_element(UrlKeys, strcat(Hst, "|", Key)) | project TimeGenerated, Decoy = Key, Actor = cIP, Source = "W3CIISLog", NoHost = not(Plain) and Hst in ("", "-")),
       (DeviceProcessEvents | where TimeGenerated >= ago(Lookback) and array_length(Decoys) > 0 and tolower(ProcessCommandLine) has_any (Decoys) | mv-expand Key = Decoys to typeof(string) | where tolower(ProcessCommandLine) has Key | project TimeGenerated, Decoy = Key, Actor = AccountName, Source = "DeviceProcessEvents");
   //
   let C_Decoy_Touch = DecoyHits
-  | summarize LastSeen = max(TimeGenerated), Events = count(), Actors = make_set(Actor, 5), Sources = make_set(Source, 5), Strong = countif(not(Source == "DeviceProcessEvents" and set_has_element(Routes, Decoy))) by Decoy
+  | summarize LastSeen = max(TimeGenerated), Events = count(), Actors = make_set(Actor, 5), Sources = make_set(Source, 5), Strong = countif(not(coalesce(NoHost, false) or (Source == "DeviceProcessEvents" and set_has_element(Routes, Decoy)))), Lead = countif(coalesce(NoHost, false)) by Decoy
   | project
       Priority = iff(Strong > 0, "P1", "P2"),
       Affected = strcat("Decoy: ", Decoy),
-      Finding = iff(Strong == 0, iff(L, "Rota decoy citada só em linha de comando, sem requisição web (pista)", "Decoy route named only in a command line, no web request (lead)"), iff(L, "Toque confirmado em conta, host ou rota decoy (ARTEX_Decoys)", "Confirmed interaction with decoy account, host or URL (ARTEX_Decoys)")),
-      Action = iff(L, "Iniciar resposta a incidente imediatamente: isolar origem/ator e rastrear toda a atividade em Investigate > Timeline", "Trigger incident response immediately: isolate source/actor and trace full activity in Investigate > Timeline"),
+      Finding = iff(Strong > 0, iff(L, "Toque confirmado em conta, host ou rota decoy (ARTEX_Decoys)", "Confirmed interaction with decoy account, host or URL (ARTEX_Decoys)"), iff(Lead > 0, iff(L, "Caminho de URL decoy requisitado, sem host no log (pista)", "Decoy URL path requested, host not logged (lead)"), iff(L, "Rota decoy citada só em linha de comando, sem requisição web (pista)", "Decoy route named only in a command line, no web request (lead)"))),
+      Action = iff(Strong == 0 and Lead > 0, iff(L, "Confirmar qual host atendeu a requisição (bindings do IIS ou log do edge) antes de agir", "Confirm which host served the request (IIS bindings or front-end logs) before acting"), iff(L, "Iniciar resposta a incidente imediatamente: isolar origem/ator e rastrear toda a atividade em Investigate > Timeline", "Trigger incident response immediately: isolate source/actor and trace full activity in Investigate > Timeline")),
       Evidence = strcat("Actors=", tostring(Actors), "; Sources=", tostring(Sources)),
       LastSeen,
       Events,
@@ -179,4 +185,4 @@ query: |-
   //
   union isfuzzy=true C_Decoy_Touch, C_Network_Ioc, C_Attack_Chain
   | order by Priority asc, LastSeen desc
-version: '3.4.2'
+version: '3.5.0'

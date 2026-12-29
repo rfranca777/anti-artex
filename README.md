@@ -22,11 +22,12 @@ flowchart LR
 
 | Content | Count | What it is for |
 |---|---|---|
-| [Analytics rules](CATALOG.md#analytics-rules) | 11 | Alerts from the first day; one option keeps only the templates. |
-| [Sentinel hunting queries](CATALOG.md#sentinel-hunting-queries) | 35 | Questions you run when you investigate. |
+| [Analytics rules](CATALOG.md#analytics-rules) | 15 | Alerts from the first day; one option keeps only the templates. |
+| [Sentinel hunting queries](CATALOG.md#sentinel-hunting-queries) | 36 | Questions you run when you investigate. |
 | [Defender XDR hunting queries](CATALOG.md#defender-xdr-hunting-queries) | 18 | The same hunts over Defender data, in Advanced hunting, and the intrusion graph. |
 | [Workbooks](CATALOG.md#workbooks) | 4 | Dashboards, English and Portuguese, including where the attacker aims. |
 | [Teams digest playbook](CATALOG.md#playbook-watchlists-and-detections) | 1 | Optional summary posted to a Teams channel. |
+| [Revoke application secret playbook](GRAPH-API.md#how-to-revoke) | 1 | Run by an analyst on an incident: removes the leaked application secret. |
 | [Watchlists](CATALOG.md#playbook-watchlists-and-detections) | 4 | Optional lists the queries read. Off unless you choose them. |
 | [Defender custom detections](CATALOG.md#playbook-watchlists-and-detections) | 2 | Optional, preview. Off, and created disabled. |
 
@@ -35,7 +36,7 @@ flowchart LR
 A log tells you where you were hit. [Defender EASM](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/overview) shows your organization the way the attacker sees it, so you can close the window before the shot:
 
 - **What can be hit now:** exposed assets with a CVE [known to be exploited](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), an open administration or database port or a high severity finding, with the attempts seen in your WAF and firewall logs.
-- **The alert:** a new door (compared with the previous EASM export) raises an incident.
+- **The alert:** a new door (compared with the previous EASM export) raises an incident. An export counts as complete 6 hours after its first rows arrive, so a partial one does not raise false alerts.
 - **The intrusion graph:** exposed IP and port, the machine behind them, the identities that can move from it and the critical asset they reach, with what to cut first.
 
 It needs a Defender EASM data connection to your workspace: [how to set it up](GUIDE.md#external-attack-surface-defender-easm).
@@ -53,6 +54,10 @@ Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/rfran
 ```
 
 If the EASM resource or the workspace is in another subscription, add `-EasmSubscriptionId` or `-WorkspaceSubscriptionId`.
+
+## Microsoft Graph API and application secrets
+
+Four rules watch [Microsoft Graph activity logs](https://learn.microsoft.com/en-us/graph/microsoft-graph-activity-logs-overview), Entra audit logs and service principal sign-ins: a burst of denied requests, a new secret or certificate on an application, that new credential being used from a new network, and an application reading far more sensitive data than usual. An analyst can then revoke the secret from the incident with one playbook. [What it monitors, what it needs and how to revoke](GRAPH-API.md).
 
 ## Your appliances and third-party tools
 
@@ -102,7 +107,7 @@ Keep the tables the rules read in the [Analytics tier](https://learn.microsoft.c
 
 ### Option 2: Microsoft Defender portal
 
-The Defender portal does not deploy templates. Install with option 1 or 3, then work with it here (your workspace must be connected to the Defender portal; pick it in **Workspace** at the top of the page). [About Content hub](#content-hub-shows-deprecated-or-no-items):
+The Defender portal does not deploy templates. Install with option 1 or 3, then work with it here (your workspace must be connected to the Defender portal; pick it in **Workspace** at the top of the page):
 
 | What | Where |
 |---|---|
@@ -111,7 +116,7 @@ The Defender portal does not deploy templates. Install with option 1 or 3, then 
 | Workbooks | **Dashboards & reports** > **Workbooks** > **Templates**, search `ANTI-ARTEX` |
 | Teams digest | **Automation** > **Playbook templates** |
 
-![The 11 ANTI-ARTEX analytics rules, enabled, in the Defender portal](images/defender-active-rules.png)
+![ANTI-ARTEX analytics rules, enabled, in the Defender portal](images/defender-active-rules.png)
 
 ![Hunting queries in the Defender portal](images/defender-hunting.png)
 
@@ -147,10 +152,6 @@ It installs the same as option 1, with the rules enabled. Add `EnableAnalyticsRu
 
 To remove or update it, see [update and remove](GUIDE.md#update-and-remove).
 
-## Content hub shows DEPRECATED or No items
-
-Content hub lists solutions from the Microsoft catalog, and this one is not there. After the deployment, the Azure portal can show **ANTI-ARTEX** as installed, with a **DEPRECATED** label and **No items** when you expand it; the Defender portal may not list it at all. The content is installed: check **Analytics** > **Rule templates** and **Active rules**, **Hunting** > **Queries**, **Workbooks** > **Templates** and **Automation** > **Playbook templates**, searching `ANTI-ARTEX`. Deleting the solution in Content hub removes the templates, not the active rules ([delete installed solutions](https://learn.microsoft.com/azure/sentinel/sentinel-solutions-delete)).
-
 ## How we built it
 
 **In plain words.** In late 2026, public reports described attackers using AI agent frameworks such as ARTEX: software that plans and runs an intrusion at machine speed. We did not start from a blank page. We studied those reports and the Microsoft documentation, turned the behaviors they describe into detections and hunting queries a SOC can run in Sentinel and Defender, installed them in a lab and fixed what failed there.
@@ -158,7 +159,7 @@ Content hub lists solutions from the Microsoft catalog, and this one is not ther
 **In technical terms:**
 
 - **Behavior over indicator lists:** machine cadence and tool bursts, user token replay across devices, cloud identity use after SSRF, federated credential tampering, web worker process chains and decoys.
-- **Evidence before P1:** a chain is P1 only when the same identity, process or session links it; a link by IP alone is a P2 lead.
+- **Evidence before P1:** in the attack chain rule and hunt (rule 10, hunt 16), a chain is P1 only when the same identity, process or session links it; a link by IP alone is a P2 lead. Exceptions: rule 02 links the attack marker and the secret reads by IP within 60 minutes, and the workbook conclusion and the Teams digest still show every successful Device Code sign-in and long chains linked only by IP as P1.
 - **Noise control:** a rule alerts only on evidence ingested since its previous run; watchlists describe your own egress addresses, analyst machines and decoys.
 - **Silent failures:** `union isfuzzy=true` keeps a query running when a table is missing, and also hides a broken part. We run the parts on a workspace and compare column names with the real schema; that is how we found parts that returned nothing without any error.
 - **Attack surface:** Defender EASM exposure compared export by export, exploited CVEs from CISA KEV and the Defender exposure graph, to show which open door leads to a critical asset.
@@ -185,7 +186,7 @@ Built by [@rfranca777](https://github.com/rfranca777) with GitHub Copilot agents
 | [CATALOG.md](CATALOG.md), [CATALOGO.md](CATALOGO.md) | Every rule, query and workbook, what it looks for and its file. |
 | [GUIDE.md](GUIDE.md), [GUIA.md](GUIA.md) | Noise, known limits, watchlists, playbook, detections, update and removal. |
 | [Solutions/ANTI-ARTEX/](Solutions/ANTI-ARTEX/) | The solution: the package you deploy and the source of each item. |
-| [Solutions/ANTI-ARTEX/Package/](Solutions/ANTI-ARTEX/Package/) | `mainTemplate.json` (what gets deployed), `createUiDefinition.json` (the portal form) and `3.4.2.zip` (both). |
+| [Solutions/ANTI-ARTEX/Package/](Solutions/ANTI-ARTEX/Package/) | `mainTemplate.json` (what gets deployed), `createUiDefinition.json` (the portal form) and `3.5.0.zip` (both). |
 | [Solutions/ANTI-ARTEX/ReleaseNotes.md](Solutions/ANTI-ARTEX/ReleaseNotes.md) | Version history. |
 | [coverage/](coverage/) | For each attack scenario: data source, table, license and cost. |
 | [images/](images/) | The screenshots on this page, with sample names. |

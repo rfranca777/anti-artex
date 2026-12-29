@@ -6,7 +6,7 @@
     "config": {
       "isWizard": false,
       "basics": {
-        "description": "**ANTI-ARTEX** brings the ANTI-ARTEX 8.0 community content for hunting attacks driven by AI agent frameworks such as ARTEX ([Microsoft Security Blog](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/)) to Microsoft Sentinel: analytics rule templates, hunting queries (including [Defender Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender) variants), workbooks (English and Portuguese), optional watchlists, an optional Teams digest playbook template and 2 optional Defender custom detections (preview).\n\n**External attack surface (Defender EASM):** a rule, hunting queries (including an intrusion graph in Defender Advanced Hunting) and a workbook show where an attacker can hit from outside and what to close first. Needs a [Defender EASM data connection](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections) to the workspace.\n\nAnalytics rules are created enabled (clear the option to keep templates only). Hunting queries run only when you run them, watchlists and custom detections are off unless you choose them (detections are created disabled) and the playbook is a template that creates no Logic App.\n\nNot included: data connectors, the scan script, the desktop app and any AWS or GitHub configuration. Without a watchlist, the parts that look for its entries find nothing and its filters are not applied, and a query with several sources can return partial results.\n\nCheck that the tables of each rule receive data, and watch the alert volume and cost in the first days.\n\nThis is a domain solution: it has no data connector of its own. None of the solutions below is required as a whole: install the ones for the sources you have, per category. Content that reads a source you do not have gets nothing from it.\n\n1. **Identity:** Microsoft Entra ID\n2. **Endpoint and XDR:** Microsoft Defender XDR, Windows Security Events\n3. **Email and collaboration:** Microsoft 365\n4. **Azure platform:** Azure Activity, Azure Key Vault, Azure Storage, Azure SQL Database solution for sentinel, Azure kubernetes Service, Azure Logic Apps\n5. **Web application and edge:** Azure Web Application Firewall (WAF)\n6. **Linux and third-party appliances:** Syslog, Common Event Format\n7. **Multicloud:** Amazon Web Services\n8. **Source code and pipelines:** GitHub, AzureDevOpsAuditing\n\n**Workbooks:** 4, **Analytic Rules:** 11, **Hunting Queries:** 53 (18 Defender Advanced Hunting), **Watchlists:** 4 (optional), **Playbooks:** 1 (template), **XDR Detections:** 2 (preview, optional)\n\n[Learn more about Microsoft Sentinel](https://aka.ms/azuresentinel) | [Learn more about Solutions](https://aka.ms/azuresentinelsolutionsdoc)\n\n**PT-BR:** o **ANTI-ARTEX** leva ao Microsoft Sentinel o conteúdo ANTI-ARTEX 8.0 da comunidade para hunting de ataques conduzidos por frameworks de AI agent como o ARTEX ([Microsoft Security Blog](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/)): modelos de analytics rules, hunting queries (inclusive variantes para o [advanced hunting do portal Defender](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender)), workbooks (inglês e português), watchlists opcionais, um modelo opcional de playbook com resumo no Teams e 2 custom detections opcionais do Defender (prévia).\n\n**Superfície externa (Defender EASM):** uma regra, hunting queries (inclusive um grafo de intrusão no advanced hunting do Defender) e um workbook mostram onde um atacante pode atingir de fora e o que fechar primeiro. Precisa de uma [data connection do Defender EASM](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections) para o workspace.\n\nAs analytics rules são criadas habilitadas (desmarque a opção para ficar só com os modelos). As hunting queries só rodam quando você roda, as watchlists e custom detections ficam desligadas até você escolher (as detections nascem desabilitadas) e o playbook é um modelo que não cria Logic App.\n\nFora do pacote: conectores de dados, o script de varredura, o app desktop e configurações de AWS e GitHub. Sem uma watchlist, as partes que procuram as entradas dela não acham nada e os filtros dela não são aplicados, e uma consulta com várias fontes pode devolver resultado parcial.\n\nConfira se as tabelas de cada regra recebem dados e acompanhe o volume de alertas e o custo nos primeiros dias.\n\nSolução de domínio: não traz conector de dados próprio. Nenhuma das soluções abaixo é obrigatória em conjunto: instale as das fontes que você tem, por categoria. O conteúdo que lê uma fonte que você não tem não encontra nada nela.\n\n1. **Identidade:** Microsoft Entra ID\n2. **Endpoint e XDR:** Microsoft Defender XDR, Windows Security Events\n3. **E-mail e colaboração:** Microsoft 365\n4. **Plataforma Azure:** Azure Activity, Azure Key Vault, Azure Storage, Azure SQL Database solution for sentinel, Azure kubernetes Service, Azure Logic Apps\n5. **Aplicação web e edge:** Azure Web Application Firewall (WAF)\n6. **Linux e equipamentos de terceiros:** Syslog, Common Event Format\n7. **Multicloud:** Amazon Web Services\n8. **Código e pipelines:** GitHub, AzureDevOpsAuditing\n\n**Workbooks:** 4, **Analytic Rules:** 11, **Hunting Queries:** 53 (18 do Defender Advanced Hunting), **Watchlists:** 4 (opcionais), **Playbooks:** 1 (modelo), **XDR Detections:** 2 (opcionais, em prévia)",
+        "description": "**ANTI-ARTEX** brings the ANTI-ARTEX 8.0 community content for hunting attacks driven by AI agent frameworks such as ARTEX ([Microsoft Security Blog](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/)) to Microsoft Sentinel: analytics rule templates, hunting queries (including [Defender Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender) variants), workbooks (English and Portuguese), optional watchlists, optional playbook templates (Teams digest and application secret revocation) and 2 optional Defender custom detections (preview).\n\n**External attack surface (Defender EASM):** a rule, hunting queries (including an intrusion graph in Defender Advanced Hunting) and a workbook show where an attacker can hit from outside and what to close first. Needs a [Defender EASM data connection](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections) to the workspace.\n\n**Microsoft Graph API:** rules for bursts of denied requests, new application secrets or certificates, a new credential used from a new network and unusual reading of sensitive data, a hunting query of Graph use by application and a playbook that an analyst runs on an incident to revoke the new secret. Needs [Microsoft Graph activity logs](https://learn.microsoft.com/en-us/graph/microsoft-graph-activity-logs-overview) (Microsoft Entra ID P1 or P2), AuditLogs and service principal sign-in logs.\n\nAnalytics rules are created enabled (clear the option to keep templates only). Hunting queries run only when you run them, watchlists and custom detections are off unless you choose them (detections are created disabled) and the playbooks are templates that create no Logic App.\n\nNot included: data connectors, the scan script, the desktop app and any AWS or GitHub configuration. Without a watchlist, the parts that look for its entries find nothing and its filters are not applied, and a query with several sources can return partial results.\n\nCheck that the tables of each rule receive data, and watch the alert volume and cost in the first days.\n\nThis is a domain solution: it has no data connector of its own. None of the solutions below is required as a whole: install the ones for the sources you have, per category. Content that reads a source you do not have gets nothing from it.\n\n1. **Identity:** Microsoft Entra ID\n2. **Endpoint and XDR:** Microsoft Defender XDR, Windows Security Events\n3. **Email and collaboration:** Microsoft 365\n4. **Azure platform:** Azure Activity, Azure Key Vault, Azure Storage, Azure SQL Database solution for sentinel, Azure kubernetes Service, Azure Logic Apps\n5. **Web application and edge:** Azure Web Application Firewall (WAF)\n6. **Linux and third-party appliances:** Syslog, Common Event Format\n7. **Multicloud:** Amazon Web Services\n8. **Source code and pipelines:** GitHub, AzureDevOpsAuditing\n\n**Workbooks:** 4, **Analytic Rules:** 15, **Hunting Queries:** 54 (18 Defender Advanced Hunting), **Watchlists:** 4 (optional), **Playbooks:** 2 (templates), **XDR Detections:** 2 (preview, optional)\n\n[Learn more about Microsoft Sentinel](https://aka.ms/azuresentinel) | [Learn more about Solutions](https://aka.ms/azuresentinelsolutionsdoc)\n\n**PT-BR:** o **ANTI-ARTEX** leva ao Microsoft Sentinel o conteúdo ANTI-ARTEX 8.0 da comunidade para hunting de ataques conduzidos por frameworks de AI agent como o ARTEX ([Microsoft Security Blog](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/)): modelos de analytics rules, hunting queries (inclusive variantes para o [advanced hunting do portal Defender](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-microsoft-defender)), workbooks (inglês e português), watchlists opcionais, modelos opcionais de playbook (resumo no Teams e revogação de secret de aplicativo) e 2 custom detections opcionais do Defender (prévia).\n\n**Superfície externa (Defender EASM):** uma regra, hunting queries (inclusive um grafo de intrusão no advanced hunting do Defender) e um workbook mostram onde um atacante pode atingir de fora e o que fechar primeiro. Precisa de uma [data connection do Defender EASM](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections) para o workspace.\n\n**Microsoft Graph API:** regras para burst de respostas negadas, secrets ou certificados novos em aplicativos, credencial nova usada de rede nova e leitura fora do normal de dados sensíveis, uma hunting query de uso do Graph por aplicativo e um playbook que o analista roda num incidente para revogar o secret novo. Precisa dos [Microsoft Graph activity logs](https://learn.microsoft.com/en-us/graph/microsoft-graph-activity-logs-overview) (Microsoft Entra ID P1 ou P2), do AuditLogs e dos sign-in logs de service principal.\n\nAs analytics rules são criadas habilitadas (desmarque a opção para ficar só com os modelos). As hunting queries só rodam quando você roda, as watchlists e custom detections ficam desligadas até você escolher (as detections nascem desabilitadas) e os playbooks são modelos que não criam Logic App.\n\nFora do pacote: conectores de dados, o script de varredura, o app desktop e configurações de AWS e GitHub. Sem uma watchlist, as partes que procuram as entradas dela não acham nada e os filtros dela não são aplicados, e uma consulta com várias fontes pode devolver resultado parcial.\n\nConfira se as tabelas de cada regra recebem dados e acompanhe o volume de alertas e o custo nos primeiros dias.\n\nSolução de domínio: não traz conector de dados próprio. Nenhuma das soluções abaixo é obrigatória em conjunto: instale as das fontes que você tem, por categoria. O conteúdo que lê uma fonte que você não tem não encontra nada nela.\n\n1. **Identidade:** Microsoft Entra ID\n2. **Endpoint e XDR:** Microsoft Defender XDR, Windows Security Events\n3. **E-mail e colaboração:** Microsoft 365\n4. **Plataforma Azure:** Azure Activity, Azure Key Vault, Azure Storage, Azure SQL Database solution for sentinel, Azure kubernetes Service, Azure Logic Apps\n5. **Aplicação web e edge:** Azure Web Application Firewall (WAF)\n6. **Linux e equipamentos de terceiros:** Syslog, Common Event Format\n7. **Multicloud:** Amazon Web Services\n8. **Código e pipelines:** GitHub, AzureDevOpsAuditing\n\n**Workbooks:** 4, **Analytic Rules:** 15, **Hunting Queries:** 54 (18 do Defender Advanced Hunting), **Watchlists:** 4 (opcionais), **Playbooks:** 2 (modelos), **XDR Detections:** 2 (opcionais, em prévia)",
         "subscription": {
           "resourceProviders": [
             "Microsoft.OperationalInsights",
@@ -290,7 +290,7 @@
                 "name": "analytic5-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
-                  "text": "Azure role assignments, VM RunCommand, Storage listKeys, App Service publishxml, AKS privileged pods, diagnosticSettings deletion, plus evidence-backed AWS CloudTrail/SSM/IAM persistence and High GuardDuty findings. PT-BR: Atribuições de role no Azure, VM RunCommand, listKeys de Storage, publishxml do App Service, pods privilegiados no AKS, exclusão de diagnosticSettings, além de persistence e achados High do GuardDuty com evidência em AWS CloudTrail/SSM/IAM."
+                  "text": "Azure role assignments, VM RunCommand, Storage listKeys, App Service publishxml, AKS privileged pods (P1 only with a 2xx response, otherwise P2), diagnosticSettings deletion, plus evidence-backed AWS CloudTrail/SSM/IAM persistence and High GuardDuty findings. PT-BR: Atribuições de role no Azure, VM RunCommand, listKeys de Storage, publishxml do App Service, pods privilegiados no AKS (P1 só com resposta 2xx; senão P2), exclusão de diagnosticSettings, além de persistence e achados High do GuardDuty com evidência em AWS CloudTrail/SSM/IAM."
                 }
               }
             ]
@@ -304,7 +304,7 @@
                 "name": "analytic6-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
-                  "text": "Any sign-in, audit, web or process event that touches an entry of the ARTEX_Decoys watchlist. Nobody legitimate touches a decoy, so a touch is P1. A decoy route seen only in a command line, with no web request, is a P2 lead. Empty watchlist means no decoy is monitored. PT-BR: Qualquer evento de sign-in, auditoria, web ou processo que toque uma entrada da watchlist ARTEX_Decoys. Ninguém legítimo toca um decoy, então um toque é P1. Uma rota decoy vista só em linha de comando, sem requisição web, é pista P2. Watchlist vazia significa que nenhum decoy é monitorado."
+                  "text": "Any sign-in, audit, web or process event that touches an entry of the ARTEX_Decoys watchlist. Nobody legitimate touches a decoy, so a touch is P1. A url decoy with a host counts only on that host. A decoy route seen only in a command line, with no web request, or a url decoy path in a web log without host name, is a P2 lead. Empty watchlist means no decoy is monitored. PT-BR: Qualquer evento de sign-in, auditoria, web ou processo que toque uma entrada da watchlist ARTEX_Decoys. Ninguém legítimo toca um decoy, então um toque é P1. Um decoy url com host só conta naquele host. Uma rota decoy vista só em linha de comando, sem requisição web, ou o caminho de um decoy url em log web sem nome de host, é pista P2. Watchlist vazia significa que nenhum decoy é monitorado."
                 }
               }
             ]
@@ -318,7 +318,7 @@
                 "name": "analytic7-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
-                  "text": "Detects confirmed identity activity after containment/revocation (+2m), Entra ID credential added then privileged role granted on the same object within 60 minutes (other order or object is a P2 lead), and Device Code Flow sign-in (P1 only with a risk signal). PT-BR: Detecta atividade de identidade confirmada após containment/revogação (+2m), credencial adicionada no Entra ID e depois role privilegiada concedida no mesmo objeto em até 60 minutos (outra ordem ou outro objeto é pista P2) e sign-in por Device Code Flow (P1 só com sinal de risco)."
+                  "text": "Detects confirmed identity activity after containment/revocation (+2m), Entra ID credential added then privileged role granted on the same object id within 60 minutes (other order or object, or only the same name, is a P2 lead), and Device Code Flow sign-in (P1 only with a risk signal). PT-BR: Detecta atividade de identidade confirmada após containment/revogação (+2m), credencial adicionada no Entra ID e depois role privilegiada concedida no mesmo ID de objeto em até 60 minutos (outra ordem, outro objeto ou só o mesmo nome é pista P2) e sign-in por Device Code Flow (P1 só com sinal de risco)."
                 }
               }
             ]
@@ -375,6 +375,62 @@
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Defender EASM: compared with the previous EASM export, an internet facing asset shows a new high severity finding, a newly open administration or database port or a newly detected web component CVE from the CISA list of exploited vulnerabilities; or a CVE of an already exposed component entered that list yesterday. Runs every hour, so it alerts soon after each export. Needs a daily or weekly EASM data connection with asset data and insights. The first export is the baseline, except for a CVE that CISA added the day before. PT-BR: Defender EASM: em comparação com a exportação anterior do EASM, um ativo voltado para a internet mostra um achado novo de severidade alta, uma porta de administração ou de banco de dados recém-aberta ou um componente web com CVE da lista CISA de vulnerabilidades exploradas detectado agora; ou uma CVE de um componente já exposto entrou nessa lista ontem. Roda a cada hora, então alerta logo depois de cada exportação. Precisa de uma data connection do EASM diária ou semanal, com ativos e insights. A primeira exportação é a baseline, exceto para uma CVE que a CISA incluiu no dia anterior."
+                }
+              }
+            ]
+          },
+          {
+            "name": "analytic12",
+            "type": "Microsoft.Common.Section",
+            "label": "ANTI-ARTEX: Burst of denied Microsoft Graph requests (401/403) by one identity",
+            "elements": [
+              {
+                "name": "analytic12-text",
+                "type": "Microsoft.Common.TextBlock",
+                "options": {
+                  "text": "Microsoft Graph activity logs: one identity (service principal, or user plus application) got 100 or more 401 or 403 answers in 15 minutes, as happens when a stolen secret or token is used to probe what it can reach. Medium when 5 or more different endpoints were denied, Low otherwise (more often a broken integration). Needs MicrosoftGraphActivityLogs (Microsoft Entra ID P1 or P2 and its diagnostic setting). PT-BR: Microsoft Graph activity logs: uma identidade (service principal, ou usuário mais aplicativo) recebeu 100 ou mais respostas 401 ou 403 em 15 minutos, como acontece quando um secret ou token roubado é usado para testar o que alcança. Medium quando 5 ou mais endpoints diferentes foram negados, Low nos demais casos (mais comum em integração quebrada). Precisa do MicrosoftGraphActivityLogs (Microsoft Entra ID P1 ou P2 e o diagnostic setting)."
+                }
+              }
+            ]
+          },
+          {
+            "name": "analytic13",
+            "type": "Microsoft.Common.Section",
+            "label": "ANTI-ARTEX: New secret or certificate on an application or service principal",
+            "elements": [
+              {
+                "name": "analytic13-text",
+                "type": "Microsoft.Common.TextBlock",
+                "options": {
+                  "text": "Entra audit logs: a secret or a certificate was added to an application or service principal, by a user or by another application. Each credential that the audit event describes raises one alert with the object id, object type and key id, so an analyst can revoke that secret with the ANTI-ARTEX revoke playbook. A change that cannot be read raises a different alert, without a key id, to check in AuditLogs; the playbook does not act on it. Expected automated rotation can be listed in ExpectedInitiators. Needs AuditLogs. PT-BR: AuditLogs do Entra: um secret ou um certificado foi adicionado a um aplicativo ou service principal, por um usuário ou por outro aplicativo. Cada credencial que o evento de auditoria descreve gera um alerta com o ID do objeto, o tipo do objeto e o keyId, para o analista revogar aquele secret com o playbook ANTI-ARTEX. Uma mudança que não dá para ler gera um alerta diferente, sem keyId, para conferir no AuditLogs; o playbook não age sobre ele. Rotação automática esperada pode entrar em ExpectedInitiators. Precisa de AuditLogs."
+                }
+              }
+            ]
+          },
+          {
+            "name": "analytic14",
+            "type": "Microsoft.Common.Section",
+            "label": "ANTI-ARTEX: Application reads far more sensitive Microsoft Graph data than usual",
+            "elements": [
+              {
+                "name": "analytic14-text",
+                "type": "Microsoft.Common.TextBlock",
+                "options": {
+                  "text": "Microsoft Graph activity logs: an application acting with its own identity read mail, files, sites, chats or directory objects in one hour at least 500 times and at least 3 times its highest hour of the previous 12 days. Applications seen on fewer than 7 days are not evaluated. Needs MicrosoftGraphActivityLogs (Microsoft Entra ID P1 or P2 and its diagnostic setting). PT-BR: Microsoft Graph activity logs: um aplicativo agindo com a própria identidade leu e-mail, arquivos, sites, chats ou objetos do diretório numa hora pelo menos 500 vezes e pelo menos 3 vezes a sua maior hora dos 12 dias anteriores. Aplicativos vistos em menos de 7 dias não são avaliados. Precisa do MicrosoftGraphActivityLogs (Microsoft Entra ID P1 ou P2 e o diagnostic setting)."
+                }
+              }
+            ]
+          },
+          {
+            "name": "analytic15",
+            "type": "Microsoft.Common.Section",
+            "label": "ANTI-ARTEX: New application credential used from a new network",
+            "elements": [
+              {
+                "name": "analytic15-text",
+                "type": "Microsoft.Common.TextBlock",
+                "options": {
+                  "text": "A secret or certificate added to an application or service principal in the last 7 days was used in a successful service principal sign-in from a network (/24 IPv4, /48 IPv6) that this service principal had not used before the credential existed. High when the country is new too, otherwise Medium. Without earlier sign-ins there is no alert, only the new credential rule. One alert per key, with the ids the revoke playbook needs. Needs AuditLogs and AADServicePrincipalSignInLogs. PT-BR: Um secret ou certificado adicionado a um aplicativo ou service principal nos últimos 7 dias foi usado num sign-in com sucesso de service principal a partir de uma rede (/24 IPv4, /48 IPv6) que esse service principal não usava antes de a credencial existir. High quando o país também é novo, senão Medium. Sem sign-ins anteriores não há alerta, só o da regra de credencial nova. Um alerta por chave, com os IDs que o playbook de revogação precisa. Precisa de AuditLogs e AADServicePrincipalSignInLogs."
                 }
               }
             ]
@@ -682,10 +738,24 @@
           {
             "name": "huntingquery20",
             "type": "Microsoft.Common.Section",
-            "label": "ANTI-ARTEX H01-01: Workload Identities (Service Principals & Managed Identities)",
+            "label": "ANTI-ARTEX hunt 19: Microsoft Graph use by application (volume, errors, sensitive endpoints, IPs)",
             "elements": [
               {
                 "name": "huntingquery20-text",
+                "type": "Microsoft.Common.TextBlock",
+                "options": {
+                  "text": "Data: AzureActiveDirectory (MicrosoftGraphActivityLogs). Microsoft Graph use by application: volume, errors, sensitive endpoints and IPs. PT-BR: Uso do Microsoft Graph por aplicativo: volume, erros, endpoints sensíveis e IPs."
+                }
+              }
+            ]
+          },
+          {
+            "name": "huntingquery21",
+            "type": "Microsoft.Common.Section",
+            "label": "ANTI-ARTEX H01-01: Workload Identities (Service Principals & Managed Identities)",
+            "elements": [
+              {
+                "name": "huntingquery21-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureActiveDirectory (AADManagedIdentitySignInLogs, AADServicePrincipalSignInLogs, AuditLogs, MicrosoftGraphActivityLogs); AzureActivity (AzureActivity). App accounts or managed identities signing in from new origins, then probing or changing permissions. PT-BR: Contas de aplicação ou managed identity de origem nova, depois probing ou mudança de permissão."
@@ -694,12 +764,12 @@
             ]
           },
           {
-            "name": "huntingquery21",
+            "name": "huntingquery22",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H01-02: Entra ID Distributed Spray, Device Code, CA & PIM Abuse",
             "elements": [
               {
-                "name": "huntingquery21-text",
+                "name": "huntingquery22-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureActiveDirectory (AADNonInteractiveUserSignInLogs, AuditLogs, MicrosoftGraphActivityLogs, SigninLogs); Office365 (OfficeActivity). Machine-speed password spraying, stolen Device Code sessions, Conditional Access or PIM changes. PT-BR: Password spraying em ritmo de máquina, Device Code roubado, mudanças em Conditional Access ou PIM."
@@ -708,12 +778,12 @@
             ]
           },
           {
-            "name": "huntingquery22",
+            "name": "huntingquery23",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H01-03: Hybrid Active Directory (MDI), Pre-Rotation Reuse & Azure Lighthouse",
             "elements": [
               {
-                "name": "huntingquery22-text",
+                "name": "huntingquery23-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureActiveDirectory (AADServicePrincipalSignInLogs, AuditLogs); AzureActivity (AzureActivity); MicrosoftThreatProtection (IdentityDirectoryEvents, IdentityLogonEvents, IdentityQueryEvents). Directory recon followed by abuse, old keys working after rotation, new cross-tenant delegations. PT-BR: Recon do diretório seguido de abuso, chave antiga após rotação, delegação entre tenants."
@@ -722,12 +792,12 @@
             ]
           },
           {
-            "name": "huntingquery23",
+            "name": "huntingquery24",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H02-01: NemesIIS (CVE-2026-142748) With & Without Child Process",
             "elements": [
               {
-                "name": "huntingquery23-text",
+                "name": "huntingquery24-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureActivity (AzureActivity); AzureMonitor(IIS) (W3CIISLog); MicrosoftThreatProtection (DeviceFileEvents, DeviceImageLoadEvents, DeviceNetworkEvents, DeviceProcessEvents); SecurityEvents (SecurityEvent); WindowsSecurityEvents (SecurityEvent). ASP.NET/IIS exploitation, including in-memory execution without PowerShell or cmd.exe. PT-BR: Exploitation de ASP.NET/IIS, inclusive execução em memória sem PowerShell nem cmd.exe."
@@ -736,12 +806,12 @@
             ]
           },
           {
-            "name": "huntingquery24",
+            "name": "huntingquery25",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H02-02: Post-Containment ASP.NET ViewState/machineKey & IIS Module Persistence",
             "elements": [
               {
-                "name": "huntingquery24-text",
+                "name": "huntingquery25-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureMonitor(IIS) (W3CIISLog); MicrosoftThreatProtection (DeviceFileEvents, DeviceImageLoadEvents, DeviceProcessEvents); SecurityEvents (SecurityEvent); WindowsSecurityEvents (SecurityEvent). Persistence on a patched web server through stolen machine keys or hidden IIS modules. PT-BR: Persistence em servidor já corrigido por machine key roubada ou módulo IIS oculto."
@@ -750,12 +820,12 @@
             ]
           },
           {
-            "name": "huntingquery25",
+            "name": "huntingquery26",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H02-03: Autohunt Worm, IIS Path Equivalence (CVE-2026-105519) & Direct-to-Origin",
             "elements": [
               {
-                "name": "huntingquery25-text",
+                "name": "huntingquery26-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureMonitor(IIS) (W3CIISLog); MicrosoftThreatProtection (DeviceFileEvents, DeviceNetworkEvents, DeviceProcessEvents, DeviceRegistryEvents); WAF (AGWAccessLogs, AGWFirewallLogs, AzureDiagnostics). Self-spreading IIS malware: antivirus off, internet scanning or Front Door/WAF bypass. PT-BR: Malware de IIS que se espalha: antivírus desligado, varredura ou bypass de Front Door/WAF."
@@ -764,12 +834,12 @@
             ]
           },
           {
-            "name": "huntingquery26",
+            "name": "huntingquery27",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H02-04: Linux & Non-IIS Web Servers (nginx, Apache, PHP-FPM, Tomcat, Node, Kestrel)",
             "elements": [
               {
-                "name": "huntingquery26-text",
+                "name": "huntingquery27-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: MicrosoftThreatProtection (DeviceFileEvents, DeviceInfo, DeviceNetworkEvents, DeviceProcessEvents); Syslog (Syslog); SyslogAma (Syslog). Non-IIS web servers with shell bursts, web shells, cron jobs or reverse shells. PT-BR: Servidor web fora do IIS com burst de shells, web shell, cron ou reverse shell."
@@ -778,12 +848,12 @@
             ]
           },
           {
-            "name": "huntingquery27",
+            "name": "huntingquery28",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H03-01: Key Vault, Storage & Databases (Control Plane to Data Plane Pivot)",
             "elements": [
               {
-                "name": "huntingquery27-text",
+                "name": "huntingquery28-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureActivity (AzureActivity); AzureKeyVault (KeyVaultData); AzureSql (SQLSecurityAuditEvents); AzureStorageAccount (StorageBlobLogs); WAF (AzureDiagnostics). Self-granted access or listKeys, then reading secrets, blobs or sensitive databases. PT-BR: Auto-concessão ou listKeys seguida de leitura de secrets, blobs ou bancos sensíveis."
@@ -792,12 +862,12 @@
             ]
           },
           {
-            "name": "huntingquery28",
+            "name": "huntingquery29",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H03-02: App Service Kudu/SCM, Functions, VMs, Azure Arc & IMDS/MI",
             "elements": [
               {
-                "name": "huntingquery28-text",
+                "name": "huntingquery29-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureActiveDirectory (AADManagedIdentitySignInLogs); AzureActivity (AzureActivity); AzureKeyVault (KeyVaultData); AzureLogicApps_CCP (LogicAppWorkflowRuntime); MicrosoftThreatProtection (DeviceNetworkEvents). Remote execution via Azure management (Kudu, RunCommand, Arc) and metadata token theft. PT-BR: Execução via gestão do Azure (Kudu, RunCommand, Arc) e token theft de metadata."
@@ -806,12 +876,12 @@
             ]
           },
           {
-            "name": "huntingquery29",
+            "name": "huntingquery30",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H03-03: AKS, Containers, ACR & DNS Exfiltration / Tunneling",
             "elements": [
               {
-                "name": "huntingquery29-text",
+                "name": "huntingquery30-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureActivity (AzureActivity); AzureKubernetes (AKSAudit, AKSAuditAdmin). Privileged containers, Kubernetes secrets, odd registry pulls and DNS exfiltration. PT-BR: Containers privilegiados, secrets no Kubernetes, pulls suspeitos e exfiltration por DNS."
@@ -820,12 +890,12 @@
             ]
           },
           {
-            "name": "huntingquery30",
+            "name": "huntingquery31",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H04-01: Hijacked Signed Updaters, Supply Chain (DEUTZ) & ClickFix",
             "elements": [
               {
-                "name": "huntingquery30-text",
+                "name": "huntingquery31-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: MicrosoftThreatProtection (DeviceEvents, DeviceFileCertificateInfo, DeviceFileEvents, DeviceNetworkEvents, DeviceProcessEvents, DeviceRegistryEvents). Malicious trusted updaters, ClickFix pasted commands and attempts to weaken Defender. PT-BR: Atualizador confiável malicioso, ClickFix e tentativas de enfraquecer o Defender."
@@ -834,12 +904,12 @@
             ]
           },
           {
-            "name": "huntingquery31",
+            "name": "huntingquery32",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H05-01: MDO, MDA, Exchange, SharePoint & Purview Credential Hunting",
             "elements": [
               {
-                "name": "huntingquery31-text",
+                "name": "huntingquery32-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureActiveDirectory (MicrosoftGraphActivityLogs, SigninLogs); MicrosoftThreatProtection (UrlClickEvents); Office365 (OfficeActivity). Searching mail/SharePoint for secrets, mass downloads and hidden forwarding rules. PT-BR: Busca de secrets em e-mail/SharePoint, download em massa e regras ocultas de encaminhamento."
@@ -848,12 +918,12 @@
             ]
           },
           {
-            "name": "huntingquery32",
+            "name": "huntingquery33",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H06-01: CI/CD Pipelines (GitHub / Azure DevOps OIDC) & AWS SSM Pivot",
             "elements": [
               {
-                "name": "huntingquery32-text",
+                "name": "huntingquery33-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AWS (AWSCloudTrail); AwsS3 (AWSCloudTrail); AzureActiveDirectory (AADServicePrincipalSignInLogs, AuditLogs); AzureActivity (AzureActivity); AzureDevOpsAuditLogs (AzureDevOpsAuditing); GitHubAuditBlobConnector (GitHubAuditLogsV3_CL); GitHubAuditDefinitionV2 (GitHubAuditLogsV2_CL); GitHubEcAuditLogPolling (GitHubAuditLogPolling_CL). CI/CD OIDC or Azure DevOps change then abuse, and AWS SSM pivot. GitHub logs: coverage only. PT-BR: Mudança em CI/CD OIDC ou Azure DevOps seguida de abuso, e pivot via AWS SSM."
@@ -862,12 +932,12 @@
             ]
           },
           {
-            "name": "huntingquery33",
+            "name": "huntingquery34",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H07-01: Shadow AI Agents & MCP Server Credential Access",
             "elements": [
               {
-                "name": "huntingquery33-text",
+                "name": "huntingquery34-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureActiveDirectory (AuditLogs, MicrosoftGraphActivityLogs); MicrosoftThreatProtection (DeviceNetworkEvents, DeviceProcessEvents). AI agents outside ApprovedAgentIds (no list: privileged writers and a count) and coding agents reading keys. PT-BR: AI agents fora de ApprovedAgentIds (sem lista: escrita privilegiada e contagem) e coding agent lendo chaves."
@@ -876,12 +946,12 @@
             ]
           },
           {
-            "name": "huntingquery34",
+            "name": "huntingquery35",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H08-01: Telemetry Collection Health, Ingestion Lag & Blind-Spot Audit",
             "elements": [
               {
-                "name": "huntingquery34-text",
+                "name": "huntingquery35-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureActiveDirectory (AADManagedIdentitySignInLogs, AADServicePrincipalSignInLogs, AuditLogs, MicrosoftGraphActivityLogs, SigninLogs); AzureActivity (AzureActivity); AzureMonitor(IIS) (W3CIISLog); MicrosoftThreatProtection (DeviceInfo, DeviceProcessEvents); SecurityEvents (SecurityEvent); WindowsSecurityEvents (SecurityEvent). Is every critical security table fresh and healthy? Silent is not safe. PT-BR: Cada tabela de segurança crítica está atual e saudável? Silêncio não é segurança."
@@ -890,12 +960,12 @@
             ]
           },
           {
-            "name": "huntingquery35",
+            "name": "huntingquery36",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX H08-02: Cross-Domain Machine-Speed Meta-Hunt, Post-Containment Recurrence & Decoys",
             "elements": [
               {
-                "name": "huntingquery35-text",
+                "name": "huntingquery36-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Data: AzureActiveDirectory (SigninLogs); MicrosoftThreatProtection (DeviceNetworkEvents, SecurityAlert). 3+ tactics on one entity in 30 min, returning attackers and honey account or tarpit touches. PT-BR: 3+ táticas em uma entidade em 30 min, retorno após silêncio e toque em honey account."
@@ -904,12 +974,12 @@
             ]
           },
           {
-            "name": "huntingquery36",
+            "name": "huntingquery37",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H01-01: Workload Identities (Service Principals & Managed Identities)",
             "elements": [
               {
-                "name": "huntingquery36-text",
+                "name": "huntingquery37-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: CloudAuditEvents, EntraIdSpnSignInEvents, GraphAPIAuditEvents. Defender Advanced Hunting only. App and managed identities from new origins, then probing. Tables and licenses in the query header. PT-BR: Só no Defender. Identidades de aplicação de origem nova e depois probing."
@@ -918,12 +988,12 @@
             ]
           },
           {
-            "name": "huntingquery37",
+            "name": "huntingquery38",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H01-02: Entra ID Distributed Spray, Device Code, CA & PIM Abuse",
             "elements": [
               {
-                "name": "huntingquery37-text",
+                "name": "huntingquery38-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: CloudAppEvents, EntraIdSignInEvents, ExposureGraphEdges, ExposureGraphNodes, GraphAPIAuditEvents, IdentityInfo, OAuthAppInfo. Defender Advanced Hunting only. Password spraying, Device Code theft, CA or PIM changes. Tables and licenses in the query header. PT-BR: Só no Defender. Password spraying, Device Code, mudanças em CA ou PIM."
@@ -932,12 +1002,12 @@
             ]
           },
           {
-            "name": "huntingquery38",
+            "name": "huntingquery39",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H01-03: Hybrid Active Directory (MDI), Pre-Rotation Reuse & Azure Lighthouse",
             "elements": [
               {
-                "name": "huntingquery38-text",
+                "name": "huntingquery39-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: CloudAppEvents, CloudAuditEvents, ExposureGraphEdges, ExposureGraphNodes, IdentityDirectoryEvents, IdentityLogonEvents, IdentityQueryEvents. Defender Advanced Hunting only. Directory recon then abuse; old keys after rotation. Tables and licenses in the query header. PT-BR: Só no Defender. Recon do diretório e abuso; chave antiga após rotação."
@@ -946,12 +1016,12 @@
             ]
           },
           {
-            "name": "huntingquery39",
+            "name": "huntingquery40",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H02-01: NemesIIS (CVE-2026-142748) With & Without Child Process",
             "elements": [
               {
-                "name": "huntingquery39-text",
+                "name": "huntingquery40-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: CloudAuditEvents, DeviceFileEvents, DeviceImageLoadEvents, DeviceNetworkEvents, DeviceProcessEvents, DeviceTvmSoftwareVulnerabilities, ExposureGraphNodes. Defender Advanced Hunting only. ASP.NET/IIS exploitation, including in-memory execution. Tables and licenses in the query header. PT-BR: Só no Defender. Exploitation de ASP.NET/IIS, inclusive em memória."
@@ -960,12 +1030,12 @@
             ]
           },
           {
-            "name": "huntingquery40",
+            "name": "huntingquery41",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H02-02: Post-Containment ASP.NET ViewState/machineKey & IIS Module Persistence",
             "elements": [
               {
-                "name": "huntingquery40-text",
+                "name": "huntingquery41-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: DeviceFileEvents, DeviceImageLoadEvents, DeviceProcessEvents, ExposureGraphNodes. Defender Advanced Hunting only. Persistence via stolen machine keys or hidden IIS modules. Tables and licenses in the query header. PT-BR: Só no Defender. Persistence por machine key roubada ou módulo IIS oculto."
@@ -974,12 +1044,12 @@
             ]
           },
           {
-            "name": "huntingquery41",
+            "name": "huntingquery42",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H02-03: Autohunt Worm, IIS Path Equivalence (CVE-2026-105519) & Direct-to-Origin",
             "elements": [
               {
-                "name": "huntingquery41-text",
+                "name": "huntingquery42-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: DeviceFileEvents, DeviceNetworkEvents, DeviceProcessEvents, DeviceRegistryEvents, ExposureGraphNodes. Defender Advanced Hunting only. Self-spreading IIS malware and WAF bypass. Tables and licenses in the query header. PT-BR: Só no Defender. Malware de IIS que se espalha e bypass de WAF."
@@ -988,12 +1058,12 @@
             ]
           },
           {
-            "name": "huntingquery42",
+            "name": "huntingquery43",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H02-04: Linux & Non-IIS Web Servers (nginx, Apache, PHP-FPM, Tomcat, Node, Kestrel)",
             "elements": [
               {
-                "name": "huntingquery42-text",
+                "name": "huntingquery43-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: DeviceFileEvents, DeviceInfo, DeviceNetworkEvents, DeviceProcessEvents, ExposureGraphNodes. Defender Advanced Hunting only. Shell bursts and web shells outside IIS. Tables and licenses in the query header. PT-BR: Só no Defender. Burst de shells e web shell fora do IIS."
@@ -1002,12 +1072,12 @@
             ]
           },
           {
-            "name": "huntingquery43",
+            "name": "huntingquery44",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H03-01: Key Vault, Storage & Databases (Control Plane to Data Plane Pivot)",
             "elements": [
               {
-                "name": "huntingquery43-text",
+                "name": "huntingquery44-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: CloudAuditEvents, CloudKeyVaultEvents, CloudStorageAggregatedEvents. Defender Advanced Hunting only. Self-granted access, then secrets, blobs or databases. Tables and licenses in the query header. PT-BR: Só no Defender. Auto-concessão e depois secrets, blobs ou bancos."
@@ -1016,12 +1086,12 @@
             ]
           },
           {
-            "name": "huntingquery44",
+            "name": "huntingquery45",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H03-02: App Service Kudu/SCM, Functions, VMs, Azure Arc & IMDS/MI",
             "elements": [
               {
-                "name": "huntingquery44-text",
+                "name": "huntingquery45-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: CloudAuditEvents, CloudKeyVaultEvents, DeviceNetworkEvents, EntraIdSpnSignInEvents, ExposureGraphNodes. Defender Advanced Hunting only. Azure management remote execution and metadata theft. Tables and licenses in the query header. PT-BR: Só no Defender. Execução via gestão do Azure e token theft de metadata."
@@ -1030,12 +1100,12 @@
             ]
           },
           {
-            "name": "huntingquery45",
+            "name": "huntingquery46",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H03-03: AKS, Containers, ACR & DNS Exfiltration / Tunneling",
             "elements": [
               {
-                "name": "huntingquery45-text",
+                "name": "huntingquery46-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: CloudAuditEvents, CloudDnsEvents, CloudProcessEvents. Defender Advanced Hunting only. Privileged containers, K8s secrets, DNS exfiltration. Tables and licenses in the query header. PT-BR: Só no Defender. Containers privilegiados, secrets no K8s, exfiltration DNS."
@@ -1044,12 +1114,12 @@
             ]
           },
           {
-            "name": "huntingquery46",
+            "name": "huntingquery47",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H04-01: Hijacked Signed Updaters, Supply Chain (DEUTZ) & ClickFix",
             "elements": [
               {
-                "name": "huntingquery46-text",
+                "name": "huntingquery47-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: DeviceEvents, DeviceFileCertificateInfo, DeviceFileEvents, DeviceNetworkEvents, DeviceProcessEvents, DeviceRegistryEvents, ExposureGraphNodes. Defender Advanced Hunting only. Hijacked updaters, ClickFix and Defender tampering. Tables and licenses in the query header. PT-BR: Só no Defender. Atualizador malicioso, ClickFix e tampering no Defender."
@@ -1058,12 +1128,12 @@
             ]
           },
           {
-            "name": "huntingquery47",
+            "name": "huntingquery48",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H05-01: MDO, MDA, Exchange, SharePoint & Purview Credential Hunting",
             "elements": [
               {
-                "name": "huntingquery47-text",
+                "name": "huntingquery48-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: CloudAppEvents, DataSecurityEvents, EntraIdSignInEvents, GraphAPIAuditEvents, UrlClickEvents. Defender Advanced Hunting only. Mail and SharePoint secret search and mass download. Tables and licenses in the query header. PT-BR: Só no Defender. Busca de secrets no e-mail e SharePoint e download em massa."
@@ -1072,12 +1142,12 @@
             ]
           },
           {
-            "name": "huntingquery48",
+            "name": "huntingquery49",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H06-01: CI/CD Pipelines (GitHub / Azure DevOps OIDC) & AWS SSM Pivot",
             "elements": [
               {
-                "name": "huntingquery48-text",
+                "name": "huntingquery49-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: DeviceProcessEvents, EntraIdSpnSignInEvents, ExposureGraphNodes. Defender Advanced Hunting only. Runner tokens, IMDS or SSM use, new SPN origins. Tables and licenses in the query header. PT-BR: Só no Defender. Token de runner, IMDS ou SSM e origem nova de SPN."
@@ -1086,12 +1156,12 @@
             ]
           },
           {
-            "name": "huntingquery49",
+            "name": "huntingquery50",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H07-01: Shadow AI Agents & MCP Server Credential Access",
             "elements": [
               {
-                "name": "huntingquery49-text",
+                "name": "huntingquery50-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: AgentsInfo, DeviceNetworkEvents, DeviceProcessEvents, ExposureGraphNodes, GraphAPIAuditEvents. Defender Advanced Hunting only. AI agents and coding agents reading cloud keys. Tables and licenses in the query header. PT-BR: Só no Defender. AI agents e coding agents lendo chaves de nuvem."
@@ -1100,12 +1170,12 @@
             ]
           },
           {
-            "name": "huntingquery50",
+            "name": "huntingquery51",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H08-01: Telemetry Collection Health, Ingestion Lag & Blind-Spot Audit",
             "elements": [
               {
-                "name": "huntingquery50-text",
+                "name": "huntingquery51-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: AlertEvidence, AlertInfo, CloudAuditEvents, DeviceInfo, DeviceProcessEvents, EntraIdSignInEvents, EntraIdSpnSignInEvents, ExposureGraphEdges, ExposureGraphNodes, GraphAPIAuditEvents. Defender Advanced Hunting only. Health and freshness of critical security tables. Tables and licenses in the query header. PT-BR: Só no Defender. Saúde e atualidade das tabelas críticas."
@@ -1114,12 +1184,12 @@
             ]
           },
           {
-            "name": "huntingquery51",
+            "name": "huntingquery52",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: H08-02: Cross-Domain Machine-Speed Meta-Hunt, Post-Containment Recurrence & Decoys",
             "elements": [
               {
-                "name": "huntingquery51-text",
+                "name": "huntingquery52-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: AlertEvidence, AlertInfo, DeviceNetworkEvents, EntraIdSignInEvents, ExposureGraphEdges, ExposureGraphNodes. Defender Advanced Hunting only. Several tactics per entity and honey account touches. Tables and licenses in the query header. PT-BR: Só no Defender. Várias táticas por entidade e toque em honey account."
@@ -1128,12 +1198,12 @@
             ]
           },
           {
-            "name": "huntingquery52",
+            "name": "huntingquery53",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: hunt 16: Super Behavioral Hunt: Metronomic Cadence (15s/30s/60s/300s/600s with +-25% jitter margin & anti-cron entropy filter), Agentic Host Tool Bursts &...",
             "elements": [
               {
-                "name": "huntingquery52-text",
+                "name": "huntingquery53-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: DeviceNetworkEvents, DeviceProcessEvents, ExposureGraphNodes. Defender Advanced Hunting only. Metronomic cadence, LLM failover and attack path. Tables and licenses in the query header. PT-BR: Só no Defender. Cadence metronômica, failover de LLM e Attack Path."
@@ -1142,12 +1212,12 @@
             ]
           },
           {
-            "name": "huntingquery53",
+            "name": "huntingquery54",
             "type": "Microsoft.Common.Section",
             "label": "ANTI-ARTEX XDR: hunt 18: Where the attacker aims (external exposure from Defender EASM and attempts seen)",
             "elements": [
               {
-                "name": "huntingquery53-text",
+                "name": "huntingquery54-text",
                 "type": "Microsoft.Common.TextBlock",
                 "options": {
                   "text": "Tables: DeviceInfo, DeviceTvmSoftwareVulnerabilities, EasmAssetWebComponent_CL, EasmHostAsset_CL, EasmIpAddressAsset_CL, EasmRisk_CL, ExposureGraphEdges, ExposureGraphNodes. Defender Advanced Hunting only. Intrusion graph: exposed asset, machine, identity, critical asset. Tables and licenses in the query header. PT-BR: Só no Defender. Grafo de intrusão: ativo exposto, máquina, identidade, ativo crítico."
@@ -1242,7 +1312,7 @@
             "name": "playbooks-text",
             "type": "Microsoft.Common.TextBlock",
             "options": {
-              "text": "Installs one playbook template under Automation. No Logic App is created and nothing posts until you create a playbook from it, authorize Teams and enable it. The digest runs the workbook conclusion, which did not change: every successful Device Code sign-in, and a chain of 4 or more stages linked only by IP, are still P1. PT-BR: Instala um modelo de playbook em Automation. Nenhum Logic App é criado e nada é publicado até você criar o playbook a partir dele, autorizar o Teams e habilitá-lo. O resumo roda a conclusão do workbook, que não mudou: todo sign-in bem-sucedido por Device Code, e a cadeia de 4 ou mais estágios ligada só por IP, continuam P1."
+              "text": "Installs two playbook templates under Automation. No Logic App is created: each playbook is created from its template, disabled and without permissions. The Teams digest posts nothing until you authorize Teams and enable it; it runs the workbook conclusion, which did not change: every successful Device Code sign-in, and a chain of 4 or more stages linked only by IP, are still P1. The revocation playbook acts only when an analyst runs it on an incident. PT-BR: Instala dois modelos de playbook em Automation. Nenhum Logic App é criado: cada playbook é criado a partir do modelo, desabilitado e sem permissões. O resumo no Teams não publica nada até você autorizar o Teams e habilitá-lo; ele roda a conclusão do workbook, que não mudou: todo sign-in bem-sucedido por Device Code, e a cadeia de 4 ou mais estágios ligada só por IP, continuam P1. O playbook de revogação só age quando um analista o roda num incidente."
             }
           },
           {
@@ -1270,9 +1340,23 @@
             ]
           },
           {
+            "name": "playbook2",
+            "type": "Microsoft.Common.Section",
+            "label": "ANTI-ARTEX: Revoke application secret",
+            "elements": [
+              {
+                "name": "playbook2-text",
+                "type": "Microsoft.Common.TextBlock",
+                "options": {
+                  "text": "Logic App that an analyst runs on an incident of the rules for new credentials (new credential, or new credential used from a new network): it removes exactly the client secrets named in the incident alerts (Microsoft Graph removePassword) with its managed identity and comments the result on the incident. It never deletes an application, does not remove certificates and has no automation rule: the analyst's run is the approval. Created disabled and without any permission. Access tokens already issued stay valid for 60 to 90 minutes by default. PT-BR: Logic App que o analista roda num incidente das regras de credenciais novas (credencial nova, ou credencial nova usada de rede nova): remove exatamente os client secrets citados nos alertas do incidente (removePassword do Microsoft Graph) com a própria managed identity e comenta o resultado no incidente. Nunca apaga um aplicativo, não remove certificados e não tem regra de automação: a execução pelo analista é a aprovação. Nasce desabilitado e sem nenhuma permissão. Access tokens já emitidos continuam válidos por 60 a 90 minutos por padrão."
+                }
+              }
+            ]
+          },
+          {
             "name": "DeployPlaybook",
             "type": "Microsoft.Common.CheckBox",
-            "label": "Deploy the playbook template / PT-BR: deploy do modelo de playbook",
+            "label": "Deploy the playbook templates / PT-BR: deploy dos modelos de playbook",
             "defaultValue": true,
             "toolTip": "Only the template is stored. PT-BR: Só o modelo é guardado."
           }

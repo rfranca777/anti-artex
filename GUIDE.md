@@ -2,22 +2,22 @@
 
 [Start page](README.md) | [Português (Brasil)](GUIA.md)
 
-Version 3.4.2 of a solution in the [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions) format, generated from ANTI-ARTEX 8.0. **It is not listed in the Content Hub catalog.** It is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE).
+Version 3.5.0 of a solution in the [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions) format, generated from ANTI-ARTEX 8.0. **It is not listed in the Content Hub catalog.** It is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE).
 
 ## What is included
 
 | Item | Count | Where | How it arrives |
 |---|---|---|---|
-| Analytics rules (names `ANTI-ARTEX: ...`) | 11 | [Analytic Rules](Solutions/ANTI-ARTEX/Analytic%20Rules/) | Templates and, unless you clear the option, one enabled rule per template. |
-| Sentinel hunting queries | 35 (18 from the 8.0 hunts, 16 from the suite and 1 for Defender EASM) | [Hunting Queries](Solutions/ANTI-ARTEX/Hunting%20Queries/) | Read-only hunting query templates; run or clone them. |
+| Analytics rules (names `ANTI-ARTEX: ...`) | 15 | [Analytic Rules](Solutions/ANTI-ARTEX/Analytic%20Rules/) | Templates and, unless you clear the option, one enabled rule per template. |
+| Sentinel hunting queries | 36 (18 from the 8.0 hunts, 16 from the suite, 1 for Defender EASM and 1 for Microsoft Graph) | [Hunting Queries](Solutions/ANTI-ARTEX/Hunting%20Queries/) | Read-only hunting query templates; run or clone them. |
 | Defender Advanced Hunting queries (`ANTI-ARTEX XDR`) | 18 | [Hunting Queries](Solutions/ANTI-ARTEX/Hunting%20Queries/) | Read-only hunting query templates; copy the query to Defender Advanced hunting. |
 | Workbooks (EN and PT-BR) | 4 | [Workbooks](Solutions/ANTI-ARTEX/Workbooks/) | Templates; they open in English. |
 | Watchlists | 4 | [Watchlists](Solutions/ANTI-ARTEX/Watchlists/) | **Off.** Created only if you choose them. |
-| Teams digest playbook | 1 template | [Playbooks](Solutions/ANTI-ARTEX/Playbooks/) | Template only; its Logic App is created disabled. |
+| Playbooks (Teams digest, revoke application secret) | 2 templates | [Playbooks](Solutions/ANTI-ARTEX/Playbooks/) | Templates only; each Logic App is created disabled and without permissions. |
 | Defender custom detections (preview) | 2 | [XDR Detections](Solutions/ANTI-ARTEX/XDR%20Detections/) | **Off.** If chosen, created **disabled**. |
-| Coverage by scenario | 18 scenarios | [COVERAGE.md](coverage/COVERAGE.md) | Source, schema, license, scope, latency and cost. |
+| Coverage by scenario | 19 scenarios | [COVERAGE.md](coverage/COVERAGE.md) | Source, schema, license, scope, latency and cost. |
 
-Package: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) and `3.4.2.zip` (both files), described in the [release notes](Solutions/ANTI-ARTEX/ReleaseNotes.md). 3.3.0 added watchlists, the playbook template, the Defender queries and detections and both languages, and carried the detection changes of 27 December 2026 (see [Known limits](#known-limits)); 3.3.1 removed an internal reference from a query comment, 3.3.2 fixes the deployment form in the Azure portal, 3.3.3 lets the Defender portal list rule 08, 3.4.0 adds the external attack surface content (Defender EASM) and creates the analytics rules enabled, and 3.4.1 fixes the Defender EASM priority and source filtering, runs the exposure rule every hour, starts alert titles with ANTI-ARTEX and adds the daily export script; 3.4.2 lets hunting queries run whole in the portal editors (no blank lines).
+Package: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) and `3.5.0.zip` (both files), described in the [release notes](Solutions/ANTI-ARTEX/ReleaseNotes.md). 3.3.0 added watchlists, the playbook template, the Defender queries and detections and both languages, and carried the detection changes of 27 December 2026 (see [Known limits](#known-limits)); 3.3.1 removed an internal reference from a query comment, 3.3.2 fixes the deployment form in the Azure portal, 3.3.3 lets the Defender portal list rule 08, 3.4.0 adds the external attack surface content (Defender EASM) and creates the analytics rules enabled, and 3.4.1 fixes the Defender EASM priority and source filtering, runs the exposure rule every hour, starts alert titles with ANTI-ARTEX and adds the daily export script; 3.4.2 lets hunting queries run whole in the portal editors (no blank lines); 3.5.0 adds Microsoft Graph API monitoring rules, a hunting query and a playbook that revokes application secrets.
 
 In the main workbook, the SOC tab became a card that points to the **SOC Wallboard** workbook, which has the same panels. This keeps each resource under the [1 MB limit of Azure Resource Manager](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/best-practices#template-limits); no panel left the solution.
 
@@ -140,4 +140,4 @@ Updating the solution does not fix rules or copies you already created or enable
 
 - New version: deploy the new `mainTemplate.json` again, keeping the watchlist options off (see the warning above). If you changed any of the enabled rules, or created ANTI-ARTEX rules by hand from the templates, clear `EnableAnalyticsRules` to keep your changes and avoid duplicate rules.
 - Incremental deployment [does not delete](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes) what left the package: delete removed items separately.
-- Remove: delete the rules in **Analytics** > **Active rules** (search `ANTI-ARTEX`) and the saved workbooks, watchlists, playbooks and custom detections you created. Content Hub may list the solution as installed with a DEPRECATED label and no items, because it is not in the catalog; [deleting it there](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions-delete) removes the templates, not the active rules.
+- Remove: delete the rules in **Analytics** > **Active rules** (search `ANTI-ARTEX`) and the saved workbooks, watchlists, playbooks and custom detections you created. [Deleting the solution in Content hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions-delete) removes the templates, not the active rules.

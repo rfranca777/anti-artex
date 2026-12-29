@@ -2,22 +2,22 @@
 
 [Página inicial](LEIA-ME.md) | [English](GUIDE.md)
 
-Versão 3.4.2 de uma solução no formato do [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions), gerada a partir do ANTI-ARTEX 8.0. **Não está no catálogo da Content Hub.** É um projeto da comunidade, não um produto da Microsoft, e não tem suporte oficial. Licença: [MIT](LICENSE).
+Versão 3.5.0 de uma solução no formato do [Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions), gerada a partir do ANTI-ARTEX 8.0. **Não está no catálogo da Content Hub.** É um projeto da comunidade, não um produto da Microsoft, e não tem suporte oficial. Licença: [MIT](LICENSE).
 
 ## O que vem
 
 | Item | Quantidade | Onde | Como chega |
 |---|---|---|---|
-| Analytics rules (nomes `ANTI-ARTEX: ...`) | 11 | [Analytic Rules](Solutions/ANTI-ARTEX/Analytic%20Rules/) | Modelos e, se você não desmarcar a opção, uma regra habilitada por modelo. |
-| Hunting queries do Sentinel | 35 (18 dos hunts da 8.0, 16 da suíte e 1 do Defender EASM) | [Hunting Queries](Solutions/ANTI-ARTEX/Hunting%20Queries/) | Modelos de consulta somente leitura; execute ou clone. |
+| Analytics rules (nomes `ANTI-ARTEX: ...`) | 15 | [Analytic Rules](Solutions/ANTI-ARTEX/Analytic%20Rules/) | Modelos e, se você não desmarcar a opção, uma regra habilitada por modelo. |
+| Hunting queries do Sentinel | 36 (18 dos hunts da 8.0, 16 da suíte, 1 do Defender EASM e 1 do Microsoft Graph) | [Hunting Queries](Solutions/ANTI-ARTEX/Hunting%20Queries/) | Modelos de consulta somente leitura; execute ou clone. |
 | Consultas do Defender Advanced Hunting (`ANTI-ARTEX XDR`) | 18 | [Hunting Queries](Solutions/ANTI-ARTEX/Hunting%20Queries/) | Modelos de consulta somente leitura; copie a consulta para o Advanced hunting do Defender. |
 | Workbooks (EN e PT-BR) | 4 | [Workbooks](Solutions/ANTI-ARTEX/Workbooks/) | Modelos; abrem em inglês. |
 | Watchlists | 4 | [Watchlists](Solutions/ANTI-ARTEX/Watchlists/) | **Desligadas.** Criadas só se você escolher. |
-| Playbook do resumo no Teams | 1 modelo | [Playbooks](Solutions/ANTI-ARTEX/Playbooks/) | Só o modelo; o Logic App nasce desabilitado. |
+| Playbooks (resumo no Teams, revogar secret de aplicativo) | 2 modelos | [Playbooks](Solutions/ANTI-ARTEX/Playbooks/) | Só os modelos; cada Logic App nasce desabilitado e sem permissão. |
 | Custom detections do Defender (prévia) | 2 | [XDR Detections](Solutions/ANTI-ARTEX/XDR%20Detections/) | **Desligadas.** Se escolhidas, nascem **desabilitadas**. |
-| Cobertura por cenário | 18 cenários | [COBERTURA.md](coverage/COBERTURA.md) | Fonte, esquema, licença, escopo, latência e custo. |
+| Cobertura por cenário | 19 cenários | [COBERTURA.md](coverage/COBERTURA.md) | Fonte, esquema, licença, escopo, latência e custo. |
 
-Pacote: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) e `3.4.2.zip` (os dois arquivos), descritos nas [notas de versão](Solutions/ANTI-ARTEX/ReleaseNotes.md). A 3.3.0 acrescentou watchlists, o modelo de playbook, as consultas e detections do Defender e os dois idiomas, e levou as mudanças de detecção de 27/12/2026 (veja [Limites conhecidos](#limites-conhecidos)); a 3.3.1 tirou uma referência interna de um comentário de consulta, a 3.3.2 corrige o formulário de instalação no portal do Azure, a 3.3.3 faz o portal Defender listar a regra 08, a 3.4.0 acrescenta o conteúdo de superfície externa (Defender EASM) e cria as regras já habilitadas, e a 3.4.1 corrige a prioridade e o filtro de origem do Defender EASM, roda a regra de exposição a cada hora, começa os títulos dos alertas com ANTI-ARTEX e acrescenta o script da exportação diária; a 3.4.2 faz as hunting queries rodarem inteiras nos editores dos portais (sem linhas em branco).
+Pacote: [mainTemplate.json](Solutions/ANTI-ARTEX/Package/mainTemplate.json), [createUiDefinition.json](Solutions/ANTI-ARTEX/Package/createUiDefinition.json) e `3.5.0.zip` (os dois arquivos), descritos nas [notas de versão](Solutions/ANTI-ARTEX/ReleaseNotes.md). A 3.3.0 acrescentou watchlists, o modelo de playbook, as consultas e detections do Defender e os dois idiomas, e levou as mudanças de detecção de 27/12/2026 (veja [Limites conhecidos](#limites-conhecidos)); a 3.3.1 tirou uma referência interna de um comentário de consulta, a 3.3.2 corrige o formulário de instalação no portal do Azure, a 3.3.3 faz o portal Defender listar a regra 08, a 3.4.0 acrescenta o conteúdo de superfície externa (Defender EASM) e cria as regras já habilitadas, e a 3.4.1 corrige a prioridade e o filtro de origem do Defender EASM, roda a regra de exposição a cada hora, começa os títulos dos alertas com ANTI-ARTEX e acrescenta o script da exportação diária; a 3.4.2 faz as hunting queries rodarem inteiras nos editores dos portais (sem linhas em branco); a 3.5.0 acrescenta regras de monitoramento da Microsoft Graph API, uma hunting query e um playbook que revoga secrets de aplicativos.
 
 No workbook principal, a aba SOC virou um cartão que aponta para o workbook **SOC Wallboard**, que tem os mesmos painéis. Isso mantém cada recurso abaixo do [limite de 1 MB do Azure Resource Manager](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/best-practices#template-limits); nenhum painel saiu da solução.
 
@@ -140,4 +140,4 @@ Atualizar a solução não corrige regras nem cópias que você já criou ou ati
 
 - Nova versão: faça o deploy do novo `mainTemplate.json` de novo, mantendo as opções de watchlist desligadas (veja o aviso acima). Se você mudou alguma regra habilitada, ou criou regras ANTI-ARTEX à mão a partir dos modelos, desmarque `EnableAnalyticsRules` para manter as mudanças e não duplicar regras.
 - O deployment incremental [não apaga](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes) o que saiu do pacote: apague à parte os itens retirados.
-- Remover: apague as regras em **Analytics** > **Active rules** (busque `ANTI-ARTEX`) e os workbooks salvos, watchlists, playbooks e custom detections que você criou. A Content Hub pode listar a solução como instalada, com a marca DEPRECATED e sem itens, porque ela não está no catálogo; [apagar por lá](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions-delete) remove os modelos, não as regras ativas.
+- Remover: apague as regras em **Analytics** > **Active rules** (busque `ANTI-ARTEX`) e os workbooks salvos, watchlists, playbooks e custom detections que você criou. [Apagar a solução na Content Hub](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-solutions-delete) remove os modelos, não as regras ativas.

@@ -106,7 +106,7 @@ query: |-
   let C_Identity_DeviceCode_Rogue = union isfuzzy=true
       (datatable(TimeGenerated:datetime, Entity:string, Sig:string, Detail:string)[]),
       (SigninLogs
-       | where TimeGenerated >= ago(Lookback) and AuthenticationProtocol == "deviceCode" and ResultType == "0"
+       | where TimeGenerated >= ago(Lookback) and column_ifexists("AuthenticationProtocol", "") == "deviceCode" and ResultType == "0"
        | extend Risky = tostring(column_ifexists("RiskLevelDuringSignIn", "")) in~ ("medium", "high") or tostring(column_ifexists("RiskState", "")) in~ ("atRisk", "confirmedCompromised")
        | project TimeGenerated, Entity = strcat("User: ", UserPrincipalName), Sig = iff(Risky, "RiskyDeviceCodeSignIn", "DeviceCodeSignIn"), Detail = strcat("IP=", IPAddress, " App=", AppDisplayName)),
       (AuditLogs
@@ -226,8 +226,8 @@ query: |-
   let SecretReads = union isfuzzy=true
       (datatable(TargetUpn:string, SecretReads:long, LastSecretRead:datetime)[]),
       (AzureDiagnostics
-       | where TimeGenerated >= ago(Lookback) and ResourceProvider == "MICROSOFT.KEYVAULT" and OperationName in~ ("SecretGet", "KeyGet", "CertificateGet") and toint(httpStatusCode_d) between (200 .. 299)
-       | summarize SecretReads = count(), LastSecretRead = max(TimeGenerated) by TargetUpn = tolower(tostring(identity_claim_upn_s))
+       | where TimeGenerated >= ago(Lookback) and ResourceProvider == "MICROSOFT.KEYVAULT" and OperationName in~ ("SecretGet", "KeyGet", "CertificateGet") and toint(column_ifexists("httpStatusCode_d", 0)) between (200 .. 299)
+       | summarize SecretReads = count(), LastSecretRead = max(TimeGenerated) by TargetUpn = tolower(tostring(column_ifexists("identity_claim_upn_s", "")))
        | where isnotempty(TargetUpn));
   //
   let C_Identity_PostContainment = union isfuzzy=true
@@ -252,4 +252,4 @@ query: |-
   //
   union isfuzzy=true C_Identity_Spray, C_Identity_PrivPersist, C_Identity_Risk, C_Identity_DeviceCode_Rogue, C_Identity_SprayRhythm, C_Identity_SpChange, C_Identity_CredentialPlusRole, C_Identity_PostContainment
   | order by Priority asc, LastSeen desc
-version: '3.4.2'
+version: '3.5.0'

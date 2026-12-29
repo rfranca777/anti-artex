@@ -109,6 +109,26 @@ query: |-
   | summarize LastSeen = max(LastSeen), FirstCadence = min(FirstSeen), Host = take_any(Host), MetronomicBand = take_any(ClockBand), MedGap = min(MedGap), MinCv = min(CvGap), MaxObjs = max(DistinctObjs) by DeviceId, Account;
   //
   // 2) Host Offensive Tool Bursts, Noise Profile Flags, Agent CLI, Host Artifacts & IMDS/Cred Touch
+  // Burst and P1 are decided inside one 15-minute window (flag and tool count together); that window is the evidence.
+  let HostWindows = HostProcs
+  | extend Win15 = bin(Timestamp, 15m)
+  | summarize
+      WToolsN = dcountif(Proc, Proc in (ReconOffTools)),
+      WTools = make_set_if(Proc, Proc in (ReconOffTools), 12),
+      WAgentCli = countif(Cmd matches regex AgentCliRx or ParentCmd matches regex AgentCliRx) > 0,
+      WNoiseFlags = countif(Cmd matches regex NoiseProfileFlagRx and Proc in (ReconOffTools)) > 0,
+      WHostArtifact = countif(Cmd matches regex ArtexHostArtifactRx) > 0,
+      WSleepLoops = countif(Cmd matches regex SleepLoopRx),
+      WSampleCmd = take_anyif(substring(Cmd, 0, 140), Proc in (ReconOffTools) or Cmd matches regex ArtexHostArtifactRx or Cmd matches regex NoiseProfileFlagRx)
+      by DeviceId, Account, Win15
+  | extend WindowExec = WHostArtifact or WNoiseFlags or (WAgentCli and WToolsN >= 2) or WToolsN >= 4 or (WSleepLoops >= 2 and WToolsN >= 2),
+      WindowP1 = WHostArtifact or (WAgentCli and WToolsN >= 2);
+  //
+  let HostBurst = HostWindows
+  | where WindowExec
+  | sort by DeviceId asc, Account asc, WindowP1 desc, WToolsN desc, Win15 desc
+  | where DeviceId != prev(DeviceId, 1, "") or Account != prev(Account, 1, "");
+  //
   let HostSignals = HostProcs
   | extend IsExec = Proc in (ReconOffTools) or Cmd matches regex ArtexHostArtifactRx or Cmd matches regex AgentCliRx
   | summarize
@@ -139,10 +159,12 @@ query: |-
   | join kind=leftouter MetronomicHost on DeviceId, Account
   | join kind=leftouter LlmSignals on DeviceId
   | join kind=leftouter ExposedDevices on DeviceId
+  | join kind=leftouter HostBurst on DeviceId, Account
+  | extend WindowP1 = coalesce(WindowP1, false)
   | extend
       S1_Recon = toint(isnotempty(MetronomicBand)),
       S3_Cred = toint(HasCredImds),
-      S4_Exec = toint(HasHostArtifact or HasNoiseFlags or (HasAgentCli and ToolsN >= 2) or ToolsN >= 4 or (SleepLoops >= 2 and ToolsN >= 2)),
+      S4_Exec = toint(coalesce(WindowExec, false)),
       S_LlmFailover = toint(coalesce(LlmProvidersN, 0) >= 2 and ToolsN >= 2),
       S_LlmWithExec = toint(coalesce(LlmEvents, 0) >= 10 and ToolsN >= 3)
   // One LLM signal counts once; a chain needs recon, then credential access, then execution by the same account, in that order.
@@ -150,10 +172,18 @@ query: |-
       AttackChain = S1_Recon == 1 and S3_Cred == 1 and S4_Exec == 1 and coalesce(FirstCadence <= CredAt and CredAt <= ExecAt, false)
   | where StageScore >= 1
   | extend
-      Priority = iff(AttackChain or HasHostArtifact or S_LlmFailover == 1 or (HasAgentCli and ToolsN >= 2), "P1", "P2"),
+      Priority = iff(AttackChain or WindowP1 or S_LlmFailover == 1, "P1", "P2"),
       // Process and network telemetry show attempts; they do not show that an action succeeded.
       StageConfirmed = iff(AttackChain or S4_Exec == 1, "Tentativa", "Probing"),
       ExposureContext = case(isnull(IsExposed), "Unknown", IsExposed, "Exposed", "NotExposed")
+  // A host P1 shows the tools and flags of the window that sustained it.
+  | extend
+      ToolsN = iff(WindowP1, WToolsN, ToolsN),
+      Tools = iff(WindowP1, WTools, Tools),
+      HasAgentCli = iff(WindowP1, WAgentCli, HasAgentCli),
+      HasNoiseFlags = iff(WindowP1, WNoiseFlags, HasNoiseFlags),
+      HasHostArtifact = iff(WindowP1, WHostArtifact, HasHostArtifact),
+      SampleCmd = iff(WindowP1, WSampleCmd, SampleCmd)
   | project
       DetectionTimeUtc = coalesce(SignalAt, LastSeen, LastLlm),
       Priority,
@@ -176,7 +206,8 @@ query: |-
           "HasCredImds", HasCredImds,
           "LlmProvidersCount", coalesce(LlmProvidersN, 0),
           "LlmEvents", coalesce(LlmEvents, 0),
-          "SampleCmd", SampleCmd),
+          "SampleCmd", SampleCmd,
+          "WindowStartUtc", iff(WindowP1, Win15, datetime(null))),
       ObservedSources = Observed,
       CoverageStatus = Coverage,
       ExposureContext;
@@ -202,4 +233,4 @@ query: |-
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, DetectionTimeUtc desc
   | take 100
-version: '3.4.2'
+version: '3.5.0'

@@ -428,6 +428,21 @@ Source, schema, license, scope, latency and cost by scenario, derived from the 8
 | ExposureGraphEdges | DefenderXdrOnly | [documentation](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-exposuregraphedges-table) | [Microsoft Security Exposure Management](https://learn.microsoft.com/en-us/security-exposure-management/microsoft-security-exposure-management) | Only in Defender XDR advanced hunting (the connector does not stream it to the workspace) | not confirmed | [Not ingested into the workspace; query it in advanced hunting](https://learn.microsoft.com/en-us/azure/sentinel/connect-microsoft-365-defender) |
 | ExposureGraphNodes | DefenderXdrOnly | [documentation](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-exposuregraphnodes-table) | [Microsoft Security Exposure Management](https://learn.microsoft.com/en-us/security-exposure-management/microsoft-security-exposure-management) | Only in Defender XDR advanced hunting (the connector does not stream it to the workspace) | not confirmed | [Not ingested into the workspace; query it in advanced hunting](https://learn.microsoft.com/en-us/azure/sentinel/connect-microsoft-365-defender) |
 
+## S19. Microsoft Graph API: abuse by applications, new secrets and revocation
+
+- Analytics rules (templates): 12, 13, 14, 15
+- Hunting queries: 19_graph_app_usage
+- Defender Advanced Hunting queries: none
+- Workbook tabs: none
+- Defender custom detections (disabled): none
+- Needs MicrosoftGraphActivityLogs in the Entra diagnostic setting (Entra ID P1 or P2) and AuditLogs. Revocation is a playbook the analyst runs on the incident.
+
+| Source (table) | Connector or collection | Schema | License | Scope | Latency | Cost |
+|---|---|---|---|---|---|---|
+| AADServicePrincipalSignInLogs | Microsoft Entra ID (AzureActiveDirectory) | [documentation](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/aadserviceprincipalsigninlogs) | [Sign-in logs require Entra ID P1 or P2; the other types work with any license](https://learn.microsoft.com/en-us/azure/sentinel/connect-azure-active-directory) | Tenant: Entra ID diagnostic setting to the workspace | [not confirmed in steady state; the first setup can take days](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-log-latency) | [Ingestion is billed; Microsoft 365 E5/E7 includes a data grant for sign-in and audit logs](https://azure.microsoft.com/en-us/pricing/offers/sentinel-microsoft-365-offer) |
+| AuditLogs | Microsoft Entra ID (AzureActiveDirectory) | [documentation](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs) | [Sign-in logs require Entra ID P1 or P2; the other types work with any license](https://learn.microsoft.com/en-us/azure/sentinel/connect-azure-active-directory) | Tenant: Entra ID diagnostic setting to the workspace | [not confirmed in steady state; the first setup can take days](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-log-latency) | [Ingestion is billed; Microsoft 365 E5/E7 includes a data grant for sign-in and audit logs](https://azure.microsoft.com/en-us/pricing/offers/sentinel-microsoft-365-offer) |
+| MicrosoftGraphActivityLogs | Microsoft Entra ID (AzureActiveDirectory) | [documentation](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/microsoftgraphactivitylogs) | [Entra ID P1 or P2 and its own category in the Entra diagnostic setting](https://learn.microsoft.com/en-us/graph/microsoft-graph-activity-logs-overview) | Tenant: Entra ID diagnostic setting to the workspace | [not confirmed in steady state; the first setup can take days](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-log-latency) | [Ingestion is billed; Microsoft 365 E5/E7 includes a data grant for sign-in and audit logs](https://azure.microsoft.com/en-us/pricing/offers/sentinel-microsoft-365-offer) |
+
 ## Sources by category (none is required as a whole)
 
 | Category | Microsoft solutions |

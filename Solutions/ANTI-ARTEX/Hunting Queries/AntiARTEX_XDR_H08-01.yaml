@@ -165,7 +165,7 @@ query: |-
       | make-graph SourceNodeId --> TargetNodeId with ExposureNodes on NodeId
       | graph-match (s)-[e*1..3]->(t)
           where s.NodeId in (SourceIds)
-          project SrcNode = tostring(s.NodeId), DstNode = tostring(t.NodeId), Hops = array_length(e);
+          project SrcNode = tostring(s.NodeId), DstNode = tostring(t.NodeId), Hops = tolong(array_length(e));
   // Hops = 0: no alertado que ja e critico.
   let DirectCritical = DeviceNodes
       | join kind=inner CriticalNodes on $left.NodeId == $right.CritNodeId
@@ -211,4 +211,4 @@ query: |-
   union HealthRows, ExposureRows
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by CoverageStatus asc, PrimaryEntity asc
-version: '3.4.2'
+version: '3.5.0'

@@ -37,7 +37,7 @@ union withsource=TableName isfuzzy=true CommonSecurityLog, Syslog, W3CIISLog, Se
 | summarize Rows = count(), LastRecord = max(TimeGenerated) by TableName
 ```
 
-A table missing from the result had no data in the last day. The detections that need it stay quiet, which is not the same as clean.
+This query checks only these seven tables; one of them missing from the result had no data in the last day. The detections that need it stay quiet, which is not the same as clean. For other sources, such as Graph activity logs or EASM, run it with their table names.
 
 ## A. CEF or syslog
 
@@ -141,4 +141,3 @@ With fictitious rows through these two adapters on a Log Analytics demo workspac
 |---|---|
 | A panel or query says there is no data | The table is missing or empty: check the connector and the table name |
 | A rule never alerts | Run its query in **Logs**; check the columns in path A step 4 and the adapter types |
-| Content hub shows the solution as DEPRECATED with "No items" | It isn't in the Microsoft catalog; the content is installed. See [the start page](README.md#content-hub-shows-deprecated-or-no-items) |

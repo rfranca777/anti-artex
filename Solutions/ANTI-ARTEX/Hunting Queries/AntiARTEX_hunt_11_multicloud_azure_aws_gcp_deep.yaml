@@ -62,9 +62,10 @@ query: |-
            "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules/write")
        | project TimeGenerated, Actor = coalesce(Caller, CallerIpAddress), Op = OperationNameValue, Resource = _ResourceId, Sig = iff(OperationNameValue has_any ("diagnosticSettings/delete", "dataCollectionRules/delete", "workspaces/delete"), "LogTamper", iff(OperationNameValue has_any ("beginGetAccess", "serialPorts", "registrationAssignments", "runbooks", "listCallbackUrl"), "SilentPersistenceOrDisk", "ControlPlaneAction"))),
       (AKSAuditAdmin
-       | where TimeGenerated >= ago(Lookback)
+       | where TimeGenerated >= ago(Lookback) and Stage !in~ ("RequestReceived", "ResponseStarted")
        | where Verb == "create" and ObjectRef.resource == "pods" and tostring(RequestObject) has_any ('"privileged":true', '"hostPID":true', '"hostPath"')
-       | project TimeGenerated, Actor = tostring(User.username), Op = "AKS Privileged Pod Create", Resource = tostring(ObjectRef.namespace), Sig = "PrivPod")
+       | extend Accepted = toint(ResponseStatus.code) between (200 .. 299)
+       | project TimeGenerated, Actor = tostring(User.username), Op = iff(Accepted, "AKS Privileged Pod Create", "AKS Privileged Pod Create Refused"), Resource = tostring(ObjectRef.namespace), Sig = iff(Accepted, "PrivPod", "RefusedPod"))
   | where isnotempty(Actor);
   let AzLinked=AzRows|where Op has_any ("listKeys","runCommand","publishxml","accessPolicies","listSecrets","listCredentials")
   |join kind=inner (AzRows|where Op has "roleAssignments"|project Actor,G=TimeGenerated,S=tostring(split(tolower(Resource),"/providers/microsoft.authorization")[0])) on Actor
@@ -72,18 +73,19 @@ query: |-
   |where TimeGenerated>=G and datetime_diff("minute",TimeGenerated,G)<=60 and isnotempty(S) and (R==S or R startswith strcat(S,"/"))
   |distinct Actor|extend Linked=true;
   let C_Cloud_Azure = AzRows
-  |summarize LastSeen=max(TimeGenerated),Events=count(),Ops=make_set(Op,8),Sigs=make_set(Sig,4),Targets=make_set(Resource,4) by Actor
+  |summarize LastSeen=max(TimeGenerated),Events=count(),Ops=make_set(Op,8),Sigs=make_set(Sig,8),Targets=make_set(Resource,4) by Actor
   |lookup kind=leftouter AzLinked on Actor
+  | extend RefusedOnly = array_length(Sigs) == 1 and Sigs has "RefusedPod"
   | project
       // A count alone does not raise priority: P1 needs log tampering, a privileged pod, or a linked grant and use.
       Priority = iff(Sigs has_any ("LogTamper", "PrivPod") or Linked == true, "P1", "P2"),
       Affected = strcat("Azure Actor: ", Actor),
       Finding = iff(L,
           iff(Sigs has "LogTamper", "Exclusão de logs/diagnostic settings no control plane do Azure",
-              iff(Sigs has "PrivPod", "Criação de pod privilegiado ou com acesso ao nó no AKS", "Ações sensíveis em recursos Azure (RBAC, listKeys, VM RunCommand, App Service ou Key Vault)")),
+              iff(Sigs has "PrivPod", "Criação de pod privilegiado ou com acesso ao nó no AKS", iff(RefusedOnly, "Pod privilegiado no AKS recusado ou sem 2xx", "Ações sensíveis em recursos Azure (RBAC, listKeys, VM RunCommand, App Service ou Key Vault)"))),
           iff(Sigs has "LogTamper", "Diagnostic settings or log workspace deletion in Azure control plane",
-              iff(Sigs has "PrivPod", "Privileged or host-access pod created in AKS", "Sensitive Azure resource actions (RBAC, listKeys, VM RunCommand, App Service or Key Vault)"))),
-      Action = iff(L, "Confirmar autorização da mudança; se indevida, revogar credencial do ator, restaurar diagnostic settings/RBAC e rotacionar chaves de storage/publicação", "Confirm change authorization; if unauthorized, revoke actor credential, restore diagnostics/RBAC and rotate storage/publishing keys"),
+              iff(Sigs has "PrivPod", "Privileged or host-access pod created in AKS", iff(RefusedOnly, "Privileged AKS pod refused or no 2xx", "Sensitive Azure resource actions (RBAC, listKeys, VM RunCommand, App Service or Key Vault)")))),
+      Action = iff(RefusedOnly, iff(L, "Conferir quem pediu e por quê", "Check who asked and why"), iff(L, "Confirmar autorização da mudança; se indevida, revogar credencial do ator, restaurar diagnostic settings/RBAC e rotacionar chaves de storage/publicação", "Confirm change authorization; if unauthorized, revoke actor credential, restore diagnostics/RBAC and rotate storage/publishing keys")),
       Evidence = strcat("Ops=", tostring(Ops), "; Targets=", tostring(Targets)),
       LastSeen,
       Events,
@@ -98,7 +100,7 @@ query: |-
        | project TimeGenerated, Entity = strcat("StorageActor: ", coalesce(RequesterUpn, RequesterObjectId, CallerIpAddress)), Op = OperationName, Target = AccountName, Sig = iff(OperationName startswith "Delete", "BlobDelete", "BlobBulk")),
       (AppServiceAuditLogs
        | where TimeGenerated >= ago(Lookback) and Protocol has_any ("Publishing", "Kudu", "FTP", "WebDeploy")
-       | project TimeGenerated, Entity = strcat("AppServiceActor: ", coalesce(User, UserAddress)), Op = Protocol, Target = _ResourceId, Sig = "AppServicePublish"),
+       | project TimeGenerated, Entity = strcat("AppServiceActor: ", coalesce(User, UserAddress)), Op = Protocol, Target = column_ifexists("_ResourceId", ""), Sig = "AppServicePublish"),
       (EasmRisk_CL
        | extend A = coalesce(column_ifexists("AssetName_s", ""), column_ifexists("AssetName", ""))
        | where TimeGenerated >= ago(max_of(Lookback, 8d)) and coalesce(column_ifexists("CategoryName_s", ""), column_ifexists("CategoryName", "")) startswith "High" and isnotempty(A)
@@ -254,4 +256,4 @@ query: |-
   //
   union isfuzzy=true C_Cloud_Azure, C_Azure_DataPlane, C_Cloud_Aws, C_Aws_MachineSpeed, C_Azure_Authz_Probing, C_Aws_CloudWatch_Cognito
   | order by Priority asc, LastSeen desc
-version: '3.4.2'
+version: '3.5.0'

@@ -225,12 +225,12 @@ query: |-
   // =========================================================================
   // PILLAR 2: Host Tool Bursts, ARTEX noise_profile Flags, MITM Proxy Artifacts & Sleep Loops
   // =========================================================================
-  let P2_HostBehavior = HostProcs
+  // P1 is decided inside one 15-minute window (flag and tool count together), and that window is the evidence.
+  let P2_HostWindows = HostProcs
   | where Proc in (ReconOffTools) or Cmd matches regex AgentCliRx or ParentCmd matches regex AgentCliRx or Cmd matches regex NoiseProfileFlagRx or Cmd matches regex ArtexHostArtifactRx or Cmd matches regex SleepLoopRx
   | extend Win15 = bin(TimeGenerated, 15m)
   | summarize
       LastSeen = max(TimeGenerated),
-      FirstSeen = min(TimeGenerated),
       Events = count(),
       DistinctTools = dcountif(Proc, Proc in (ReconOffTools)),
       Tools = make_set_if(Proc, Proc in (ReconOffTools), 10),
@@ -243,28 +243,22 @@ query: |-
       SampleCmd = take_anyif(substring(Cmd, 0, 160), isnotempty(Cmd))
       by Host, Account, Win15
   | where HasHostArtifact or HasNoiseFlags or (HasAgentCli and DistinctTools >= 2) or (DistinctTools >= 4) or (SleepLoops >= 2 and DistinctTools >= 2 and DistinctCmds >= 3)
-  | summarize
-      LastSeen = max(LastSeen),
-      Events = sum(Events),
-      MaxTools = max(DistinctTools),
-      HasAgentCli = max(toint(HasAgentCli)) > 0,
-      HasNoiseFlags = max(toint(HasNoiseFlags)) > 0,
-      HasHostArtifact = max(toint(HasHostArtifact)) > 0,
-      SleepLoops = sum(SleepLoops),
-      Tools = make_set(Tools, 12),
-      Parents = make_set(Parents, 5),
-      SampleCmd = take_any(SampleCmd)
-      by Host, Account
+  | extend WindowP1 = HasHostArtifact or ((HasAgentCli or HasNoiseFlags) and DistinctTools >= 2);
+  //
+  let P2_HostBehavior = P2_HostWindows
+  | sort by Host asc, Account asc, WindowP1 desc, DistinctTools desc, Win15 desc
+  | where Host != prev(Host, 1, "") or Account != prev(Account, 1, "")
+  | join kind=inner (P2_HostWindows | summarize LastAll = max(LastSeen), EventsAll = sum(Events) by Host, Account) on Host, Account
   | project
-      Priority = iff(HasHostArtifact or (HasAgentCli and MaxTools >= 2) or (HasNoiseFlags and MaxTools >= 2), "P1", "P2"),
+      Priority = iff(WindowP1, "P1", "P2"),
       Affected = strcat("Host: ", Host),
       Finding = iff(L,
-          strcat("Agentic execution em máquina (ferramentas=", MaxTools, ", flagsNoiseProfile=", tostring(HasNoiseFlags), ", artefatoHost=", tostring(HasHostArtifact), ", agentCLI=", tostring(HasAgentCli), ")"),
-          strcat("Agentic host command execution (tools=", MaxTools, ", noiseProfileFlags=", tostring(HasNoiseFlags), ", hostArtifact=", tostring(HasHostArtifact), ", agentCLI=", tostring(HasAgentCli), ")")),
+          strcat("Agentic execution em máquina (ferramentas=", DistinctTools, ", flagsNoiseProfile=", tostring(HasNoiseFlags), ", artefatoHost=", tostring(HasHostArtifact), ", agentCLI=", tostring(HasAgentCli), ")"),
+          strcat("Agentic host command execution (tools=", DistinctTools, ", noiseProfileFlags=", tostring(HasNoiseFlags), ", hostArtifact=", tostring(HasHostArtifact), ", agentCLI=", tostring(HasAgentCli), ")")),
       Action = iff(L, "Confirmar autorização formal de Red Team; sem aprovação, isolar o host, preservar /proc e histórico de comandos e revisar credenciais tocadas", "Confirm formal Red Team authorization; otherwise isolate host, preserve command history and audit touched credentials"),
-      Evidence = strcat("MaxTools=", MaxTools, "; Account=", Account, "; Tools=", tostring(Tools), "; Parents=", tostring(Parents), "; NoiseFlags=", tostring(HasNoiseFlags), "; HostArtifact=", tostring(HasHostArtifact), "; AgentCLI=", tostring(HasAgentCli), "; SleepLoops=", SleepLoops, "; Sample=", SampleCmd),
-      LastSeen,
-      Events,
+      Evidence = strcat("MaxTools=", DistinctTools, "; Account=", Account, "; Tools=", tostring(Tools), "; Parents=", tostring(Parents), "; NoiseFlags=", tostring(HasNoiseFlags), "; HostArtifact=", tostring(HasHostArtifact), "; AgentCLI=", tostring(HasAgentCli), "; SleepLoops=", SleepLoops, "; Window=", Win15, "; Sample=", SampleCmd),
+      LastSeen = LastAll,
+      Events = EventsAll,
       Area = iff(L, "Cadence Metronômica e Attack Path", "Metronomic Cadence & Attack Path"),
       WhereToLook = "Hunt 16 > Pillar 2 (Host ToolBurst & Noise Profile)",
       // An artefact or tool run shows an attempt; it does not show that the effect happened.
@@ -350,7 +344,7 @@ query: |-
       (HostProcs | where Cmd matches regex ImdsCredRx | project TimeGenerated, EntityKey = strcat("Host:", Host, "|", Account), Stage = "S3_Cred_Token", Detail = substring(Cmd, 0, 100)),
       (union isfuzzy=true
           (datatable(TimeGenerated:datetime, Actor:string, Op:string)[]),
-          (AzureDiagnostics | where TimeGenerated >= ago(Lookback) and ResourceProvider == "MICROSOFT.KEYVAULT" and OperationName in ("SecretGet", "SecretList", "KeyGet") | project TimeGenerated, Actor = coalesce(tostring(identity_claim_upn_s), tostring(CallerIPAddress)), Op = OperationName),
+          (AzureDiagnostics | where TimeGenerated >= ago(Lookback) and ResourceProvider == "MICROSOFT.KEYVAULT" and OperationName in ("SecretGet", "SecretList", "KeyGet") | project TimeGenerated, Actor = coalesce(tostring(column_ifexists("identity_claim_upn_s", "")), tostring(CallerIPAddress)), Op = OperationName),
           (AZKVAuditLogs | where TimeGenerated >= ago(Lookback) and OperationName in~ ("SecretGet", "SecretList", "KeyGet") | project TimeGenerated, Actor = coalesce(tostring(column_ifexists("Identity", "")), tostring(column_ifexists("CallerIpAddress", ""))), Op = OperationName)
        | where isnotempty(Actor)
        | extend Win15 = bin(TimeGenerated, 15m)
@@ -434,4 +428,4 @@ query: |-
   | project Priority = iff(Near and Priority == "P1", "P2", Priority), Affected, Finding, Action, Evidence = iff(Near, strcat(Evidence, "; loopback near a Defender collection (SenseIR), origin not proven"), Evidence), LastSeen, Events, Area, WhereToLook, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed)
   | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, LastSeen desc
   | take 100
-version: '3.4.2'
+version: '3.5.0'

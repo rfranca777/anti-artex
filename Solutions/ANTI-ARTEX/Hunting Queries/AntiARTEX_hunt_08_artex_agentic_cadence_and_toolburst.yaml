@@ -208,11 +208,11 @@ query: |-
       (AzureDiagnostics
        | where TimeGenerated >= ago(Lookback)
        | where ResourceProvider == "MICROSOFT.KEYVAULT" and OperationName in ("SecretGet", "SecretList", "KeyGet", "CertificateGet") and ResultType == "Success"
-       | project TimeGenerated, Actor = coalesce(identity_claim_upn_s, identity_claim_appid_g, CallerIPAddress), Cloud = "Azure Key Vault", Op = OperationName, Target = Resource, Ip = CallerIPAddress),
+       | project TimeGenerated, Actor = coalesce(tostring(column_ifexists("identity_claim_upn_s", "")), tostring(column_ifexists("identity_claim_appid_g", "")), CallerIPAddress), Cloud = "Azure Key Vault", Op = OperationName, Target = Resource, Ip = CallerIPAddress),
       (AZKVAuditLogs
        | where TimeGenerated >= ago(Lookback)
        | where OperationName in~ ("SecretGet", "SecretList", "SecretListVersions", "KeyGet", "KeyList", "CertificateGet", "CertificateList")
-       | project TimeGenerated, Actor = coalesce(tostring(column_ifexists("Identity", "")), tostring(column_ifexists("CallerIpAddress", ""))), Cloud = "Azure Key Vault", Op = OperationName, Target = _ResourceId, Ip = tostring(column_ifexists("CallerIpAddress", ""))),
+       | project TimeGenerated, Actor = coalesce(tostring(column_ifexists("Identity", "")), tostring(column_ifexists("CallerIpAddress", ""))), Cloud = "Azure Key Vault", Op = OperationName, Target = column_ifexists("_ResourceId", ""), Ip = tostring(column_ifexists("CallerIpAddress", ""))),
       (StorageBlobLogs
        | where TimeGenerated >= ago(Lookback)
        | where OperationName in ("GetBlob", "ListBlobs", "PutBlob", "DeleteBlob", "DeleteContainer") and toint(StatusCode) between (200 .. 299)
@@ -220,7 +220,7 @@ query: |-
       (AppServiceAuditLogs
        | where TimeGenerated >= ago(Lookback)
        | where Protocol has_any ("Publishing", "Kudu", "FTP", "WebDeploy")
-       | project TimeGenerated, Actor = coalesce(User, UserAddress), Cloud = "Azure App Service", Op = Protocol, Target = _ResourceId, Ip = tostring(UserAddress)),
+       | project TimeGenerated, Actor = coalesce(User, UserAddress), Cloud = "Azure App Service", Op = Protocol, Target = column_ifexists("_ResourceId", ""), Ip = tostring(UserAddress)),
       (AWSCloudTrail
        | where TimeGenerated >= ago(Lookback)
        | where EventName in ("GetSecretValue", "ListSecrets", "GetParameter", "GetParameters", "GetParametersByPath", "SendCommand") and isempty(ErrorCode)
@@ -246,4 +246,4 @@ query: |-
   //
   union isfuzzy=true C_Artex_WebCadence, C_Web_ThinkPause, C_Agentic_ToolBurst, C_Artex_SpnBurst, C_Artex_SecretSweep
   | order by Priority asc, LastSeen desc
-version: '3.4.2'
+version: '3.5.0'
