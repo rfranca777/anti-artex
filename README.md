@@ -3,20 +3,53 @@
 
 **English** | [Português (Brasil)](LEIA-ME.md)
 
-Community content that helps you find and investigate behavior seen in attacks driven by AI agents: fast tool bursts, token theft and replay, abuse of cloud identities and secrets, web and CI/CD exploitation. It installs into your Microsoft Sentinel workspace as one solution, with the **analytics rules already enabled**, so it starts working on your data right away. With Defender EASM, it also shows **where an attacker can hit you from outside** and the path from that door to your critical assets.
+![Version](https://img.shields.io/badge/version-3.5.1-0078D4) ![Analytics rules](https://img.shields.io/badge/analytics_rules-15-D13438) ![Hunting queries](https://img.shields.io/badge/hunting_queries-54-8764B8) ![Workbooks](https://img.shields.io/badge/workbooks-4-107C10) ![MITRE ATT&CK](https://img.shields.io/badge/ATT%26CK_techniques-24-5C2D91) ![License](https://img.shields.io/badge/license-MIT-555555)
 
-This is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE).
+### AI agents attack at machine speed. ANTI-ARTEX watches how they behave, from identity to cloud, and helps you answer.
+
+**One deployment** brings 15 analytics rules (already enabled), 54 hunting queries for Microsoft Sentinel and Defender XDR, 4 workbooks, response playbooks, watchlists and an outside view of your attack surface. The parts work together: rules raise incidents, hunts and workbooks explain them, a playbook removes a leaked application secret and Defender EASM shows which open door to close first.
+
+It looks for the behavior seen in attacks driven by AI agents: fast tool bursts, token theft and replay, abuse of cloud identities and secrets, web and CI/CD exploitation. 24 MITRE ATT&CK techniques across 11 tactics are mapped in its rules and queries.
 
 [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Frfranca777%2Fanti-artex%2Fmain%2FSolutions%2FANTI-ARTEX%2FPackage%2FmainTemplate.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2Frfranca777%2Fanti-artex%2Fmain%2FSolutions%2FANTI-ARTEX%2FPackage%2FcreateUiDefinition.json)
 
+This is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE). It has been proposed to the Microsoft Sentinel Content Hub as a community solution ([Azure-Sentinel#16082](https://github.com/Azure/Azure-Sentinel/pull/16082), in review).
+
+## One solution, one loop
+
 ```mermaid
 flowchart LR
-  A[Deploy from this page] --> B[Rules enabled in your Sentinel workspace]
-  B --> C[Alerts and incidents]
-  A --> D[Hunting queries and workbooks]
-  E[Defender EASM] --> F[Where the attacker aims]
-  F --> G[Path to the critical asset]
+  subgraph data[Your data]
+    d1[Entra ID and Microsoft Graph]
+    d2[Endpoints, servers and web]
+    d3[Azure, AWS and CI/CD]
+    d4[External surface: Defender EASM]
+  end
+  subgraph detect[Detect]
+    r[15 analytics rules]
+  end
+  subgraph investigate[Investigate]
+    i[Incidents]
+    h[54 hunting queries<br>Sentinel and Defender XDR]
+    w[4 workbooks]
+  end
+  subgraph respond[Respond]
+    p1[Revoke the leaked app secret]
+    p2[Teams digest]
+  end
+  data --> r --> i --> h --> w
+  i --> p1
+  w --> p2
+  t[Watchlists and decoys] --> r
 ```
+
+- **Works from day one:** the rules are created enabled; one option keeps only the templates.
+- **Behavior, not IP lists:** machine cadence, tool bursts, token replay across devices and attack paths.
+- **Two portals, one story:** 36 hunts in Sentinel and 18 in Defender XDR, including the intrusion graph.
+- **Response included:** revoke a leaked application secret from the incident and post a Teams digest.
+- **Says what it cannot see:** missing sources are shown, so an empty screen is not read as safe.
+- **Outside view:** Defender EASM shows what an attacker can hit and the path to your critical assets.
+- **English and Portuguese:** workbooks and the descriptions of rules and queries.
 
 ## What you get
 
@@ -31,6 +64,93 @@ flowchart LR
 | [Watchlists](CATALOG.md#playbook-watchlists-and-detections) | 4 | Optional lists the queries read. Off unless you choose them. |
 | [Defender custom detections](CATALOG.md#playbook-watchlists-and-detections) | 2 | Optional, preview. Off, and created disabled. |
 
+## The 15 analytics rules
+
+The names link to each rule. Full descriptions and data tables are in the [catalog](CATALOG.md#analytics-rules).
+
+### Identity and tokens
+
+| Rule | Severity | What it catches |
+|---|---|---|
+| [User token theft and replay across devices](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_09_user_token_replay_cross_device.yaml) | High | The same token from different networks or devices, a session moving from a managed to an unmanaged device, and Entra anomalous token. |
+| [Use after containment, credential plus role, Device Code](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_07_identity_post_containment_and_pair.yaml) | High | Activity after sessions were revoked, a new credential followed by a privileged role within 60 minutes, and Device Code sign-in. |
+
+### Microsoft Graph and application secrets
+
+| Rule | Severity | What it catches |
+|---|---|---|
+| [New secret or certificate on an application](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_13_graph_new_app_credential.yaml) | Medium | One alert per new credential, with what the revoke playbook needs. |
+| [New credential used from a new network](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_15_graph_new_credential_new_network.yaml) | Medium, High from a new country | The new credential signs in from a network the application did not use before. |
+| [Burst of denied Graph requests](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_12_graph_denied_burst.yaml) | Medium or Low | 100 or more 401 or 403 answers in 15 minutes: someone probing what a stolen secret or token reaches. |
+| [Far more sensitive data read than usual](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_14_graph_sensitive_read_volume.yaml) | Medium | Mail, files, chats or directory: 500 or more reads in an hour and 3 times the highest hour of the previous 12 days. |
+
+### AI agent behavior and attack path
+
+| Rule | Severity | What it catches |
+|---|---|---|
+| [Agent cadence, tool burst and bulk secret reads](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_02_artex_agentic_toolburst.yaml) | High | Web cadence that turns errors into success, offensive tool bursts, service principal bursts and mass secret reads. |
+| [Super rule: cadence, model failover and attack path](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_10_artex_super_rule_attackpath.yaml) | High | Metronomic timing, failover between AI model APIs next to tool execution, and chained attack stages. |
+
+### Web, servers and databases
+
+| Rule | Severity | What it catches |
+|---|---|---|
+| [NemesIIS, Autohunt worm and IIS module persistence](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_01_nemesiis_autohunt.yaml) | High | Execution from the IIS worker after compilation (CVE-2026-142748), worm signals and IIS module changes. |
+| [Linux in-memory execution and SQL Server shell](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_08_linux_memfd_and_sql_postexploit.yaml) | High | Execution from memory with persistence or outbound traffic, and SQL Server spawning a shell. |
+
+### Cloud, multicloud and CI/CD
+
+| Rule | Severity | What it catches |
+|---|---|---|
+| [SSRF to the metadata service and Managed Identity from a new IP](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_03_ssrf_imds_external_mi.yaml) | High | Requests to the cloud metadata service and Managed Identity sign-ins from an unseen address. |
+| [Azure and AWS control plane persistence and log tampering](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_05_multicloud_azure_aws_gcp.yaml) | High | Role assignments, RunCommand, storage key listing, privileged pods and deleted diagnostic settings. |
+| [GitHub tampering, federated credentials and AWS web identity](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_04_cicd_github_entra_oidc.yaml) | High | Changes to GitHub controls, new federated credentials and AWS web identity from a new address. |
+
+### Traps and external exposure
+
+| Rule | Severity | What it catches |
+|---|---|---|
+| [Decoy touch](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_06_artex_decoy_touch.yaml) | High | Any touch of a decoy you list in the decoy watchlist: a legitimate user does not touch it. |
+| [New external exposure](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_11_easm_new_exposure.yaml) | Medium | A new door open to the internet, seen by Defender EASM: a severe finding, an administration or database port or an exploited CVE. |
+
+## Hunting: 54 queries in two portals
+
+When you investigate, the hunts answer the next question. The Defender XDR ones have `XDR` in the name.
+
+| Domain | Examples of what they look for |
+|---|---|
+| Identity and tokens | workload identities, distributed spray and Device Code, hybrid directory reuse, user token replay |
+| Web, IIS and Linux web servers | NemesIIS, the Autohunt worm, path bypass, direct to origin, compromised Linux web servers |
+| Azure, multicloud and containers | Key Vault and data pivot, Kudu and Azure Arc, AKS, container registry and DNS tunneling, AWS |
+| Endpoints and supply chain | hijacked signed updaters, ClickFix, tampering with protection |
+| Microsoft 365 and data | mail rules, secret searches in mail and SharePoint, mass download |
+| CI/CD | runner token probes, pipeline and federation changes, AWS Systems Manager |
+| AI agents and shadow AI | MCP server credential access, coding agent startup hooks |
+| Attack path and health | paths to critical assets in the exposure graph, meta-hunt across domains, sources that stopped sending |
+
+Every query, with what it looks for: [Sentinel](CATALOG.md#sentinel-hunting-queries) and [Defender XDR](CATALOG.md#defender-xdr-hunting-queries).
+
+## Four workbooks
+
+| ![SOC War Room Wallboard workbook](images/workbook-soc-wallboard.png) | ![Agentic offensive frameworks defense workbook](images/workbook-agentic-attack.png) |
+|---|---|
+| **SOC War Room Wallboard:** one status line and the numbers for the SOC screen. | **Agentic Attack Defense:** what is urgent and which sources are missing, in 13 tabs. |
+| ![Behavioral hunting suite workbook](images/workbook-hunting-suite.png) | ![External exposure workbook](images/workbook-exposure.png) |
+| **Hunting Suite:** behavioral hunts by domain, explained in plain and technical language. | **Exposure:** where the attacker aims, from Defender EASM. |
+
+Screenshots from a workspace with little data: missing sources are shown as missing, not as safe.
+
+## Respond and tune
+
+- **[Revoke the application secret](GRAPH-API.md#how-to-revoke):** an analyst runs the playbook on the incident and the leaked secret is removed.
+- **[Teams digest](GUIDE.md#teams-digest-playbook):** a summary posted to a Teams channel.
+- **[Watchlists](GUIDE.md#watchlists):** your egress addresses, analyst machines, decoys and indicators, for less noise and decoy alerts.
+- **[Defender custom detections](CATALOG.md#playbook-watchlists-and-detections):** optional, preview, created disabled.
+
+## Microsoft Graph API and application secrets
+
+Four rules watch [Microsoft Graph activity logs](https://learn.microsoft.com/en-us/graph/microsoft-graph-activity-logs-overview), Entra audit logs and service principal sign-ins: a burst of denied requests, a new secret or certificate on an application, that new credential being used from a new network, and an application reading far more sensitive data than usual. An analyst can then revoke the secret from the incident with one playbook. [What it monitors, what it needs and how to revoke](GRAPH-API.md).
+
 ## Where the attacker aims
 
 A log tells you where you were hit. [Defender EASM](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/overview) shows your organization the way the attacker sees it, so you can close the window before the shot:
@@ -41,7 +161,10 @@ A log tells you where you were hit. [Defender EASM](https://learn.microsoft.com/
 
 It needs a Defender EASM data connection to your workspace: [how to set it up](GUIDE.md#external-attack-surface-defender-easm).
 
-**Keep it current.** EASM exports daily, weekly or monthly; every 12 hours is not an option. [Set-EasmDailyExport.ps1](tools/Set-EasmDailyExport.ps1) turns on the daily export of asset data and attack surface insights, grants the roles it needs and, if you ask, sets how often discovery runs. The alert rule runs every hour, so a new door raises an incident soon after the data arrives.
+<details>
+<summary><b>Keep the EASM export daily</b></summary>
+
+EASM exports daily, weekly or monthly; every 12 hours is not an option. [Set-EasmDailyExport.ps1](tools/Set-EasmDailyExport.ps1) turns on the daily export of asset data and attack surface insights, grants the roles it needs and, if you ask, sets how often discovery runs. The alert rule runs every hour, so a new door raises an incident soon after the data arrives.
 
 Run it in PowerShell on your computer (the built-in identity of Cloud Shell can't get an EASM token). You need permission to assign roles on the workspace resource group (Owner or User Access Administrator) and Contributor on the EASM resource. `-WhatIf` shows the changes without making them; without it, the script asks before each change.
 
@@ -55,9 +178,7 @@ Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/rfran
 
 If the EASM resource or the workspace is in another subscription, add `-EasmSubscriptionId` or `-WorkspaceSubscriptionId`.
 
-## Microsoft Graph API and application secrets
-
-Four rules watch [Microsoft Graph activity logs](https://learn.microsoft.com/en-us/graph/microsoft-graph-activity-logs-overview), Entra audit logs and service principal sign-ins: a burst of denied requests, a new secret or certificate on an application, that new credential being used from a new network, and an application reading far more sensitive data than usual. An analyst can then revoke the secret from the incident with one playbook. [What it monitors, what it needs and how to revoke](GRAPH-API.md).
+</details>
 
 ## Your appliances and third-party tools
 
@@ -114,7 +235,9 @@ The Defender portal does not deploy templates. Install with option 1 or 3, then 
 | Analytics rules | **Investigation & response** > **Detection** > **Analytics** > **Active rules** (enabled) and **Rule templates**, search `ANTI-ARTEX` |
 | Hunting queries | **Investigation & response** > **Hunts** > **Queries**, search `ANTI-ARTEX` |
 | Workbooks | **Dashboards & reports** > **Workbooks** > **Templates**, search `ANTI-ARTEX` |
-| Teams digest | **Automation** > **Playbook templates** |
+| Playbooks (Teams digest and secret revocation) | **Automation** > **Playbook templates** |
+
+The screenshots below are from before the Microsoft Graph rules: they list 11 of the 15 rules and 1 of the 2 playbooks.
 
 ![ANTI-ARTEX analytics rules, enabled, in the Defender portal](images/defender-active-rules.png)
 
@@ -148,7 +271,8 @@ It installs the same as option 1, with the rules enabled. Add `EnableAnalyticsRu
 1. **Rules:** they are already enabled. Check them in **Analytics** > **Active rules** (search `ANTI-ARTEX`). In the first days, watch the alerts per day and tune or disable the noisy ones.
 2. **Hunting:** open a query in **Queries** and run it. The ones named `ANTI-ARTEX XDR` run in **Advanced hunting**.
 3. **Workbooks:** open a template, then **View template** or **Save**.
-4. **Teams digest:** create a playbook from the template and follow [the steps](GUIDE.md#teams-digest-playbook).
+4. **Secret revocation:** create a playbook from the template and follow [how to revoke](GRAPH-API.md#how-to-revoke).
+5. **Teams digest:** create a playbook from the template and follow [the steps](GUIDE.md#teams-digest-playbook).
 
 To remove or update it, see [update and remove](GUIDE.md#update-and-remove).
 
@@ -163,7 +287,7 @@ To remove or update it, see [update and remove](GUIDE.md#update-and-remove).
 - **Noise control:** a rule alerts only on evidence ingested since its previous run; watchlists describe your own egress addresses, analyst machines and decoys.
 - **Silent failures:** `union isfuzzy=true` keeps a query running when a table is missing, and also hides a broken part. We run the parts on a workspace and compare column names with the real schema; that is how we found parts that returned nothing without any error.
 - **Attack surface:** Defender EASM exposure compared export by export, exploited CVEs from CISA KEV and the Defender exposure graph, to show which open door leads to a critical asset.
-- **Checks:** offline tests rebuild the package and compare it byte by byte with the sources; queries run in an isolated lab workspace; test data proves the EASM logic; an independent AI reviewer from a different model family challenges the design.
+- **Checks:** offline tests rebuild the package and compare it byte by byte with the sources; queries run in an isolated lab workspace; test data proves the EASM logic; an independent AI reviewer from a different model family challenges the design. Version 3.5.1: the package passes Azure template validation, both playbooks pass the Logic Apps workflow validation and the solution proposed to the Content Hub was checked with the official Azure-Sentinel tools.
 
 **Built on public work.** Queries and rules cite their sources. The main ones:
 
@@ -194,4 +318,5 @@ Built by [@rfranca777](https://github.com/rfranca777) with GitHub Copilot agents
 ## Limits
 
 - A query only sees the data you have connected, and no result is not proof that nothing happened.
+- Try it first in a lab or pilot workspace: it has not been validated against real attacks in production.
 - Read the [known limits](GUIDE.md#known-limits) and [how to avoid noise](GUIDE.md#how-to-avoid-noise) to tune the rules to your environment.

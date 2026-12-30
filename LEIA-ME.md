@@ -3,20 +3,53 @@
 
 [English](README.md) | **Português (Brasil)**
 
-Conteúdo comunitário que ajuda a achar e investigar comportamentos vistos em ataques conduzidos por agentes de IA: rajadas rápidas de ferramentas, roubo e reuso de tokens, abuso de identidades e segredos na nuvem, exploração de web e de CI/CD. Instala no seu workspace do Microsoft Sentinel como uma solução única, com as **regras analíticas já habilitadas**, para começar a trabalhar nos seus dados na hora. Com o Defender EASM, mostra também **por onde um atacante pode atingir você de fora** e o caminho dessa porta até os seus ativos críticos.
+![Versão](https://img.shields.io/badge/vers%C3%A3o-3.5.1-0078D4) ![Regras analíticas](https://img.shields.io/badge/regras_anal%C3%ADticas-15-D13438) ![Consultas de caça](https://img.shields.io/badge/consultas_de_ca%C3%A7a-54-8764B8) ![Workbooks](https://img.shields.io/badge/workbooks-4-107C10) ![MITRE ATT&CK](https://img.shields.io/badge/t%C3%A9cnicas_ATT%26CK-24-5C2D91) ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-555555)
 
-É um projeto da comunidade, não um produto da Microsoft, e não tem suporte oficial. Licença: [MIT](LICENSE).
+### Agentes de IA atacam na velocidade da máquina. O ANTI-ARTEX observa como eles se comportam, da identidade à nuvem, e ajuda você a responder.
+
+**Uma implantação** traz 15 regras analíticas (já habilitadas), 54 consultas de caça para o Microsoft Sentinel e o Defender XDR, 4 workbooks, playbooks de resposta, watchlists e a visão de fora da sua superfície de ataque. As partes trabalham juntas: as regras abrem incidentes, as caças e os workbooks explicam, um playbook remove o segredo vazado de uma aplicação e o Defender EASM mostra qual porta aberta fechar primeiro.
+
+Ele procura o comportamento visto em ataques conduzidos por agentes de IA: rajadas rápidas de ferramentas, roubo e reuso de tokens, abuso de identidades e segredos na nuvem, exploração de web e de CI/CD. Há 24 técnicas MITRE ATT&CK em 11 táticas mapeadas nas regras e consultas.
 
 [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Frfranca777%2Fanti-artex%2Fmain%2FSolutions%2FANTI-ARTEX%2FPackage%2FmainTemplate.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2Frfranca777%2Fanti-artex%2Fmain%2FSolutions%2FANTI-ARTEX%2FPackage%2FcreateUiDefinition.json)
 
+É um projeto da comunidade, não um produto da Microsoft, e não tem suporte oficial. Licença: [MIT](LICENSE). Foi proposto ao Content Hub do Microsoft Sentinel como solução da comunidade ([Azure-Sentinel#16082](https://github.com/Azure/Azure-Sentinel/pull/16082), em revisão).
+
+## Uma solução, um ciclo
+
 ```mermaid
 flowchart LR
-  A[Instalar por esta página] --> B[Regras habilitadas no seu workspace do Sentinel]
-  B --> C[Alertas e incidentes]
-  A --> D[Consultas de caça e workbooks]
-  E[Defender EASM] --> F[Onde o atacante mira]
-  F --> G[Caminho até o ativo crítico]
+  subgraph dados[Seus dados]
+    d1[Entra ID e Microsoft Graph]
+    d2[Endpoints, servidores e web]
+    d3[Azure, AWS e CI/CD]
+    d4[Superfície externa: Defender EASM]
+  end
+  subgraph detectar[Detectar]
+    r[15 regras analíticas]
+  end
+  subgraph investigar[Investigar]
+    i[Incidentes]
+    h[54 consultas de caça<br>Sentinel e Defender XDR]
+    w[4 workbooks]
+  end
+  subgraph responder[Responder]
+    p1[Revogar o segredo vazado]
+    p2[Resumo no Teams]
+  end
+  dados --> r --> i --> h --> w
+  i --> p1
+  w --> p2
+  t[Watchlists e iscas] --> r
 ```
+
+- **Funciona desde o primeiro dia:** as regras são criadas habilitadas; uma opção deixa só os modelos.
+- **Comportamento, não listas de IP:** cadência de máquina, rajadas de ferramentas, reuso de token entre dispositivos e caminhos de ataque.
+- **Dois portais, uma história:** 36 caças no Sentinel e 18 no Defender XDR, com o grafo de intrusão.
+- **Resposta incluída:** revogue o segredo vazado de uma aplicação a partir do incidente e publique um resumo no Teams.
+- **Diz o que não consegue ver:** as fontes ausentes aparecem, então uma tela vazia não passa por segura.
+- **Visão de fora:** o Defender EASM mostra o que o atacante pode atingir e o caminho até os seus ativos críticos.
+- **Em inglês e português:** os workbooks e as descrições das regras e consultas.
 
 ## O que vem
 
@@ -31,6 +64,93 @@ flowchart LR
 | [Watchlists](CATALOGO.md#playbook-watchlists-e-detecções) | 4 | Listas opcionais que as consultas leem. Desligadas até você escolher. |
 | [Detecções personalizadas do Defender](CATALOGO.md#playbook-watchlists-e-detecções) | 2 | Opcionais, em prévia. Desligadas, e nascem desabilitadas. |
 
+## As 15 regras analíticas
+
+Os nomes levam a cada regra. As descrições completas e as tabelas de dados estão no [catálogo](CATALOGO.md#regras-analíticas).
+
+### Identidade e tokens
+
+| Regra | Severidade | O que pega |
+|---|---|---|
+| [Roubo e reuso de token de usuário entre dispositivos](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_09_user_token_replay_cross_device.yaml) | Alta | O mesmo token vindo de redes ou dispositivos diferentes, uma sessão que passa de um dispositivo gerenciado para um não gerenciado e o token anômalo do Entra. |
+| [Uso depois da contenção, credencial mais função, Device Code](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_07_identity_post_containment_and_pair.yaml) | Alta | Atividade depois das sessões revogadas, credencial nova seguida de função privilegiada em até 60 minutos e entrada por Device Code. |
+
+### Microsoft Graph e segredos de aplicações
+
+| Regra | Severidade | O que pega |
+|---|---|---|
+| [Segredo ou certificado novo numa aplicação](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_13_graph_new_app_credential.yaml) | Média | Um alerta por credencial nova, com o que o playbook de revogação precisa. |
+| [Credencial nova usada de uma rede nova](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_15_graph_new_credential_new_network.yaml) | Média, Alta se o país é novo | A credencial nova entra de uma rede que a aplicação não usava. |
+| [Rajada de pedidos negados no Graph](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_12_graph_denied_burst.yaml) | Média ou Baixa | 100 ou mais respostas 401 ou 403 em 15 minutos: alguém testando o que um segredo ou token roubado alcança. |
+| [Leitura de dados sensíveis muito acima do normal](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_14_graph_sensitive_read_volume.yaml) | Média | E-mail, arquivos, chats ou diretório: 500 ou mais leituras numa hora e 3 vezes a maior hora dos 12 dias anteriores. |
+
+### Comportamento de agente de IA e cadeia de ataque
+
+| Regra | Severidade | O que pega |
+|---|---|---|
+| [Cadência de agente, rajada de ferramentas e leitura em massa de segredos](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_02_artex_agentic_toolburst.yaml) | Alta | Cadência web que transforma erro em sucesso, rajadas de ferramentas ofensivas, rajadas de service principal e leitura de segredos em massa. |
+| [Super regra: cadência, troca de modelo e caminho de ataque](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_10_artex_super_rule_attackpath.yaml) | Alta | Ritmo de metrônomo, troca entre APIs de modelos de IA junto da execução de ferramentas e etapas de ataque encadeadas. |
+
+### Web, servidores e bancos de dados
+
+| Regra | Severidade | O que pega |
+|---|---|---|
+| [NemesIIS, worm Autohunt e persistência em módulo do IIS](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_01_nemesiis_autohunt.yaml) | Alta | Execução a partir do processo do IIS depois de compilar (CVE-2026-142748), sinais do worm e mudanças em módulos do IIS. |
+| [Execução em memória no Linux e shell no SQL Server](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_08_linux_memfd_and_sql_postexploit.yaml) | Alta | Execução direto da memória com persistência ou saída de rede, e o SQL Server abrindo um shell. |
+
+### Nuvem, multinuvem e CI/CD
+
+| Regra | Severidade | O que pega |
+|---|---|---|
+| [SSRF ao serviço de metadados e Managed Identity de IP novo](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_03_ssrf_imds_external_mi.yaml) | Alta | Pedidos ao serviço de metadados da nuvem e entradas de Managed Identity de um endereço nunca visto. |
+| [Persistência no plano de controle do Azure e da AWS e adulteração de logs](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_05_multicloud_azure_aws_gcp.yaml) | Alta | Atribuições de função, RunCommand, listagem de chaves de storage, pods privilegiados e configurações de diagnóstico apagadas. |
+| [Adulteração no GitHub, credenciais federadas e identidade web na AWS](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_04_cicd_github_entra_oidc.yaml) | Alta | Mudanças em controles do GitHub, credenciais federadas novas e identidade web da AWS de um endereço novo. |
+
+### Iscas e exposição externa
+
+| Regra | Severidade | O que pega |
+|---|---|---|
+| [Toque numa isca](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_06_artex_decoy_touch.yaml) | Alta | Qualquer toque numa isca que você listar na watchlist de iscas: um usuário legítimo não encosta nela. |
+| [Exposição externa nova](Solutions/ANTI-ARTEX/Analytic%20Rules/AntiARTEX_11_easm_new_exposure.yaml) | Média | Uma porta nova aberta para a internet, vista pelo Defender EASM: achado severo, porta de administração ou de banco de dados ou CVE explorada. |
+
+## Caça: 54 consultas em dois portais
+
+Quando você investiga, as caças respondem à próxima pergunta. As do Defender XDR têm `XDR` no nome.
+
+| Domínio | Exemplos do que procuram |
+|---|---|
+| Identidade e tokens | identidades de workload, spray distribuído e Device Code, reuso no diretório híbrido, reuso de token de usuário |
+| Web, IIS e servidores web Linux | NemesIIS, o worm Autohunt, desvio de caminho, acesso direto à origem, servidores web Linux comprometidos |
+| Azure, multinuvem e contêineres | Key Vault e salto para os dados, Kudu e Azure Arc, AKS, registro de contêiner e túnel por DNS, AWS |
+| Endpoints e cadeia de suprimentos | atualizadores assinados sequestrados, ClickFix, adulteração da proteção |
+| Microsoft 365 e dados | regras de e-mail, busca de segredos no e-mail e no SharePoint, download em massa |
+| CI/CD | sondagem de token em runners, mudanças em pipelines e federação, AWS Systems Manager |
+| Agentes de IA e IA paralela | acesso a credenciais por servidores MCP, ganchos de inicialização de agentes de código |
+| Caminho de ataque e saúde | caminhos até ativos críticos no grafo de exposição, meta-caça entre domínios, fontes que pararam de enviar |
+
+Cada consulta, com o que procura: [Sentinel](CATALOGO.md#consultas-de-caça-do-sentinel) e [Defender XDR](CATALOGO.md#consultas-de-caça-do-defender-xdr).
+
+## Quatro workbooks
+
+| ![Workbook do SOC War Room](images/workbook-soc-wallboard.png) | ![Workbook de defesa contra frameworks agênticos](images/workbook-agentic-attack.png) |
+|---|---|
+| **SOC War Room Wallboard:** uma linha de estado e os números para a tela do SOC. | **Agentic Attack Defense:** o que é urgente e quais fontes faltam, em 13 abas. |
+| ![Workbook de caça comportamental](images/workbook-hunting-suite.png) | ![Workbook de exposição externa](images/workbook-exposure.png) |
+| **Hunting Suite:** caças comportamentais por domínio, explicadas em linguagem simples e técnica. | **Exposure:** onde o atacante mira, pelo Defender EASM. |
+
+Capturas de um workspace com poucos dados: as fontes que faltam aparecem como ausentes, não como seguras.
+
+## Responder e ajustar
+
+- **[Revogar o segredo da aplicação](API-GRAPH.md#como-revogar):** o analista roda o playbook no incidente e o segredo vazado sai da aplicação.
+- **[Resumo no Teams](GUIA.md#playbook-do-resumo-no-teams):** um resumo publicado num canal do Teams.
+- **[Watchlists](GUIA.md#watchlists):** seus endereços de saída, máquinas de analistas, iscas e indicadores, para menos ruído e alertas de isca.
+- **[Detecções personalizadas do Defender](CATALOGO.md#playbook-watchlists-e-detecções):** opcionais, em prévia, nascem desabilitadas.
+
+## Microsoft Graph API e segredos de aplicações
+
+Quatro regras vigiam os [logs de atividade do Microsoft Graph](https://learn.microsoft.com/pt-br/graph/microsoft-graph-activity-logs-overview), os logs de auditoria do Entra e as entradas de service principal: uma rajada de pedidos negados, um segredo ou certificado novo numa aplicação, essa credencial nova sendo usada de uma rede nova e uma aplicação lendo muito mais dados sensíveis que o normal. O analista pode então revogar o segredo no próprio incidente com um playbook. [O que monitora, o que precisa e como revogar](API-GRAPH.md).
+
 ## Onde o atacante mira
 
 O log conta onde você foi atingido. O [Defender EASM](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/overview) mostra a sua organização do jeito que o atacante vê, para você sair da janela antes do tiro:
@@ -41,7 +161,10 @@ O log conta onde você foi atingido. O [Defender EASM](https://learn.microsoft.c
 
 Precisa de uma data connection do Defender EASM para o seu workspace: [como configurar](GUIA.md#superfície-externa-defender-easm).
 
-**Manter atualizado.** O EASM exporta diariamente, semanalmente ou mensalmente; a cada 12 horas não é uma opção. O [Set-EasmDailyExport.ps1](tools/Set-EasmDailyExport.ps1) liga a exportação diária dos dados de ativos e dos insights de superfície de ataque, concede os papéis necessários e, se você pedir, ajusta a frequência da descoberta. A regra de alerta roda a cada hora, então uma porta nova vira incidente logo depois que o dado chega.
+<details>
+<summary><b>Manter a exportação do EASM diária</b></summary>
+
+O EASM exporta diariamente, semanalmente ou mensalmente; a cada 12 horas não é uma opção. O [Set-EasmDailyExport.ps1](tools/Set-EasmDailyExport.ps1) liga a exportação diária dos dados de ativos e dos insights de superfície de ataque, concede os papéis necessários e, se você pedir, ajusta a frequência da descoberta. A regra de alerta roda a cada hora, então uma porta nova vira incidente logo depois que o dado chega.
 
 Rode no PowerShell do seu computador (a identidade padrão do Cloud Shell não obtém token do EASM). Você precisa de permissão para atribuir papéis no grupo de recursos do workspace (Owner ou User Access Administrator) e de Contributor no recurso do EASM. Com `-WhatIf`, o script mostra as mudanças sem fazer nada; sem ele, pergunta antes de cada mudança.
 
@@ -55,9 +178,7 @@ Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/rfran
 
 Se o recurso do EASM ou o workspace estiver em outra assinatura, acrescente `-EasmSubscriptionId` ou `-WorkspaceSubscriptionId`.
 
-## Microsoft Graph API e segredos de aplicações
-
-Quatro regras vigiam os [logs de atividade do Microsoft Graph](https://learn.microsoft.com/pt-br/graph/microsoft-graph-activity-logs-overview), os logs de auditoria do Entra e as entradas de service principal: uma rajada de pedidos negados, um segredo ou certificado novo numa aplicação, essa credencial nova sendo usada de uma rede nova e uma aplicação lendo muito mais dados sensíveis que o normal. O analista pode então revogar o segredo no próprio incidente com um playbook. [O que monitora, o que precisa e como revogar](API-GRAPH.md).
+</details>
 
 ## Seus equipamentos e ferramentas de terceiros
 
@@ -114,7 +235,9 @@ O portal Defender não implanta modelos. Instale pela opção 1 ou 3 e use por a
 | Regras analíticas | **Investigation & response** > **Detection** > **Analytics** > **Active rules** (habilitadas) e **Rule templates**, busque `ANTI-ARTEX` |
 | Consultas de caça | **Investigation & response** > **Hunts** > **Queries**, busque `ANTI-ARTEX` |
 | Workbooks | **Dashboards & reports** > **Workbooks** > **Templates**, busque `ANTI-ARTEX` |
-| Resumo no Teams | **Automation** > **Playbook templates** |
+| Playbooks (resumo no Teams e revogação de segredo) | **Automation** > **Playbook templates** |
+
+Os prints abaixo são de antes das regras do Microsoft Graph: mostram 11 das 15 regras e 1 dos 2 playbooks.
 
 ![Regras analíticas ANTI-ARTEX, habilitadas, no portal Defender](images/defender-active-rules.png)
 
@@ -148,7 +271,8 @@ Instala o mesmo que a opção 1, com as regras habilitadas. Acrescente `EnableAn
 1. **Regras:** já estão habilitadas. Confira em **Analytics** > **Active rules** (busque `ANTI-ARTEX`). Nos primeiros dias, acompanhe os alertas por dia e ajuste ou desligue as ruidosas.
 2. **Caças:** abra uma consulta em **Queries** e rode. As chamadas `ANTI-ARTEX XDR` rodam no **Advanced hunting**.
 3. **Workbooks:** abra um modelo e use **View template** ou **Save**.
-4. **Resumo no Teams:** crie um playbook a partir do modelo e siga [os passos](GUIA.md#playbook-do-resumo-no-teams).
+4. **Revogação de segredo:** crie um playbook a partir do modelo e siga [como revogar](API-GRAPH.md#como-revogar).
+5. **Resumo no Teams:** crie um playbook a partir do modelo e siga [os passos](GUIA.md#playbook-do-resumo-no-teams).
 
 Para atualizar ou remover, veja [atualizar e remover](GUIA.md#atualizar-e-remover).
 
@@ -163,7 +287,7 @@ Para atualizar ou remover, veja [atualizar e remover](GUIA.md#atualizar-e-remove
 - **Controle de ruído:** a regra só alerta sobre evidência ingerida desde a execução anterior; as watchlists descrevem os seus endereços de saída, máquinas de analistas e decoys.
 - **Falhas silenciosas:** `union isfuzzy=true` mantém a consulta de pé quando falta uma tabela e também esconde uma parte quebrada. Rodamos as partes num workspace e conferimos os nomes de coluna com o esquema real; assim achamos partes que não devolviam nada sem erro nenhum.
 - **Superfície externa:** exposição do Defender EASM comparada exportação a exportação, CVEs exploradas do CISA KEV e o grafo de exposição do Defender, para mostrar qual porta aberta leva a um ativo crítico.
-- **Verificação:** testes offline regeram o pacote e o comparam byte a byte com as fontes; as consultas rodam num workspace de laboratório isolado; dados de teste provam a lógica do EASM; um revisor de IA independente, de outra família de modelo, ataca o desenho.
+- **Verificação:** testes offline regeram o pacote e o comparam byte a byte com as fontes; as consultas rodam num workspace de laboratório isolado; dados de teste provam a lógica do EASM; um revisor de IA independente, de outra família de modelo, ataca o desenho. Versão 3.5.1: o pacote passa na validação de modelo do Azure, os dois playbooks passam na validação de workflow do Logic Apps e a solução proposta ao Content Hub foi conferida com as ferramentas oficiais do Azure-Sentinel.
 
 **Construído sobre trabalho público.** As consultas e regras citam as fontes. As principais:
 
@@ -194,4 +318,5 @@ Feito por [@rfranca777](https://github.com/rfranca777) com agentes do GitHub Cop
 ## Limites
 
 - Uma consulta só enxerga os dados que você conectou, e ausência de resultado não prova que nada aconteceu.
+- Teste primeiro num workspace de laboratório ou piloto: não foi validado contra ataques reais em produção.
 - Leia os [limites conhecidos](GUIA.md#limites-conhecidos) e [como evitar ruído](GUIA.md#como-evitar-ruído) para ajustar as regras ao seu ambiente.
