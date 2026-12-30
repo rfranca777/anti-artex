@@ -153,7 +153,7 @@ query: |-
   let SpChanges = union isfuzzy=true
       (datatable(ChangeTime:datetime, OperationName:string, ActorSpId:string, Target:string)[]),
       (AuditLogs
-       | where TimeGenerated >= ago(Lookback)
+       | where TimeGenerated >= ago(Lookback) and Result =~ "success"
        | where OperationName has_any ("Add service principal credentials", "Certificates and secrets management", "Add owner to", "Add app role assignment", "Add member to role", "Add delegated permission grant", "Consent to application", "Add eligible member to role")
        | project ChangeTime = TimeGenerated, OperationName, ActorSpId = tostring(InitiatedBy.app.servicePrincipalId), Target = tostring(TargetResources[0].displayName))
   | where isnotempty(ActorSpId);
@@ -252,4 +252,4 @@ query: |-
   //
   union isfuzzy=true C_Identity_Spray, C_Identity_PrivPersist, C_Identity_Risk, C_Identity_DeviceCode_Rogue, C_Identity_SprayRhythm, C_Identity_SpChange, C_Identity_CredentialPlusRole, C_Identity_PostContainment
   | order by Priority asc, LastSeen desc
-version: '3.5.0'
+version: '3.5.1'

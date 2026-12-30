@@ -176,7 +176,7 @@ query: |-
           ExposureContext = "GraphUnavailable";
   let KvBurstAlone = KvBurst
       | where NewOrigin
-      | join kind=leftanti (KvControl | where isnotempty(VaultKey) | project VaultKey) on VaultKey
+      | join kind=leftanti (KvCorrJoin | project VaultKey, Actor, SrcIp, Win) on VaultKey, Actor, SrcIp, Win
       | project DetectionTimeUtc = FirstRead,
           Priority = "P2",
           HuntId = "H03-01-R1",
@@ -194,12 +194,12 @@ query: |-
       | project DetectionTimeUtc = TimeGenerated,
           Priority = "P2",
           HuntId = "H03-01-R1",
-          StageConfirmed = "Impact/Persistence",
+          StageConfirmed = iff(Ok, "Impact/Persistence", "Tentativa"),
           PrimaryEntity = Rid,
           SecondaryEntities = bag_pack("Actor", Actor, "SrcIp", SrcIp, "Object", Obj),
-          SummaryNaturalPT = "Purge definitivo de secret, chave ou certificado no Key Vault (ignora a protecao de soft-delete).",
-          SummaryNaturalEN = "Permanent purge of a Key Vault secret, key or certificate (bypasses soft-delete protection).",
-          TechnicalEvidence = bag_pack("ExpectedSources", ExpectedArr, "MissingSources", MissingArr, "SpanMinutes", long(null), "Operation", Op, "IsSynthetic", false),
+          SummaryNaturalPT = iff(Ok, "Purge definitivo de secret, chave ou certificado no Key Vault (ignora a protecao de soft-delete).", "Tentativa de purge de secret, chave ou certificado no Key Vault que falhou; nada foi destruido por esta chamada."),
+          SummaryNaturalEN = iff(Ok, "Permanent purge of a Key Vault secret, key or certificate (bypasses soft-delete protection).", "Failed attempt to purge a Key Vault secret, key or certificate; this call destroyed nothing."),
+          TechnicalEvidence = bag_pack("ExpectedSources", ExpectedArr, "MissingSources", MissingArr, "SpanMinutes", long(null), "Operation", Op, "Succeeded", Ok, "IsSynthetic", false),
           ObservedSources = ObservedArr,
           CoverageStatus = iff(HasKv, "Complete", "Partial"),
           ExposureContext = "GraphUnavailable";
@@ -251,15 +251,15 @@ query: |-
           CoverageStatus = iff(HasSt, "Complete", "Partial"),
           ExposureContext = "GraphUnavailable";
   let StBurstAlone = StBurst
-      | join kind=leftanti (StKeyOps | where isnotempty(AcctKey) | project AcctKey) on AcctKey
+      | join kind=leftanti (StCorrJoin | project AcctKey, SrcIp) on AcctKey, SrcIp
       | project DetectionTimeUtc = FirstUse,
           Priority = "P2",
           HuntId = "H03-01-R2",
           StageConfirmed = "Efeito Confirmado",
           PrimaryEntity = AcctKey,
           SecondaryEntities = bag_pack("SrcIp", SrcIp),
-          SummaryNaturalPT = strcat("Acesso a dados de armazenamento via SAS/chave de conta por origem inedita nos 14 dias anteriores a janela (", tostring(Ops), " operacoes), sem operacao de chave no control plane na janela."),
-          SummaryNaturalEN = strcat("Storage data access via SAS/account key from an origin unseen in the 14 days before the window (", tostring(Ops), " operations), with no key operation on the control plane in the window."),
+          SummaryNaturalPT = strcat("Acesso a dados de armazenamento via SAS/chave de conta por origem inedita nos 14 dias anteriores a janela (", tostring(Ops), " operacoes), sem operacao de chave correlata no control plane."),
+          SummaryNaturalEN = strcat("Storage data access via SAS/account key from an origin unseen in the 14 days before the window (", tostring(Ops), " operations), with no correlated key operation on the control plane."),
           TechnicalEvidence = bag_pack("ExpectedSources", ExpectedArr, "MissingSources", MissingArr, "SpanMinutes", datetime_diff("minute", LastUse, FirstUse), "Ops", Ops, "AuthTypes", AuthSet, "IsSynthetic", false),
           ObservedSources = ObservedArr,
           CoverageStatus = iff(HasSt, "Complete", "Partial"),
@@ -334,4 +334,4 @@ query: |-
   union Findings, Control
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | sort by DetectionTimeUtc desc
-version: '3.5.0'
+version: '3.5.1'

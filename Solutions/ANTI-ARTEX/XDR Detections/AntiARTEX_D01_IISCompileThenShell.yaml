@@ -25,7 +25,7 @@ contentProvenance:
     kind: HuntingQuery
     id: '6dfa63f6-b789-50c1-8156-d941880e8d7c'
     path: v7/kql/hunting_suite/02-web-iis-api-edge/H02-01.xdr.kql
-    querySha256: '8af0a9e64bfdeb9789ad1b10dfaa7472335a89fe0461543144a60aae98b7147d'
+    querySha256: cbb9ba208523b1fa62f76a4503aec7b0cb236206426a1cc69c0249ae27b78cf1
 properties:
   id: anti-artex-d01-w3wp-compile-then-shell
   displayName: 'ANTI-ARTEX: w3wp.exe compiled or loaded code, then ran shell commands'

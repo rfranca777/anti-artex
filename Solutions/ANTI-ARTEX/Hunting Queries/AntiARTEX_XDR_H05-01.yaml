@@ -39,7 +39,7 @@ query: |-
   let SessionGapMin = 60;
   let SensitiveSearchTerms = dynamic(["password", "secret", "machinekey", "kubeconfig", ".env", "client_secret", "private key", "token", "credential", "pfx", "connectionstring"]);
   let MailPersistenceActions = dynamic(["New-InboxRule", "Set-InboxRule", "New-TransportRule", "Add-MailboxPermission", "Add-RecipientPermission"]);
-  let MailPersistenceParams = dynamic(["forwardingsmtpaddress", "forwardingaddress", "delete", "markasread", "movetofolder", "rss subscriptions", "conversation history", "applicationimpersonation"]);
+  let MailPersistenceParams = dynamic(["forwardingsmtpaddress", "forwardingaddress", "forwardto", "forwardasattachmentto", "redirectto", "delete", "deletemessage", "markasread", "movetofolder", "rss subscriptions", "conversation history", "applicationimpersonation"]);
   let ExpectedSourcesList = dynamic(["UrlClickEvents", "EntraIdSignInEvents", "CloudAppEvents", "GraphAPIAuditEvents", "DataSecurityEvents"]);
   //
   let SourceProbe =
@@ -77,7 +77,7 @@ query: |-
       | extend RawText = tolower(tostring(RawEventData))
       | extend IsSensitiveSearch = (ActionType has "Search" and RawText has_any (SensitiveSearchTerms))
       | extend IsFileDownload = ActionType in ("FileDownloaded", "FileSyncDownloadedFull", "MailItemsAccessed")
-      | extend IsMailPersistence = (ActionType in (MailPersistenceActions) or ActionType == "Set-Mailbox") and RawText has_any (MailPersistenceParams)
+      | extend IsMailPersistence = (ActionType in (MailPersistenceActions) or ActionType == "Set-Mailbox") and RawText has_any (MailPersistenceParams) and tostring(RawEventData.ResultStatus) !in~ ("Failed", "Failure", "False")
       | where IsSensitiveSearch or IsFileDownload or IsMailPersistence
       | sort by AccountObjectId asc, Timestamp asc
       | extend SessionId = row_window_session(Timestamp, 1h, 15m, AccountObjectId != prev(AccountObjectId))
@@ -247,4 +247,4 @@ query: |-
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by Priority asc, DetectionTimeUtc desc
-version: '3.5.0'
+version: '3.5.1'

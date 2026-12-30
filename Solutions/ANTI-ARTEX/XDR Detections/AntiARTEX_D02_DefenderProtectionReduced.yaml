@@ -28,7 +28,7 @@ contentProvenance:
     kind: HuntingQuery
     id: '24ae9d59-5fba-5e2e-ab00-3d6d938caaf3'
     path: v7/kql/hunting_suite/04-endpoints-supplychain/H04-01.xdr.kql
-    querySha256: c50d81ac8245e3c3aeddc8135bb48ff4f13bd5b85b4c87a52fe4fb7c6c889a3e
+    querySha256: bc5d11aa8acff78a7e842f8f5fc60b04b48a9bcd2bc9400e4adb1bcdd86115c4
 properties:
   id: anti-artex-d02-defender-protection-reduced
   displayName: 'ANTI-ARTEX: Defender or shadow copy command, then a protection change (time correlation)'

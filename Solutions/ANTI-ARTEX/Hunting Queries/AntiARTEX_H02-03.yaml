@@ -172,7 +172,7 @@ query: |-
       | project CTime = Time, CCaller = Caller, CNorm = Norm, CHost = Host;
   let Divergence = IisReq
       | where Variant and Protected and Code between (200 .. 299)
-      | join kind=inner CanonDenied on $left.Caller == $right.CCaller and $left.Norm == $right.CNorm
+      | join kind=inner CanonDenied on $left.Caller == $right.CCaller and $left.Norm == $right.CNorm and $left.Host == $right.CHost
       | where Time between (CTime .. CTime + 10m)
       | summarize DivTime = min(Time), Hits = count(), DeniedAt = min(CTime), Sample = make_set(Stem, 3) by Caller, Host, Norm;
   let HostEffects = union
@@ -182,14 +182,15 @@ query: |-
           | where FileName endswith ".aspx" or FileName endswith ".ashx" or FileName endswith ".asmx" or FileName endswith ".exe" or FileName endswith ".ps1" or FileName endswith ".bat"
           | project EffTime = Time, EffHost = HostKey(DeviceName), EffKind = "W3wpFileDrop", EffDetail = substring(strcat(FolderPath, " ", FileName), 0, 160));
   let VariantOk = IisReq
-      | where Variant and Protected and Code between (200 .. 299)
-      | summarize DivTime = min(Time), Hits = count(), Sample = make_set(Stem, 3) by Caller, Host, Norm;
+      | where Variant and Protected and Code between (200 .. 299);
   // Efeito corroborado nao exige negacao canonica previa (401/403): basta variante protegida com sucesso + efeito no w3wp.exe do mesmo host.
+  // Every successful variant is paired with the effects, so an early success does not hide a later one.
   let DivWithEffect = VariantOk
       | extend DivHost = HostKey(Host)
       | join kind=inner HostEffects on $left.DivHost == $right.EffHost
-      | where EffTime between (DivTime .. DivTime + EffectWindow)
-      | summarize EffTime = min(EffTime), EffKinds = make_set(EffKind), EffDetails = make_set(EffDetail, 4) by Caller, Host, Norm, DivTime, Hits;
+      | where EffTime between (Time .. Time + EffectWindow)
+      | summarize DivTime = min(Time), EffTime = min(EffTime), EffKinds = make_set(EffKind), EffDetails = make_set(EffDetail, 4) by Caller, Host, Norm
+      | join kind=inner (VariantOk | summarize Hits = count() by Caller, Host, Norm) on Caller, Host, Norm;
   let F_Effect = DivWithEffect
       | join kind=leftouter (Divergence | project DCaller = Caller, DHost = Host, DNorm = Norm, DenialSeen = true) on $left.Caller == $right.DCaller and $left.Host == $right.DHost and $left.Norm == $right.DNorm
       | project Time = EffTime, Prio = "P1", Branch = "R2-EFEITO", Stage = "Efeito Confirmado",
@@ -292,4 +293,4 @@ query: |-
   union Output, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | sort by DetectionTimeUtc desc
-version: '3.5.0'
+version: '3.5.1'

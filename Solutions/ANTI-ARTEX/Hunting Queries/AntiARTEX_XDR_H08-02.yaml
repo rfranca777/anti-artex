@@ -79,8 +79,8 @@ query: |-
   //
   let SafeAlertEvidence =
       union isfuzzy=true
-      (datatable(Timestamp:datetime, AlertId:string, DeviceId:string, AccountObjectId:string)[]),
-      (AlertEvidence | where Timestamp >= ago(ShortWindow + RecurrenceWindow) | project Timestamp, AlertId, DeviceId, AccountObjectId);
+      (datatable(Timestamp:datetime, AlertId:string, DeviceId:string, AccountObjectId:string, DeviceName:string)[]),
+      (AlertEvidence | where Timestamp >= ago(ShortWindow + RecurrenceWindow) | project Timestamp, AlertId, DeviceId, AccountObjectId, DeviceName);
   //
   // Preserve ALL (DeviceId, NodeId) pairs before graph distance calculation
   let CriticalNodes =
@@ -145,14 +145,15 @@ query: |-
               isnotempty(AccountObjectId), strcat("Account:", AccountObjectId),
               "")
           | where isnotempty(TypedEntity)
-          | distinct AlertId, TypedEntity, DeviceId
+          | distinct AlertId, TypedEntity, DeviceId, DeviceName
       ) on AlertId
       | summarize
           AlertTime = min(Timestamp),
           Techniques = make_set_if(TechniqueNorm, isnotempty(TechniqueNorm), 10),
           Category = any(Category),
           Title = any(Title),
-          DeviceId = any(DeviceId)
+          DeviceId = any(DeviceId),
+          DeviceName = take_anyif(DeviceName, isnotempty(DeviceName))
         by AlertId, TypedEntity;
   //
   let BranchMachineSpeed =
@@ -169,7 +170,8 @@ query: |-
           Categories = make_set(Category, 10),
           TechniqueList = make_set(tostring(Tech), 10),
           Titles = make_set(Title, 10),
-          DeviceId = any(DeviceId)
+          DeviceId = any(DeviceId),
+          DeviceName = take_anyif(DeviceName, isnotempty(DeviceName))
         by TypedEntity, SessionId
       | extend SpanMinutes = datetime_diff("minute", LastAlert, FirstAlert)
       | where SpanMinutes <= 30 and DistinctAlerts >= 2 and (DistinctTechniques >= 2 or DistinctCategories >= 2)
@@ -182,7 +184,7 @@ query: |-
           HuntId = case(BaseP1, "H08-02-METAHUNT-MACHINESPEED", IsHighBlast, "H08-02-BLAST-RADIUS-ELEVATED", "H08-02-MULTI-SIGNAL-P2"),
           StageConfirmed = iff(BaseP1 or IsHighBlast, "Impact/Persistence", "Efeito Confirmado"),
           PrimaryEntity = TypedEntity,
-          SecondaryEntities = pack("DeviceId", DeviceId, "Categories", Categories, "Titles", Titles),
+          SecondaryEntities = pack("DeviceName", DeviceName, "DeviceId", DeviceId, "Categories", Categories, "Titles", Titles),
           SummaryNaturalPT = strcat("Meta-Hunt XDR: ", DistinctAlerts, " alertas (", DistinctTechniques, " tecnicas, ", DistinctCategories, " categorias) em ", TypedEntity, " em ", SpanMinutes, " min (Exposto=", coalesce(ExposureContext, "Unknown"), ", BlastHops=", coalesce(BlastHops, -1), ")."),
           SummaryNaturalEN = strcat("Meta-Hunt XDR: ", DistinctAlerts, " alerts (", DistinctTechniques, " techniques, ", DistinctCategories, " categories) on ", TypedEntity, " within ", SpanMinutes, " min (Exposed=", coalesce(ExposureContext, "Unknown"), ", BlastHops=", coalesce(BlastHops, -1), ")."),
           TechnicalEvidence = pack(
@@ -208,7 +210,7 @@ query: |-
           isnotempty(AccountObjectId), strcat("Account:", AccountObjectId),
           "")
       | where isnotempty(TypedEntity)
-      | summarize AlertTime = min(Timestamp) by AlertId, TypedEntity
+      | summarize AlertTime = min(Timestamp), DeviceName = take_anyif(DeviceName, isnotempty(DeviceName)) by AlertId, TypedEntity
       | sort by TypedEntity asc, AlertTime asc
       | extend PrevAlertTime = prev(AlertTime), PrevEntity = prev(TypedEntity)
       | where TypedEntity == PrevEntity
@@ -219,14 +221,15 @@ query: |-
           DetectionTimeUtc = max(AlertTime),
           MaxGapDays = max(GapDays),
           ReturnAlerts = dcount(AlertId),
-          ConfirmedPostContainment = max(toint(ConfirmedAfterCutoff)) > 0
+          ConfirmedPostContainment = max(toint(ConfirmedAfterCutoff)) > 0,
+          DeviceName = take_anyif(DeviceName, isnotempty(DeviceName))
         by TypedEntity
       | extend
           Priority = iff(ConfirmedPostContainment, "P1", "P2"),
           HuntId = "H08-02-RECURRENCE-POST-CONTAINMENT",
           StageConfirmed = iff(ConfirmedPostContainment, "Impact/Persistence", "Hipotese"),
           PrimaryEntity = TypedEntity,
-          SecondaryEntities = pack("MaxGapDays", MaxGapDays),
+          SecondaryEntities = pack("DeviceName", DeviceName, "MaxGapDays", MaxGapDays),
           SummaryNaturalPT = strcat("Recorrencia detectada para ", TypedEntity, " apos ", MaxGapDays, " dia(s) de silencio (marco de containment informado=", tostring(ConfirmedPostContainment), ")."),
           SummaryNaturalEN = strcat("Recurrence detected for ", TypedEntity, " after ", MaxGapDays, " day(s) of silence (containment milestone provided=", tostring(ConfirmedPostContainment), ")."),
           TechnicalEvidence = pack(
@@ -243,22 +246,23 @@ query: |-
   // Branch C: Exact Decoy / Tarpit Match (Tentativa on failed auth; Efeito Confirmado on success/network)
   let BranchDecoyTouch =
       union isfuzzy=true
-      (datatable(EvtTime:datetime, Actor:string, Decoy:string, Src:string, WasSuccess:bool)[]),
+      (datatable(EvtTime:datetime, Actor:string, Decoy:string, Src:string, WasSuccess:bool, DeviceName:string)[]),
       (EntraIdSignInEvents | where Timestamp >= ago(ShortWindow) and tolower(AccountUpn) in~ (DecoyAccounts) | project EvtTime = Timestamp, Actor = coalesce(IPAddress, AccountObjectId), Decoy = AccountUpn, Src = "EntraIdSignInEvents", WasSuccess = (ErrorCode == 0)),
-      (DeviceNetworkEvents | where Timestamp >= ago(ShortWindow) and (RemoteIP in (DecoyIpsOrHosts) or tolower(RemoteUrl) in~ (DecoyIpsOrHosts)) | project EvtTime = Timestamp, Actor = DeviceId, Decoy = coalesce(RemoteUrl, RemoteIP), Src = "DeviceNetworkEvents", WasSuccess = (ActionType == "ConnectionSuccess"))
+      (DeviceNetworkEvents | where Timestamp >= ago(ShortWindow) and (RemoteIP in (DecoyIpsOrHosts) or tolower(RemoteUrl) in~ (DecoyIpsOrHosts)) | project EvtTime = Timestamp, Actor = DeviceId, Decoy = coalesce(RemoteUrl, RemoteIP), Src = "DeviceNetworkEvents", WasSuccess = (ActionType == "ConnectionSuccess"), DeviceName)
       | summarize
           DetectionTimeUtc = max(EvtTime),
           TouchCount = count(),
           AnySuccess = countif(WasSuccess) > 0,
           DecoysTouched = make_set(Decoy, 5),
-          Sources = make_set(Src, 5)
+          Sources = make_set(Src, 5),
+          DeviceName = take_anyif(DeviceName, isnotempty(DeviceName))
         by Actor
       | extend
           Priority = "P1",
           HuntId = "H08-02-DECOY-TARPIT-TOUCH",
           StageConfirmed = iff(AnySuccess, "Efeito Confirmado", "Tentativa"),
           PrimaryEntity = Actor,
-          SecondaryEntities = pack("DecoysTouched", DecoysTouched),
+          SecondaryEntities = pack("DeviceName", DeviceName, "DecoysTouched", DecoysTouched),
           SummaryNaturalPT = strcat("Toque exato em decoy (Decoy/Tarpit) por ", Actor, " (sucesso=", tostring(AnySuccess), ")."),
           SummaryNaturalEN = strcat("Exact touch of a defensive decoy (Decoy/Tarpit) by ", Actor, " (success=", tostring(AnySuccess), ")."),
           TechnicalEvidence = pack(
@@ -301,4 +305,4 @@ query: |-
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by Priority asc, DetectionTimeUtc desc
-version: '3.5.0'
+version: '3.5.1'

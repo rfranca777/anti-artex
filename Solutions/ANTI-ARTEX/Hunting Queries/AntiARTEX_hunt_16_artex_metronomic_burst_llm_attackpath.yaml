@@ -161,9 +161,8 @@ query: |-
   let P1_Metronomic = CadenceStream
   | join kind=inner CadenceTop on EntityKey, Plane
   | sort by EntityKey asc, Plane asc, TimeGenerated asc
-  | extend GapSec = iff(EntityKey == prev(EntityKey) and Plane == prev(Plane), datetime_diff("second", TimeGenerated, prev(TimeGenerated)), long(null))
-  | where isnull(GapSec) or GapSec between (0 .. 900)
   | extend SessionId = row_window_session(TimeGenerated, 60m, 15m, EntityKey != prev(EntityKey) or Plane != prev(Plane))
+  | extend GapSec = iff(EntityKey == prev(EntityKey) and Plane == prev(Plane) and SessionId == prev(SessionId), datetime_diff("second", TimeGenerated, prev(TimeGenerated)), long(null))
   | summarize
       Events = count(),
       GapCount = countif(isnotnull(GapSec)),
@@ -423,9 +422,8 @@ query: |-
       WhereToLook = "Hunt 16 > Coverage",
       StageConfirmed = "Controle";
   //
-  union Findings, CoverageRow
+  union (Findings | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, LastSeen desc | take 99), CoverageRow
   | extend Near = set_has_element(CollectionNear, extract(@"^IP:\s*(.*)$", 1, Affected))
   | project Priority = iff(Near and Priority == "P1", "P2", Priority), Affected, Finding, Action, Evidence = iff(Near, strcat(Evidence, "; loopback near a Defender collection (SenseIR), origin not proven"), Evidence), LastSeen, Events, Area, WhereToLook, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed)
   | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, LastSeen desc
-  | take 100
-version: '3.5.0'
+version: '3.5.1'

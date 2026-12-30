@@ -203,6 +203,9 @@ query: |-
       | where BaselineNetOk and InitiatingProcessFileName =~ "w3wp.exe" and RemoteIPType == "Public"
       | extend ProcKey = strcat(DeviceId, "|", tostring(InitiatingProcessId), "|", tostring(InitiatingProcessCreationTime))
       | join kind=leftanti BaselineEgress on DeviceId, RemoteIP
+      // Only connections after the load count: earlier traffic is not caused by the assembly.
+      | join kind=inner (WriteSignals | summarize LoadedAt = min(FirstLoad) by ProcKey) on ProcKey
+      | where Timestamp >= LoadedAt
       | summarize NovelEgressCount = dcount(RemoteIP), NovelIps = make_set(RemoteIP, 5), EgressFirst = min(Timestamp) by ProcKey;
   let ShellKeys = ChildAgg | where ShellCount > 0 | project ProcKey;
   let BranchB = WriteSignals
@@ -225,14 +228,14 @@ query: |-
           DetectionTimeUtc = todatetime(FirstEvent),
           Priority = iff(Score >= 5, "P1", "P2"),
           HuntId = "H02-01-RB",
-          StageConfirmed = iff(Score >= 5, "Efeito Confirmado", "Hipotese"),
+          StageConfirmed = iff(Score >= 5 and Assemblies > 0, "Efeito Confirmado", "Hipotese"),
           PrimaryEntity = tostring(DeviceId),
           SecondaryEntities = bag_pack("DeviceName", DeviceName, "ProcKey", ProcKey, "NovelEgressIps", NovelIps, "W3CClientIps", PostIps),
-          SummaryNaturalPT = strcat("O processo web do IIS gravou e carregou um assembly sem gerar processo filho, em ", DeviceName, iff(NovelEgressCount > 0, ", e depois contatou destino externo novo.", ".")),
-          SummaryNaturalEN = strcat("The IIS web process wrote and loaded an assembly without spawning a child process, on ", DeviceName, iff(NovelEgressCount > 0, ", and then contacted a new external destination.", ".")),
+          SummaryNaturalPT = strcat("O processo web do IIS gravou ", iff(Assemblies > 0, "e carregou um assembly", "um arquivo .compiled (carga de DLL nao observada)"), " sem gerar processo filho, em ", DeviceName, iff(NovelEgressCount > 0, ", e depois contatou destino externo novo.", ".")),
+          SummaryNaturalEN = strcat("The IIS web process wrote ", iff(Assemblies > 0, "and loaded an assembly", "a .compiled file (no DLL load observed)"), " without spawning a child process, on ", DeviceName, iff(NovelEgressCount > 0, ", and then contacted a new external destination.", ".")),
           TechnicalEvidence = bag_pack(
               "Assemblies", Assemblies, "AssemblyNames", AssemblyNames, "WriteDirsDerived", WriteDirs, "NonStandardNames", NonStandardNames,
-              "NovelEgressCount", NovelEgressCount, "MinutesWriteToLoad", MinutesWriteToLoad, "MinutesLoadToEgress", MinutesLoadToEgress, "SpanMinutes", SpanMinutes,
+              "NovelEgressCount", NovelEgressCount, "MinutesWriteToLoad", iff(Assemblies > 0, MinutesWriteToLoad, long(null)), "MinutesLoadToEgress", iff(Assemblies > 0, MinutesLoadToEgress, long(null)), "SpanMinutes", SpanMinutes,
               "W3CPostsNear", W3CPostsNear, "W3CCorrelation", "temporal-no-pid",
               "DeployNearCount", DeployNear, "DeployRole", "context-score-only", "Score", Score,
               "PatchState", "Blind",
@@ -267,7 +270,7 @@ query: |-
           HuntId = "H02-01-RC",
           StageConfirmed = "Hipotese",
           PrimaryEntity = tostring(Computer),
-          SecondaryEntities = dynamic({}),
+          SecondaryEntities = bag_pack("DeviceName", Computer),
           SummaryNaturalPT = strcat("Auditoria 4688 mostra o w3wp.exe criando shell/discovery em ", Computer, " (host sem telemetria MDE de processo)."),
           SummaryNaturalEN = strcat("Event 4688 auditing shows w3wp.exe creating shell/discovery processes on ", Computer, " (host without MDE process telemetry)."),
           TechnicalEvidence = bag_pack("ShellCount", ShellCount, "CompilerCount", CompilerCount, "SampleCommands", SampleCmd, "SpanMinutes", datetime_diff("minute", LastEvent, FirstEvent), "Source", "SecurityEvent-4688-fallback", "PatchState", "Blind", "ExpectedSources", ExpectedSet, "MissingSources", MissingSet),
@@ -293,4 +296,4 @@ query: |-
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by case(Priority == "P1", 1, Priority == "P2", 2, Priority == "P3", 3, 4) asc, DetectionTimeUtc desc
-version: '3.5.0'
+version: '3.5.1'

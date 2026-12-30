@@ -197,4 +197,4 @@ query: |-
   //
   union isfuzzy=true C_GitHub_TamperDelete, C_Entra_FedCred, C_Aws_OidcNew, C_Aws_Baseline, C_GitHub_Coverage
   | order by Priority asc, LastSeen desc
-version: '3.5.0'
+version: '3.5.1'

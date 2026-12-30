@@ -46,4 +46,4 @@ query: |-
       Area = iff(L, "Edge e Superfície Externa", "Edge and External Surface"),
       WhereToLook = "Hunt by area > External Surface and Edge (Direct-to-Origin X-Azure-FDID)"
   | order by Priority asc, LastSeen desc
-version: '3.5.0'
+version: '3.5.1'

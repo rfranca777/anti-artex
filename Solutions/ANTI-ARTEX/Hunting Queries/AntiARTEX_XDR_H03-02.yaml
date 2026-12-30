@@ -57,7 +57,7 @@ query: |-
   let KvReads = union isfuzzy=true
       (datatable(Timestamp:datetime, SrcIp:string, Rid:string)[]),
       (CloudKeyVaultEvents
-       | where Timestamp > ago(LookbackH) and ActivityName has_any ("SecretGet", "SecretList")
+       | where Timestamp > ago(LookbackH) and ActivityName has_any ("SecretGet", "SecretList") and coalesce(toint(column_ifexists("HttpStatusCode", "")), 200) < 300
        | project Timestamp, SrcIp = tostring(IPAddress), Rid = tolower(tostring(AzureResourceId)));
   let MiSet = union isfuzzy=true
       (datatable(SpId:string, SpName:string)[]),
@@ -182,8 +182,9 @@ query: |-
       | lookup kind=leftouter MiKnownIps on Caller, CallerIp
       | where BaselineMiOk and isnull(Known) and isnotempty(CallerIp)
       | join kind=leftouter ImdsNet on $left.SpName == $right.DeviceKey
-      | where isnull(ImdsTime) or ImdsTime between ((Timestamp - CorrWindow) .. Timestamp)
-      | summarize ImdsEvidence = countif(isnotnull(ImdsTime)), SpanMinutes = min(datetime_diff("minute", Timestamp, ImdsTime)), Procs = make_set(Proc, 4), Ops = make_set(Op, 6) by DetectionTimeUtc = Timestamp, Caller, CallerIp, SpName
+      // IMDS evidence outside the window stays out of the aggregates; the ARM call stays as a P2 hypothesis.
+      | extend Near = Timestamp - ImdsTime between (0m .. CorrWindow)
+      | summarize ImdsEvidence = countif(Near), SpanMinutes = minif(datetime_diff("minute", Timestamp, ImdsTime), Near), Procs = make_set_if(Proc, Near, 4), Ops = make_set(Op, 6) by DetectionTimeUtc = Timestamp, Caller, CallerIp, SpName
       | project DetectionTimeUtc,
           Priority = iff(ImdsEvidence > 0, "P1", "P2"),
           HuntId = "H03-02-R3",
@@ -271,4 +272,4 @@ query: |-
   union Findings, Control
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | sort by DetectionTimeUtc desc
-version: '3.5.0'
+version: '3.5.1'

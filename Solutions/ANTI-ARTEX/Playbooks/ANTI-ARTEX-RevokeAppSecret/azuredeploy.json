@@ -7,16 +7,16 @@
     "prerequisites": [
       "Microsoft Sentinel with the ANTI-ARTEX rule for new secrets or certificates on applications enabled. PT-BR: Microsoft Sentinel com a regra ANTI-ARTEX de secrets ou certificados novos em aplicativos habilitada.",
       "Microsoft Sentinel Responder for the Logic App managed identity on the workspace resource group, assigned by you. PT-BR: papel Microsoft Sentinel Responder para a managed identity do Logic App no grupo de recursos do workspace, atribuído por você.",
-      "The Microsoft Graph application permission Application.ReadWrite.OwnedBy (with the identity added as owner of each app) or Application.ReadWrite.All, granted by a Privileged Role Administrator. PT-BR: a permissão de aplicativo Application.ReadWrite.OwnedBy (com a identidade como proprietária de cada app) ou Application.ReadWrite.All do Microsoft Graph, concedida por um Privileged Role Administrator."
+      "The Microsoft Graph application permission Application.ReadWrite.OwnedBy (with the identity added as owner of each application or service principal whose secrets it may remove) or Application.ReadWrite.All, granted by a Privileged Role Administrator. PT-BR: a permissão de aplicativo Application.ReadWrite.OwnedBy (com a identidade como proprietária de cada application ou service principal cujos secrets pode remover) ou Application.ReadWrite.All do Microsoft Graph, concedida por um Privileged Role Administrator."
     ],
     "postDeployment": [
       "1. Installing the solution only stores this template; create a playbook from it: the Logic App is created disabled and with no role. PT-BR: instalar a solução só guarda este modelo; crie o playbook a partir dele: o Logic App nasce desabilitado e sem papel.",
       "2. Give its managed identity Microsoft Sentinel Responder on the workspace resource group, so it can comment on incidents. PT-BR: dê à managed identity o papel Microsoft Sentinel Responder no grupo de recursos do workspace, para comentar nos incidentes.",
-      "3. Grant the Microsoft Graph application permission: Application.ReadWrite.OwnedBy and add the identity as owner of the applications it may act on, or Application.ReadWrite.All for every application (https://learn.microsoft.com/en-us/graph/permissions-reference#applicationreadwriteownedby). PT-BR: conceda a permissão de aplicativo do Microsoft Graph: Application.ReadWrite.OwnedBy e adicione a identidade como proprietária dos aplicativos em que pode agir, ou Application.ReadWrite.All para todos os aplicativos (https://learn.microsoft.com/en-us/graph/permissions-reference#applicationreadwriteownedby).",
+      "3. Grant the Microsoft Graph application permission: Application.ReadWrite.OwnedBy, or Application.ReadWrite.All for every application (https://learn.microsoft.com/en-us/graph/permissions-reference#applicationreadwriteownedby). With OwnedBy, ownership is per object: for a secret of an app registration add the identity as owner of the application (https://learn.microsoft.com/en-us/graph/api/application-post-owners), and for a secret of a service principal add it as owner of the service principal (https://learn.microsoft.com/en-us/graph/api/serviceprincipal-post-owners). Owning one does not grant ownership of the other. PT-BR: conceda a permissão de aplicativo do Microsoft Graph: Application.ReadWrite.OwnedBy, ou Application.ReadWrite.All para todos os aplicativos (https://learn.microsoft.com/en-us/graph/permissions-reference#applicationreadwriteownedby). Com OwnedBy, o ownership é por objeto: para um secret de uma app registration, adicione a identidade como proprietária do application (https://learn.microsoft.com/en-us/graph/api/application-post-owners), e para um secret de um service principal, como proprietária do service principal (https://learn.microsoft.com/en-us/graph/api/serviceprincipal-post-owners). Ser proprietária de um não a torna proprietária do outro.",
       "4. Allow Microsoft Sentinel to run playbooks of this resource group (Settings > Playbook permissions gives its service account Microsoft Sentinel Automation Contributor). The analyst needs Microsoft Sentinel Responder and Microsoft Sentinel Playbook Operator. PT-BR: permita que o Microsoft Sentinel rode playbooks deste grupo de recursos (Settings > Playbook permissions dá à conta de serviço dele o papel Microsoft Sentinel Automation Contributor). O analista precisa de Microsoft Sentinel Responder e Microsoft Sentinel Playbook Operator.",
       "5. Enable the Logic App and run it from the incident (Run playbook), after checking that the secret is not the one a legitimate rotation just created. PT-BR: habilite o Logic App e rode a partir do incidente (Run playbook), depois de conferir que o secret não é o que uma rotação legítima acabou de criar."
     ],
-    "lastUpdateTime": "2026-12-28T00:00:00.000Z",
+    "lastUpdateTime": "2026-12-29T00:00:00.000Z",
     "tags": [
       "Remediation"
     ],
@@ -28,7 +28,7 @@
     },
     "releaseNotes": [
       {
-        "version": "3.5.0",
+        "version": "3.5.1",
         "title": "ANTI-ARTEX: Revoke application secret",
         "notes": [
           "Packaged in the ANTI-ARTEX solution. PT-BR: Incluído na solução ANTI-ARTEX."
@@ -94,7 +94,7 @@
       "location": "[resourceGroup().location]",
       "tags": {
         "hidden-SentinelTemplateName": "ANTI-ARTEX-RevokeAppSecret",
-        "hidden-SentinelTemplateVersion": "3.5.0"
+        "hidden-SentinelTemplateVersion": "3.5.1"
       },
       "identity": {
         "type": "SystemAssigned"
@@ -373,7 +373,11 @@
                               }
                             ]
                           },
-                          "runAfter": {},
+                          "runAfter": {
+                            "Credential": [
+                              "Succeeded"
+                            ]
+                          },
                           "actions": {
                             "Get_object": {
                               "type": "Http",
