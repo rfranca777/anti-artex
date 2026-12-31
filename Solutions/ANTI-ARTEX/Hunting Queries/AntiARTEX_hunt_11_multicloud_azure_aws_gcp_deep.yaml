@@ -148,7 +148,7 @@ query: |-
       (AWSCloudTrail
        | where TimeGenerated >= ago(Lookback)
        | project TimeGenerated, EventName, SourceIpAddress, UserIdentityArn, UserIdentityType, RecipientAccountId, RequestParameters = tostring(RequestParameters))
-  | where isnotempty(parse_ipv4(SourceIpAddress)) and not(ipv4_is_private(SourceIpAddress)) and UserIdentityType != "AWSService");
+  | where (ipv4_is_private(SourceIpAddress) == false or SourceIpAddress matches regex @"^[23][0-9a-fA-F]{3}:") and UserIdentityType != "AWSService");
   //
   let AwsMultiIpRole = AwsExt | where UserIdentityArn matches regex @"/i-[0-9a-f]+$" | summarize Addresses = dcount(SourceIpAddress) by UserIdentityArn | where Addresses > 1;
   let AwsDecrypt = AwsExt | where EventName in ("GetParameter", "GetParameters", "GetParametersByPath") and RequestParameters has "withDecryption" and RequestParameters has "true" | summarize DecryptReads = count() by UserIdentityArn, SourceIpAddress, DecryptMinute = bin(TimeGenerated, 1m);
@@ -256,4 +256,4 @@ query: |-
   //
   union isfuzzy=true C_Cloud_Azure, C_Azure_DataPlane, C_Cloud_Aws, C_Aws_MachineSpeed, C_Azure_Authz_Probing, C_Aws_CloudWatch_Cognito
   | order by Priority asc, LastSeen desc
-version: '3.5.1'
+version: '3.5.2'

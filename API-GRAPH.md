@@ -2,7 +2,7 @@
 
 [English](GRAPH-API.md) | [Página inicial](LEIA-ME.md)
 
-Quatro analytics rules, uma hunting query e um playbook da solução ANTI-ARTEX 3.5.1 (projeto da comunidade, não é um produto da Microsoft). "Secret" é o segredo do aplicativo.
+Quatro analytics rules, uma hunting query e um playbook da solução ANTI-ARTEX 3.5.2 (projeto da comunidade, não é um produto da Microsoft). "Secret" é o segredo do aplicativo.
 
 ## O que monitora
 

@@ -88,9 +88,9 @@ query: |-
       | project DeviceId, ChildTime = Timestamp, ChildPid = ProcessId, ChildStart = ProcessCreationTime, ChildFile = FileName, ParentPid = InitiatingProcessId, ParentStart = InitiatingProcessCreationTime;
   //
   let ChildLinkedNet =
-      union isfuzzy=true (datatable(Timestamp:datetime, ActionType:string, DeviceId:string, InitiatingProcessId:long, InitiatingProcessCreationTime:datetime, RemoteIP:string, RemoteUrl:string)[]),
-      (DeviceNetworkEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, ActionType, DeviceId, InitiatingProcessId, InitiatingProcessCreationTime, RemoteIP, RemoteUrl)
-      | where ActionType == "ConnectionSuccess" and not(ipv4_is_private(RemoteIP))
+      union isfuzzy=true (datatable(Timestamp:datetime, ActionType:string, DeviceId:string, InitiatingProcessId:long, InitiatingProcessCreationTime:datetime, RemoteIP:string, RemoteUrl:string, RemoteIPType:string)[]),
+      (DeviceNetworkEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, ActionType, DeviceId, InitiatingProcessId, InitiatingProcessCreationTime, RemoteIP, RemoteUrl, RemoteIPType)
+      | where ActionType == "ConnectionSuccess" and (not(ipv4_is_private(RemoteIP)) or RemoteIPType == "Public")
       | project DeviceId, NetTime = Timestamp, ChildPid = InitiatingProcessId, ChildStart = InitiatingProcessCreationTime, RemoteIP, RemoteUrl, IsLlm = tolower(RemoteUrl) has_any (LlmApiDomains);
   //
   let BranchSupplyChain =
@@ -267,4 +267,4 @@ query: |-
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by Priority asc, DetectionTimeUtc desc
-version: '3.5.1'
+version: '3.5.2'

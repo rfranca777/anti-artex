@@ -16,7 +16,7 @@
       "4. Allow Microsoft Sentinel to run playbooks of this resource group (Settings > Playbook permissions gives its service account Microsoft Sentinel Automation Contributor). The analyst needs Microsoft Sentinel Responder and Microsoft Sentinel Playbook Operator. PT-BR: permita que o Microsoft Sentinel rode playbooks deste grupo de recursos (Settings > Playbook permissions dá à conta de serviço dele o papel Microsoft Sentinel Automation Contributor). O analista precisa de Microsoft Sentinel Responder e Microsoft Sentinel Playbook Operator.",
       "5. Enable the Logic App and run it from the incident (Run playbook), after checking that the secret is not the one a legitimate rotation just created. PT-BR: habilite o Logic App e rode a partir do incidente (Run playbook), depois de conferir que o secret não é o que uma rotação legítima acabou de criar."
     ],
-    "lastUpdateTime": "2026-12-29T00:00:00.000Z",
+    "lastUpdateTime": "2026-12-30T00:00:00.000Z",
     "tags": [
       "Remediation"
     ],
@@ -28,7 +28,7 @@
     },
     "releaseNotes": [
       {
-        "version": "3.5.1",
+        "version": "3.5.2",
         "title": "ANTI-ARTEX: Revoke application secret",
         "notes": [
           "Packaged in the ANTI-ARTEX solution. PT-BR: Incluído na solução ANTI-ARTEX."
@@ -94,7 +94,7 @@
       "location": "[resourceGroup().location]",
       "tags": {
         "hidden-SentinelTemplateName": "ANTI-ARTEX-RevokeAppSecret",
-        "hidden-SentinelTemplateVersion": "3.5.1"
+        "hidden-SentinelTemplateVersion": "3.5.2"
       },
       "identity": {
         "type": "SystemAssigned"

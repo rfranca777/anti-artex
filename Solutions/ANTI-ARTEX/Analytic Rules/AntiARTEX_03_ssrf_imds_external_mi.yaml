@@ -64,33 +64,33 @@ query: |-
   | project TimeGenerated, DeviceName, Detail = strcat(InitiatingProcessFileName, " -> ", RemoteIP, ":", RemotePort), Ing = ingestion_time())
   | summarize Ing = min(Ing) by TimeGenerated, DeviceName, Detail;
   let ManagedIdSignIn = union isfuzzy=true
-  (datatable(TimeGenerated:datetime, ServicePrincipalName:string, IPAddress:string, Location:string, ResourceDisplayName:string, Ing:datetime)[]),
+  (datatable(TimeGenerated:datetime, ServicePrincipalName:string, ServicePrincipalId:string, IPAddress:string, Location:string, ResourceDisplayName:string, Ing:datetime)[]),
   (AADManagedIdentitySignInLogs
   | where TimeGenerated >= ago(Lookback)
   | where ResultType == "0"
-  | project TimeGenerated, ServicePrincipalName, IPAddress, Location = tostring(parse_json(tostring(LocationDetails)).countryOrRegion), ResourceDisplayName, Ing = ingestion_time())
-  | summarize Ing = min(Ing) by TimeGenerated, ServicePrincipalName, IPAddress, Location, ResourceDisplayName;
+  | project TimeGenerated, ServicePrincipalName, ServicePrincipalId, IPAddress, Location = tostring(parse_json(tostring(LocationDetails)).countryOrRegion), ResourceDisplayName, Ing = ingestion_time())
+  | summarize Ing = min(Ing) by TimeGenerated, ServicePrincipalName, ServicePrincipalId, IPAddress, Location, ResourceDisplayName;
   let BaselineIps = union isfuzzy=true
-  (datatable(ServicePrincipalName:string, IPAddress:string)[]),
+  (datatable(ServicePrincipalId:string, IPAddress:string)[]),
   (AADManagedIdentitySignInLogs
   | where TimeGenerated between (ago(14d) .. ago(Lookback))
   | where ResultType == "0"
-  | distinct ServicePrincipalName, IPAddress);
+  | distinct ServicePrincipalId, IPAddress);
   let Probes = ImdsWeb | where isnotempty(SourceIp) | project ProbeIp = tolower(SourceIp), ProbeAt = TimeGenerated, ProbeIng = Ing, Site = tolower(tostring(Target));
   // P1 only when the probe came first, from the same IP, against the app whose identity signed in; else the IP match stays P2.
   let Probed = ManagedIdSignIn
   | join kind=inner Probes on $left.IPAddress == $right.ProbeIp
   | where ProbeAt <= TimeGenerated
   | extend App = Site == tolower(ServicePrincipalName) or Site startswith strcat(tolower(ServicePrincipalName), ".")
-  | summarize ProbeIng = minif(ProbeIng, App), App = countif(App) > 0 by ServicePrincipalName, IPAddress, TimeGenerated;
+  | summarize ProbeIng = minif(ProbeIng, App), App = countif(App) > 0 by ServicePrincipalName, ServicePrincipalId, IPAddress, TimeGenerated;
   let NewMiIp = ManagedIdSignIn
-  | join kind=leftanti BaselineIps on ServicePrincipalName, IPAddress
-  | lookup kind=leftouter Probed on ServicePrincipalName, IPAddress, TimeGenerated
-  | summarize LastSeen = max(TimeGenerated), Events = count(), Ips = make_set(IPAddress, 5), Resources = make_set(ResourceDisplayName, 5), MatchedImdsIp = countif(isnotnull(App)) > 0, Linked = countif(App == true) > 0, Ing = max(iff(isnotnull(ProbeIng), max_of(Ing, ProbeIng), Ing)) by ServicePrincipalName;
+  | join kind=leftanti BaselineIps on ServicePrincipalId, IPAddress
+  | lookup kind=leftouter Probed on ServicePrincipalName, ServicePrincipalId, IPAddress, TimeGenerated
+  | summarize LastSeen = max(TimeGenerated), Events = count(), Ips = make_set(IPAddress, 5), Resources = make_set(ResourceDisplayName, 5), MatchedImdsIp = countif(isnotnull(App)) > 0, Linked = countif(App == true) > 0, Ing = max(iff(isnotnull(ProbeIng), max_of(Ing, ProbeIng), Ing)), N = take_any(ServicePrincipalName) by K = coalesce(ServicePrincipalId, ServicePrincipalName);
   let C_Imds_MiReuse = NewMiIp
   | project Ing,
   Priority = iff(Linked, "P1", "P2"),
-  Affected = strcat("ManagedIdentity: ", ServicePrincipalName),
+  Affected = strcat("ManagedIdentity: ", N),
   Finding = iff(L,
   iff(MatchedImdsIp, "Uso de Managed Identity a partir de IP inédito com acesso IMDS correlacionado ao mesmo IP", "Uso de Managed Identity a partir de IP inédito nos últimos 14 dias"),
   iff(MatchedImdsIp, "Managed Identity used from unseen IP correlated with IMDS probe from the same IP", "Managed Identity used from an IP unseen in the last 14 days")),
@@ -155,5 +155,5 @@ incidentConfiguration:
     groupByCustomDetails: []
 suppressionEnabled: false
 suppressionDuration: '5h'
-version: '3.5.1'
+version: '3.5.2'
 kind: Scheduled

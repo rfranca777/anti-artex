@@ -24,7 +24,7 @@ The rules, hunting queries and workbooks read standard Microsoft Sentinel tables
 | Azure | `AzureActivity`, Key Vault, Storage, Application Gateway, AKS, SQL audit | Rules, hunting queries, workbooks |
 | AWS | `AWSCloudTrail`, `AWSGuardDuty` | Rules, hunting queries, workbooks |
 | GitHub and Azure DevOps | GitHub audit tables (legacy, V2, V3), `AzureDevOpsAuditing` | Rules, hunting queries, workbooks |
-| Third-party EDR | your table | Workbooks and hunting query 09 |
+| Third-party EDR | your table | Workbooks and hunting query 09; rules 01, 02, 06, 08 and 10 with the [ProcessEventsAll function](MANUAL.md#another-edr-or-no-microsoft-defender-for-endpoint) |
 | External attack surface (Microsoft Defender EASM) | `Easm..._CL` | Rule, hunting queries, workbook |
 
 The [catalog](CATALOG.md) shows the data each item needs.
@@ -133,7 +133,7 @@ With fictitious rows through these two adapters on a Log Analytics demo workspac
 ## Not covered
 
 - Identity providers other than Microsoft Entra ID (for example Okta) and Google Cloud are not read: use the vendor's solution from Content hub.
-- EDRs other than Microsoft Defender feed the workbooks and hunting query 09, not the scheduled rules.
+- EDRs other than Microsoft Defender feed the workbooks and hunting query 09 as they are. For the scheduled rules 01, 02, 06, 08 and 10, use the [ProcessEventsAll function](MANUAL.md#another-edr-or-no-microsoft-defender-for-endpoint) in the manual.
 
 ## If something shows nothing
 

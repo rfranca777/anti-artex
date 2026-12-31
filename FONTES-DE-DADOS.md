@@ -24,7 +24,7 @@ As regras, consultas de caça e workbooks leem tabelas padrão do Microsoft Sent
 | Azure | `AzureActivity`, Key Vault, Storage, Application Gateway, AKS, auditoria SQL | Regras, consultas de caça, workbooks |
 | AWS | `AWSCloudTrail`, `AWSGuardDuty` | Regras, consultas de caça, workbooks |
 | GitHub e Azure DevOps | tabelas de auditoria do GitHub (legada, V2, V3), `AzureDevOpsAuditing` | Regras, consultas de caça, workbooks |
-| EDR de terceiros | sua tabela | Workbooks e consulta de caça 09 |
+| EDR de terceiros | sua tabela | Workbooks e consulta de caça 09; regras 01, 02, 06, 08 e 10 com a [função ProcessEventsAll](MANUAL-PT.md#outro-edr-ou-sem-microsoft-defender-for-endpoint) |
 | Superfície externa (Microsoft Defender EASM) | `Easm..._CL` | Regra, consultas de caça, workbook |
 
 O [catálogo](CATALOGO.md) mostra os dados que cada item precisa.
@@ -133,7 +133,7 @@ Com linhas fictícias nesses dois adaptadores, num workspace de demonstração d
 ## O que não é coberto
 
 - Provedores de identidade além do Microsoft Entra ID (por exemplo Okta) e Google Cloud não são lidos: use a solução do fabricante na Content hub.
-- EDRs além do Microsoft Defender alimentam os workbooks e a consulta de caça 09, não as regras agendadas.
+- EDRs além do Microsoft Defender alimentam os workbooks e a consulta de caça 09 sem ajuste. Para as regras agendadas 01, 02, 06, 08 e 10, use a [função ProcessEventsAll](MANUAL-PT.md#outro-edr-ou-sem-microsoft-defender-for-endpoint) do manual.
 
 ## Se algo não mostrar nada
 

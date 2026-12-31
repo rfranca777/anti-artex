@@ -61,6 +61,7 @@ query: |-
       (OfficeActivity | where TimeGenerated >= ago(LookbackWindow) | project TimeGenerated, UserId, Operation, Parameters = tostring(Parameters), SourceFileName = tostring(SourceFileName), ClientIP, OfficeWorkload, ResultStatus)
       | extend NormUpn = tolower(UserId)
       | where isnotempty(NormUpn)
+      | where ResultStatus !in~ ("Failed", "Failure", "False")
       | extend IsMailPersistence = (ResultStatus in~ ("Succeeded", "True") or isempty(ResultStatus))
         and (Operation in (MailRuleOps) or Operation == "Set-Mailbox") and Parameters has_any (MailRiskParams)
       | extend IsSensitiveSearch = (Operation has "Search" and (SourceFileName has_any (SensitiveSearchTerms) or Parameters has_any (SensitiveSearchTerms)))
@@ -189,4 +190,4 @@ query: |-
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by Priority asc, DetectionTimeUtc desc
-version: '3.5.1'
+version: '3.5.2'

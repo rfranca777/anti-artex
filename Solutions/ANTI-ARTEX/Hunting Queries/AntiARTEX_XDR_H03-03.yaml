@@ -116,7 +116,7 @@ query: |-
       | where Timestamp <= ago(LookbackH)
       | summarize by Image, FileName
       | extend Known = true;
-  let RuntimeOut = Proc
+  let RuntimeRows = Proc
       | where Timestamp > ago(LookbackH)
       | where FileName in ("sh", "bash", "ash", "dash", "curl", "wget", "nc", "ncat", "python", "python3", "perl", "kubectl", "base64", "nsenter", "chroot", "mount")
       | lookup kind=leftouter ImgKnown on Image, FileName
@@ -126,6 +126,8 @@ query: |-
                FBase64 = Cmd has "base64",
                FDevTcp = Cmd has_any ("/dev/tcp", "/dev/udp"),
                FInline = Cmd matches regex @"(^|\s)-(c|e)\s"
+      | project Timestamp, ClusterKey, Ns, Pod, Image, FileName, FRemote, FPipeShell, FBase64, FDevTcp, FInline;
+  let RuntimeOut = RuntimeRows
       | summarize Procs = make_set(FileName, 8), FirstProc = min(Timestamp), Events = count(),
                   RemoteFetch = countif(FRemote) > 0, PipeToShell = countif(FPipeShell) > 0, Base64Use = countif(FBase64) > 0,
                   DevTcp = countif(FDevTcp) > 0, InlineExec = countif(FInline) > 0
@@ -134,10 +136,16 @@ query: |-
   let AksEvents = union
       (SecretBurst | where OkReads > 0 | project EvTime = FirstRead, ClusterKey, Ev = "SecretRead", Actor = User),
       (PrivCreate | project EvTime = Timestamp, ClusterKey, Ev = "PrivilegedWorkload", Actor = User);
-  let RuntimeCorrJoin = RuntimeOut
+  // Each process is matched to the events, so an earlier process in the same pod can't hide a later chain.
+  let RuntimeCorrJoin = RuntimeRows
       | join kind=inner AksEvents on ClusterKey
-      | where FirstProc between (EvTime .. (EvTime + CorrWindow))
-      | extend SpanMinutes = datetime_diff("minute", FirstProc, EvTime);
+      | where Timestamp between (EvTime .. (EvTime + CorrWindow))
+      | summarize Procs = make_set(FileName, 8), FirstProc = min(Timestamp), Events = count(),
+                  RemoteFetch = countif(FRemote) > 0, PipeToShell = countif(FPipeShell) > 0, Base64Use = countif(FBase64) > 0,
+                  DevTcp = countif(FDevTcp) > 0, InlineExec = countif(FInline) > 0
+                  by ClusterKey, Ns, Pod, Image, EvTime, Ev, Actor
+      | extend CommandFlags = bag_pack("RemoteFetch", RemoteFetch, "PipeToShell", PipeToShell, "Base64Use", Base64Use, "DevTcp", DevTcp, "InlineExec", InlineExec),
+               SpanMinutes = datetime_diff("minute", FirstProc, EvTime);
   let RuntimeCorrelated = RuntimeCorrJoin
       | project DetectionTimeUtc = FirstProc,
           Priority = "P1",
@@ -152,7 +160,7 @@ query: |-
           CoverageStatus = "Partial",
           ExposureContext = "Unknown";
   let RuntimeAlone = RuntimeOut
-      | join kind=leftanti (RuntimeCorrJoin | project ClusterKey, Ns, Pod) on ClusterKey, Ns, Pod
+      | join kind=leftanti (RuntimeCorrJoin | project ClusterKey, Ns, Pod, Image) on ClusterKey, Ns, Pod, Image
       | project DetectionTimeUtc = FirstProc,
           Priority = "P2",
           HuntId = "H03-03-R3",
@@ -238,7 +246,7 @@ query: |-
       | extend ClusterKey = tolower(extract(ClusterRegex, 1, Client));
   let DnsCorrRaw = DnsAll
       | where isnotempty(ClusterKey)
-      | join kind=inner (union (AksEvents | project EvTime, ClusterKey, Ev), (RuntimeOut | project EvTime = FirstProc, ClusterKey, Ev = "RuntimeOutOfImage")) on ClusterKey
+      | join kind=inner (union (AksEvents | project EvTime, ClusterKey, Ev), (RuntimeRows | project EvTime = Timestamp, ClusterKey, Ev = "RuntimeOutOfImage")) on ClusterKey
       | where abs(datetime_diff("minute", First, EvTime)) <= 60
       | summarize SpanMinutes = min(abs(datetime_diff("minute", First, EvTime))), Evs = make_set(Ev, 4) by DetectionTimeUtc = First, ClusterKey, Client, Parent, Window, Q, DistinctSub, AvgLbl;
   let DnsCorrelated = DnsCorrRaw
@@ -286,4 +294,4 @@ query: |-
   union Findings, Control
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | sort by DetectionTimeUtc desc
-version: '3.5.1'
+version: '3.5.2'

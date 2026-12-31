@@ -100,10 +100,12 @@ query: |-
       | where CutoffSet and Timestamp > ContainmentCutoffUtc
       | where InitiatingProcessFileName =~ "w3wp.exe" and FileName startswith "App_Web_"
       | extend ProcKey = strcat(DeviceId, "|", tostring(InitiatingProcessId), "|", tostring(InitiatingProcessCreationTime))
-      | summarize AppWebCount = dcount(SHA1), AppWebFirst = min(Timestamp) by ProcKey;
+      | summarize AppWebCount = dcount(SHA1), AppWebFirst = min(Timestamp), LoadDevice = take_any(DeviceId), LoadName = take_any(DeviceName), LoadPid = take_any(InitiatingProcessId) by ProcKey;
+  // A worker with only compiled loads after the cutoff (no child process) still counts.
   let BranchA = EffectChild
-      | join kind=leftouter EffectLoad on ProcKey
-      | extend AppWebCount = coalesce(AppWebCount, long(0))
+      | join kind=fullouter EffectLoad on ProcKey
+      | extend ProcKey = coalesce(ProcKey, ProcKey1), DeviceId = coalesce(DeviceId, LoadDevice), DeviceName = coalesce(DeviceName, LoadName), WorkerPid = coalesce(WorkerPid, LoadPid)
+      | extend AppWebCount = coalesce(AppWebCount, long(0)), CompilerCount = coalesce(CompilerCount, long(0)), ShellCount = coalesce(ShellCount, long(0))
       | where CompilerCount > 0 or ShellCount > 0 or AppWebCount > 0
       | extend FirstEvent = iff(isnull(FirstChild), AppWebFirst, iff(isnull(AppWebFirst) or ShellCount == 0, FirstChild, min_of(AppWebFirst, FirstChild)))
       | extend SpanMinutes = datetime_diff("minute", LastChild, FirstEvent)
@@ -246,4 +248,4 @@ query: |-
   union Findings, CutoffBlindRow, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by case(Priority == "P1", 1, Priority == "P2", 2, Priority == "P3", 3, 4) asc, DetectionTimeUtc desc
-version: '3.5.1'
+version: '3.5.2'

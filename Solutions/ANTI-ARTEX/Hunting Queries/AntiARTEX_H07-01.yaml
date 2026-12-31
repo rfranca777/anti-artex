@@ -104,9 +104,9 @@ query: |-
   //
   let McpChildNet =
       union isfuzzy=true
-      (datatable(Timestamp:datetime, ActionType:string, DeviceId:string, InitiatingProcessId:long, InitiatingProcessCreationTime:datetime, RemoteIP:string)[]),
-      (DeviceNetworkEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, ActionType, DeviceId, InitiatingProcessId, InitiatingProcessCreationTime, RemoteIP)
-      | where ActionType == "ConnectionSuccess" and not(ipv4_is_private(RemoteIP))
+      (datatable(Timestamp:datetime, ActionType:string, DeviceId:string, InitiatingProcessId:long, InitiatingProcessCreationTime:datetime, RemoteIP:string, RemoteIPType:string)[]),
+      (DeviceNetworkEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, ActionType, DeviceId, InitiatingProcessId, InitiatingProcessCreationTime, RemoteIP, RemoteIPType)
+      | where ActionType == "ConnectionSuccess" and (not(ipv4_is_private(RemoteIP)) or RemoteIPType == "Public")
       | project DeviceId, NetTime = Timestamp, ProcessId = InitiatingProcessId, ProcessCreationTime = InitiatingProcessCreationTime, RemoteIP;
   //
   let BranchMcpSentinel =
@@ -199,4 +199,4 @@ query: |-
   union Findings, InventoryLa, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by case(Priority == "P1", 1, Priority == "P2", 2, 3) asc, DetectionTimeUtc desc
-version: '3.5.1'
+version: '3.5.2'

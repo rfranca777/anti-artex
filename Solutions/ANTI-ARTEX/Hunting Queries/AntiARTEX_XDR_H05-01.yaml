@@ -74,6 +74,7 @@ query: |-
       union isfuzzy=true (datatable(Timestamp:datetime, AccountObjectId:string, ActionType:string, Application:string, IPAddress:string, RawEventData:dynamic)[]),
       (CloudAppEvents | where Timestamp >= ago(LookbackWindow) | project Timestamp, AccountObjectId, ActionType, Application, IPAddress, RawEventData)
       | where isnotempty(AccountObjectId)
+      | where tostring(RawEventData.ResultStatus) !in~ ("Failed", "Failure", "False")
       | extend RawText = tolower(tostring(RawEventData))
       | extend IsSensitiveSearch = (ActionType has "Search" and RawText has_any (SensitiveSearchTerms))
       | extend IsFileDownload = ActionType in ("FileDownloaded", "FileSyncDownloadedFull", "MailItemsAccessed")
@@ -247,4 +248,4 @@ query: |-
   union Findings, CoverageRow
   | project DetectionTimeUtc, Priority, HuntId, StageConfirmed = iff("en" == "en", case(StageConfirmed == "Efeito Confirmado", "Effect confirmed", StageConfirmed == "Tentativa", "Attempt", StageConfirmed == "Controle", "Control", StageConfirmed == "Hipotese", "Hypothesis", StageConfirmed), StageConfirmed), PrimaryEntity, SecondaryEntities, SummaryNaturalPT, SummaryNaturalEN, TechnicalEvidence, ObservedSources, CoverageStatus, ExposureContext
   | order by Priority asc, DetectionTimeUtc desc
-version: '3.5.1'
+version: '3.5.2'

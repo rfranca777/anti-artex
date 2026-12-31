@@ -2,7 +2,7 @@
 
 [Português (Brasil)](API-GRAPH.md) | [Start page](README.md)
 
-Four analytics rules, one hunting query and one playbook of the ANTI-ARTEX solution 3.5.1 (community project, not a Microsoft product).
+Four analytics rules, one hunting query and one playbook of the ANTI-ARTEX solution 3.5.2 (community project, not a Microsoft product).
 
 ## What it monitors
 

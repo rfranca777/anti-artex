@@ -111,10 +111,10 @@ query: |-
   Area = iff(L, "ARTEX e Frameworks Agentic", "ARTEX and Agentic Frameworks"),
   WhereToLook = "Hunt by area > Endpoints and EDR (Agentic Tool Burst - PR #15756)";
   let C_Artex_SpnBurst = union isfuzzy=true
-  (datatable(TimeGenerated:datetime, ServicePrincipalName:string, IPAddress:string, ResourceDisplayName:string, ResultType:string, Ing:datetime)[]),
+  (datatable(TimeGenerated:datetime, ServicePrincipalName:string, ServicePrincipalId:string, IPAddress:string, ResourceDisplayName:string, ResultType:string, Ing:datetime)[]),
   (AADServicePrincipalSignInLogs
   | where TimeGenerated >= ago(Lookback)
-  | project TimeGenerated, ServicePrincipalName, IPAddress, ResourceDisplayName, ResultType, Ing = ingestion_time())
+  | project TimeGenerated, ServicePrincipalName, ServicePrincipalId, IPAddress, ResourceDisplayName, ResultType, Ing = ingestion_time())
   | summarize
   Ing = max(Ing),
   LastSeen = max(TimeGenerated),
@@ -123,13 +123,14 @@ query: |-
   Failures = countif(ResultType != "0"),
   Successes = countif(ResultType == "0"),
   Ips = make_set(IPAddress, 5),
-  Resources = make_set(ResourceDisplayName, 8)
-  by ServicePrincipalName
+  Resources = make_set(ResourceDisplayName, 8),
+  N=take_any(ServicePrincipalName)
+  by K=coalesce(ServicePrincipalId,ServicePrincipalName)
   | where DistinctResources >= 3 and Failures >= 3 and Successes > 0
   | project
   Ing,
   Priority = "P1",
-  Affected = strcat("ServicePrincipal: ", ServicePrincipalName),
+  Affected = strcat("ServicePrincipal: ", N),
   Finding = iff(L, "Service Principal com falhas seguidas de sucesso em múltiplos recursos na mesma janela", "Service Principal showing failures followed by success across multiple resources in one window"),
   Action = iff(L, "Auditar secrets da aplicação, revogar os não reconhecidos e revisar AzureActivity e Key Vault", "Audit app secrets, revoke unrecognized ones and review AzureActivity and Key Vault"),
   Evidence = strcat("DistinctResources=", DistinctResources, "; Fail=", Failures, "; Ok=", Successes, "; IPs=", tostring(Ips), "; Resources=", tostring(Resources)),
@@ -210,5 +211,5 @@ incidentConfiguration:
     groupByCustomDetails: []
 suppressionEnabled: false
 suppressionDuration: '5h'
-version: '3.5.1'
+version: '3.5.2'
 kind: Scheduled

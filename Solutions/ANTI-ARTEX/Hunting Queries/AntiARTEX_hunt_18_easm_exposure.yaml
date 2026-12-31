@@ -136,4 +136,4 @@ query: |-
   union Results, Status, NoData
   | order by Rank asc, WafHits desc, ExploitedCves desc, Findings desc
   | project-away Rank
-version: '3.5.1'
+version: '3.5.2'

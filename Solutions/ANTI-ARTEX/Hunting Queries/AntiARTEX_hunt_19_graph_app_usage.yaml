@@ -51,7 +51,7 @@ query: |-
   union Apps, Status
   | project AppId, Access, AccountId, ServicePrincipalId, SampleUserId, Requests, SensitiveRequests, Writes, Errors, ErrorPercent, Denied, Throttled, Users, IPCount, IPs, IPAddress, UserAgents, SensitivePaths, FirstSeen, LastSeen
   | order by SensitiveRequests desc, Denied desc, Requests desc
-version: '3.5.1'
+version: '3.5.2'
 entityMappings:
   - entityType: Account
     fieldMappings:

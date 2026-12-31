@@ -168,10 +168,10 @@ query: |-
   //
   // 3) Identity & Cloud Rapid Escalation: Service Principal / Managed Identity accessing >= 3 resources + privilege change or bulk Azure Key Vault / AWS secret reads
   let C_Artex_SpnBurst = union isfuzzy=true
-      (datatable(TimeGenerated:datetime, ServicePrincipalName:string, IPAddress:string, ResourceDisplayName:string, ResultType:string)[]),
+      (datatable(TimeGenerated:datetime, ServicePrincipalName:string, ServicePrincipalId:string, IPAddress:string, ResourceDisplayName:string, ResultType:string)[]),
       (AADServicePrincipalSignInLogs
        | where TimeGenerated >= ago(Lookback)
-       | project TimeGenerated, ServicePrincipalName, IPAddress, ResourceDisplayName, ResultType),
+       | project TimeGenerated, ServicePrincipalName, ServicePrincipalId, IPAddress, ResourceDisplayName, ResultType),
       (MicrosoftServicePrincipalSignInLogs
        | where TimeGenerated >= ago(Lookback)
        // This table has no ResultType or IPAddress: rows without a result code show neither a failure nor a success.
@@ -179,7 +179,7 @@ query: |-
        | where isnotempty(ResultType)),
       (AADManagedIdentitySignInLogs
        | where TimeGenerated >= ago(Lookback)
-       | project TimeGenerated, ServicePrincipalName = strcat("MI:", coalesce(tostring(column_ifexists("ServicePrincipalName", "")), tostring(column_ifexists("AppDisplayName", "")))), IPAddress, ResourceDisplayName, ResultType)
+       | project TimeGenerated, ServicePrincipalName = strcat("MI:", coalesce(tostring(column_ifexists("ServicePrincipalName", "")), tostring(column_ifexists("AppDisplayName", "")))), ServicePrincipalId, IPAddress, ResourceDisplayName, ResultType)
   | summarize
       LastSeen = max(TimeGenerated),
       Events = count(),
@@ -187,8 +187,9 @@ query: |-
       Failures = countif(ResultType != "0"),
       Successes = countif(ResultType == "0"),
       Ips = make_set(IPAddress, 5),
-      Resources = make_set(ResourceDisplayName, 8)
-      by ServicePrincipalName
+      Resources = make_set(ResourceDisplayName, 8),
+      ServicePrincipalName = take_any(ServicePrincipalName)
+      by PrincipalKey = coalesce(ServicePrincipalId, ServicePrincipalName)
   | where DistinctResources >= 3 and Failures >= 3 and Successes > 0
   | project
       Priority = "P1",
@@ -246,4 +247,4 @@ query: |-
   //
   union isfuzzy=true C_Artex_WebCadence, C_Web_ThinkPause, C_Agentic_ToolBurst, C_Artex_SpnBurst, C_Artex_SecretSweep
   | order by Priority asc, LastSeen desc
-version: '3.5.1'
+version: '3.5.2'

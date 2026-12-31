@@ -88,7 +88,7 @@ query: |-
        | where FolderPath has_any ("/etc/systemd/system", "/etc/cron", "/var/spool/cron")
        | project TimeGenerated, DeviceId, DeviceName, Sig = "LinuxPersistFile", Detail = strcat(InitiatingProcessFileName, " -> ", FolderPath, "/", FileName)),
       (DeviceNetworkEvents
-       | where TimeGenerated >= ago(Lookback) and ActionType == "ConnectionSuccess" and not(ipv4_is_private(RemoteIP))
+       | where TimeGenerated >= ago(Lookback) and ActionType == "ConnectionSuccess" and (not(ipv4_is_private(RemoteIP)) or RemoteIPType == "Public")
        | where InitiatingProcessFolderPath has_any ("/dev/shm", "/tmp/", "memfd:")
        | project TimeGenerated, DeviceId, DeviceName, Sig = "LinuxOutbound", Detail = strcat(InitiatingProcessFileName, " -> ", RemoteIP, ":", RemotePort));
   //
@@ -146,4 +146,4 @@ query: |-
   //
   union isfuzzy=true C_MachineKey_Search, C_ThirdParty_Edr, C_Linux_Memfd_Persist, C_Sql_PostExploit
   | order by Priority asc, LastSeen desc
-version: '3.5.1'
+version: '3.5.2'

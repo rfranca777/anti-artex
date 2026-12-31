@@ -61,28 +61,28 @@ query: |-
        | project TimeGenerated, DeviceName, Detail = strcat(InitiatingProcessFileName, " -> ", RemoteIP, ":", RemotePort));
   //
   let ManagedIdSignIn = union isfuzzy=true
-      (datatable(TimeGenerated:datetime, ServicePrincipalName:string, IPAddress:string, Location:string, ResourceDisplayName:string)[]),
+      (datatable(TimeGenerated:datetime, ServicePrincipalName:string, ServicePrincipalId:string, IPAddress:string, Location:string, ResourceDisplayName:string)[]),
       (AADManagedIdentitySignInLogs
        | where TimeGenerated >= ago(Lookback)
        | where ResultType == "0"
-       | project TimeGenerated, ServicePrincipalName, IPAddress, Location = tostring(parse_json(tostring(LocationDetails)).countryOrRegion), ResourceDisplayName);
+       | project TimeGenerated, ServicePrincipalName, ServicePrincipalId, IPAddress, Location = tostring(parse_json(tostring(LocationDetails)).countryOrRegion), ResourceDisplayName);
   //
   // Correlate IMDS access with anomalous external/new IP usage of Managed Identity (or flag IMDS probe/host fetch as P2).
   // The history is the 14 days before the period; without it no IP is called unseen.
   let BaselineIps = union isfuzzy=true
-      (datatable(ServicePrincipalName:string, IPAddress:string)[]),
+      (datatable(ServicePrincipalId:string, IPAddress:string)[]),
       (AADManagedIdentitySignInLogs
        | where TimeGenerated between (ago(Lookback + 14d) .. ago(Lookback))
        | where ResultType == "0"
-       | distinct ServicePrincipalName, IPAddress);
+       | distinct ServicePrincipalId, IPAddress);
   let BaselineMiOk = toscalar(union isfuzzy=true (datatable(x:long)[]), (AADManagedIdentitySignInLogs | where TimeGenerated between (ago(Lookback + 14d) .. ago(Lookback)) | take 1 | project x = 1) | count) > 0;
   //
   let ImdsIps = coalesce(toscalar(ImdsWeb | where isnotempty(SourceIp) | summarize make_set(tolower(SourceIp), 2000)), dynamic([]));
   let NewMiIp = ManagedIdSignIn
   | where BaselineMiOk
-  | join kind=leftanti BaselineIps on ServicePrincipalName, IPAddress
+  | join kind=leftanti BaselineIps on ServicePrincipalId, IPAddress
   | extend SameIpImds = set_has_element(ImdsIps, tolower(IPAddress))
-  | summarize LastSeen = max(TimeGenerated), Events = count(), Ips = make_set(IPAddress, 5), Resources = make_set(ResourceDisplayName, 5), MatchedImdsIp = countif(SameIpImds) > 0 by ServicePrincipalName;
+  | summarize LastSeen = max(TimeGenerated), Events = count(), Ips = make_set(IPAddress, 5), Resources = make_set(ResourceDisplayName, 5), MatchedImdsIp = countif(SameIpImds) > 0, ServicePrincipalName = take_any(ServicePrincipalName) by PrincipalKey = coalesce(ServicePrincipalId, ServicePrincipalName);
   //
   let C_Imds_MiReuse = NewMiIp
   | project
@@ -128,4 +128,4 @@ query: |-
   //
   union isfuzzy=true C_Imds_MiReuse, C_Imds_Attempt, C_Imds_Baseline
   | order by Priority asc, LastSeen desc
-version: '3.5.1'
+version: '3.5.2'
