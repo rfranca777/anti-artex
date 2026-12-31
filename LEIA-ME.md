@@ -15,6 +15,8 @@ Ele procura o comportamento visto em ataques conduzidos por agentes de IA: rajad
 
 É um projeto da comunidade, não um produto da Microsoft, e não tem suporte oficial. Licença: [MIT](LICENSE). Foi proposto ao Content Hub do Microsoft Sentinel como solução da comunidade ([Azure-Sentinel#16082](https://github.com/Azure/Azure-Sentinel/pull/16082), em revisão).
 
+**Por [Rafael França](https://github.com/rfranca777)**, com agentes do GitHub Copilot em papéis separados. Versão atual 3.5.1: veja [o que mudou](#versões) e o [contato](#autor-e-contato).
+
 ## Uma solução, um ciclo
 
 ```mermaid
@@ -300,7 +302,21 @@ Para atualizar ou remover, veja [atualizar e remover](GUIA.md#atualizar-e-remove
 | Superfície externa | [Data connections do Defender EASM](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections), [Azure/MDEASM-Solutions](https://github.com/Azure/MDEASM-Solutions), [mr-mongo/MDEASM](https://github.com/mr-mongo/MDEASM), [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), [Exposure graph](https://learn.microsoft.com/en-us/security-exposure-management/query-enterprise-exposure-graph) |
 | Técnicas | [MITRE ATT&CK](https://attack.mitre.org/), [OWASP GenAI Security Project](https://genai.owasp.org/) |
 
-Feito por [@rfranca777](https://github.com/rfranca777) com agentes do GitHub Copilot em papéis separados (construção, checagem adversária, revisão).
+## Versões
+
+| Versão | Data | O que mudou |
+|---|---|---|
+| **3.5.1** (atual) | 29/12/2026 | Correções da revisão do Content Hub; o playbook de revogação de segredo passa a ser implantado. |
+| 3.5.0 | 28/12/2026 | Microsoft Graph API: 4 regras, uma consulta de caça e o playbook de revogação. |
+| 3.4 | 28/12/2026 | Superfície externa com Defender EASM: regra, caça, grafo de intrusão e workbook. |
+| 3.3 | 27 e 28/12/2026 | Pacote completo: watchlists, resumo no Teams, caças e detecções do Defender, inglês e português. |
+| 3.2 | 23 a 27/12/2026 | Primeiras versões, a partir do workbook ANTI-ARTEX 8.0 (não publicadas). |
+
+Histórico completo: [notas de versão](Solutions/ANTI-ARTEX/ReleaseNotes.md) (em inglês).
+
+## Autor e contato
+
+Criado e mantido por **Rafael França** ([@rfranca777](https://github.com/rfranca777)). O desenvolvimento usou agentes de IA do GitHub Copilot em papéis separados (construção, checagem adversária e revisão por outro modelo), com as decisões do autor. Dúvidas, falsos positivos e ideias: [abra uma issue](https://github.com/rfranca777/anti-artex/issues). Projeto da comunidade, sem suporte oficial.
 
 ## O que tem neste repositório
 

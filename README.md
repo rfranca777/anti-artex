@@ -15,6 +15,8 @@ It looks for the behavior seen in attacks driven by AI agents: fast tool bursts,
 
 This is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE). It has been proposed to the Microsoft Sentinel Content Hub as a community solution ([Azure-Sentinel#16082](https://github.com/Azure/Azure-Sentinel/pull/16082), in review).
 
+**By [Rafael França](https://github.com/rfranca777)**, built with GitHub Copilot agents in separate roles. Current version 3.5.1: see [what changed](#versions) and the [contact](#author-and-contact).
+
 ## One solution, one loop
 
 ```mermaid
@@ -300,7 +302,21 @@ To remove or update it, see [update and remove](GUIDE.md#update-and-remove).
 | External attack surface | [Defender EASM data connections](https://learn.microsoft.com/en-us/azure/external-attack-surface-management/data-connections), [Azure/MDEASM-Solutions](https://github.com/Azure/MDEASM-Solutions), [mr-mongo/MDEASM](https://github.com/mr-mongo/MDEASM), [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), [Exposure graph](https://learn.microsoft.com/en-us/security-exposure-management/query-enterprise-exposure-graph) |
 | Techniques | [MITRE ATT&CK](https://attack.mitre.org/), [OWASP GenAI Security Project](https://genai.owasp.org/) |
 
-Built by [@rfranca777](https://github.com/rfranca777) with GitHub Copilot agents working in separate roles (build, adversarial check, review).
+## Versions
+
+| Version | Date | What changed |
+|---|---|---|
+| **3.5.1** (current) | 29 Dec 2026 | Fixes from the Content Hub review; the secret revocation playbook now deploys. |
+| 3.5.0 | 28 Dec 2026 | Microsoft Graph API: 4 rules, a hunting query and the revocation playbook. |
+| 3.4 | 28 Dec 2026 | External attack surface with Defender EASM: rule, hunt, intrusion graph and workbook. |
+| 3.3 | 27 and 28 Dec 2026 | Complete pack: watchlists, Teams digest, Defender hunting and detections, English and Portuguese. |
+| 3.2 | 23 to 27 Dec 2026 | First versions, built from the ANTI-ARTEX 8.0 workbook (not published). |
+
+Full history: [release notes](Solutions/ANTI-ARTEX/ReleaseNotes.md).
+
+## Author and contact
+
+Created and maintained by **Rafael França** ([@rfranca777](https://github.com/rfranca777)). Development used GitHub Copilot AI agents in separate roles (build, adversarial check, review by a different model), under the author's decisions. Questions, false positives and ideas: [open an issue](https://github.com/rfranca777/anti-artex/issues). Community project, no official support.
 
 ## What is in this repository
 
