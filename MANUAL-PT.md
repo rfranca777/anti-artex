@@ -143,6 +143,7 @@ A severidade é por alerta: um achado P1 chega como High e uma pista P2 como Med
 - **Dispara quando:** logs web ou de servidor mostram pedidos ao endereço de metadados da nuvem (tentativa P2); ou uma identidade gerenciada entra de um IP não visto para ela em 14 dias (P1 quando esse IP antes consultou o serviço de metadados do app com o mesmo nome).
 - **Dados e agenda:** logs web, CEF, DeviceNetworkEvents, entradas de identidade gerenciada; a cada hora.
 - **Primeiro passo:** revogue os papéis da identidade, corrija o SSRF, troque o que ela conseguia ler.
+- **Ruído conhecido:** uma identidade gerenciada nova ainda não tem histórico, então as primeiras entradas dela podem alertar. Se você a criou de propósito, feche o alerta.
 - **Para estender:** acrescente os endereços de metadados das outras nuvens que você usa.
 
 ### 04. Adulteração no GitHub, credenciais federadas e identidade web na AWS
@@ -213,6 +214,7 @@ A severidade é por alerta: um achado P1 chega como High e uma pista P2 como Med
 - **Dispara quando:** uma credencial é adicionada a um aplicativo ou service principal. Um alerta por chave, com os ids que o playbook de revogação precisa. Severidade Medium.
 - **Dados e agenda:** AuditLogs; a cada hora.
 - **Primeiro passo:** se ninguém esperava, rode o playbook de revogação pelo incidente ([como](API-GRAPH.md#como-revogar)).
+- **Ruído conhecido:** criar uma identidade gerenciada (VM, Logic App, Function) pode gerar este alerta, porque o Azure registra o certificado dela ("Added by Managed Service Identity (Add service principal)"). Confirme que o objeto é uma [identidade gerenciada](https://learn.microsoft.com/pt-br/entra/identity/managed-identities-azure-resources/how-to-view-managed-identity-service-principal) que você esperava e feche.
 - **Para estender:** coloque seu pipeline de rotação em `ExpectedInitiators`. Se você também usa a regra "NRT New access credential added" da Microsoft, espere dois alertas.
 
 ### 14. Leitura de dados sensíveis no Graph muito acima do normal

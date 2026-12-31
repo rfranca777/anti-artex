@@ -143,6 +143,7 @@ Severity is per alert: a P1 finding arrives as High and a P2 lead as Medium, exc
 - **Fires when:** web or server logs show requests to the cloud metadata address (P2 attempt); or a managed identity signs in from an IP not seen for it in 14 days (P1 when that IP first probed the metadata service of the app with the same name).
 - **Data and schedule:** web logs, CEF, DeviceNetworkEvents, managed identity sign-ins; hourly.
 - **First step:** revoke the identity's roles, fix the SSRF, rotate what it could read.
+- **Known noise:** a new managed identity has no history yet, so its first sign-ins can alert. If you created it on purpose, close the alert.
 - **Extend:** add the metadata addresses of other clouds you use.
 
 ### 04. GitHub tampering, federated credentials and AWS web identity
@@ -213,6 +214,7 @@ Severity is per alert: a P1 finding arrives as High and a P2 lead as Medium, exc
 - **Fires when:** a credential is added to an application or service principal. One alert per key, with the ids the revoke playbook needs. Severity Medium.
 - **Data and schedule:** AuditLogs; hourly.
 - **First step:** if nobody expected it, run the revoke playbook from the incident ([how](GRAPH-API.md#how-to-revoke)).
+- **Known noise:** creating a managed identity (VM, Logic App, Function) can raise this alert, because Azure records its certificate ("Added by Managed Service Identity (Add service principal)"). Confirm that the object is a [managed identity](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-to-view-managed-identity-service-principal) you expected, then close it.
 - **Extend:** put your rotation pipeline in `ExpectedInitiators`. If you also run Microsoft's "NRT New access credential added", expect two alerts.
 
 ### 14. Sensitive Graph data read far above normal
