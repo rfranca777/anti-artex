@@ -10042,10 +10042,10 @@
                                 "properties": {
                                   "type": "object",
                                   "required": [
-                                    "Alerts"
+                                    "alerts"
                                   ],
                                   "properties": {
-                                    "Alerts": {
+                                    "alerts": {
                                       "type": "array",
                                       "items": {
                                         "type": "object"
@@ -10066,7 +10066,7 @@
                     },
                     "Payload_problem": {
                       "type": "Compose",
-                      "inputs": "@{if(not(outputs('Own_workspace')), 'the incident does not belong to the Microsoft Sentinel workspace of this playbook', if(equals(actions('Check_schema')?['status'], 'Succeeded'), '', 'the incident payload has no Alerts list (unexpected trigger format)'))}",
+                      "inputs": "@{if(not(outputs('Own_workspace')), 'the incident does not belong to the Microsoft Sentinel workspace of this playbook', if(equals(actions('Check_schema')?['status'], 'Succeeded'), '', 'the incident payload has no alerts list (unexpected trigger format)'))}",
                       "runAfter": {
                         "Check_schema": [
                           "Succeeded",
@@ -10094,7 +10094,7 @@
                       "actions": {
                         "For_each_alert": {
                           "type": "Foreach",
-                          "foreach": "@triggerBody()?['object']?['properties']?['Alerts']",
+                          "foreach": "@triggerBody()?['object']?['properties']?['alerts']",
                           "runtimeConfiguration": {
                             "concurrency": {
                               "repetitions": 1
