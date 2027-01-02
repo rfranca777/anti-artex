@@ -16,7 +16,7 @@
       "4. Allow Microsoft Sentinel to run playbooks of this resource group (Settings > Playbook permissions gives its service account Microsoft Sentinel Automation Contributor). The analyst needs Microsoft Sentinel Responder and Microsoft Sentinel Playbook Operator. PT-BR: permita que o Microsoft Sentinel rode playbooks deste grupo de recursos (Settings > Playbook permissions dá à conta de serviço dele o papel Microsoft Sentinel Automation Contributor). O analista precisa de Microsoft Sentinel Responder e Microsoft Sentinel Playbook Operator.",
       "5. Enable the Logic App and run it from the incident (Run playbook), after checking that the secret is not the one a legitimate rotation just created. PT-BR: habilite o Logic App e rode a partir do incidente (Run playbook), depois de conferir que o secret não é o que uma rotação legítima acabou de criar."
     ],
-    "lastUpdateTime": "2026-12-30T00:00:00.000Z",
+    "lastUpdateTime": "2027-01-01T00:00:00.000Z",
     "tags": [
       "Remediation"
     ],
@@ -28,7 +28,7 @@
     },
     "releaseNotes": [
       {
-        "version": "3.5.2",
+        "version": "3.5.3",
         "title": "ANTI-ARTEX: Revoke application secret",
         "notes": [
           "Packaged in the ANTI-ARTEX solution. PT-BR: Incluído na solução ANTI-ARTEX."
@@ -94,7 +94,7 @@
       "location": "[resourceGroup().location]",
       "tags": {
         "hidden-SentinelTemplateName": "ANTI-ARTEX-RevokeAppSecret",
-        "hidden-SentinelTemplateVersion": "3.5.2"
+        "hidden-SentinelTemplateVersion": "3.5.3"
       },
       "identity": {
         "type": "SystemAssigned"
@@ -272,7 +272,7 @@
                           "type": "AppendToArrayVariable",
                           "inputs": {
                             "name": "Results",
-                            "value": "@{concat('Not changed: the custom details of this alert could not be read: alert ', coalesce(items('For_each_alert')?['properties']?['systemAlertId'], items('For_each_alert')?['name'], 'unknown'))}"
+                            "value": "@{concat('NOT removed: the custom details of this alert could not be read, check its credential by hand: alert ', coalesce(items('For_each_alert')?['properties']?['systemAlertId'], items('For_each_alert')?['name'], 'unknown'))}"
                           },
                           "runAfter": {
                             "Details": [
@@ -410,7 +410,7 @@
                               "type": "AppendToArrayVariable",
                               "inputs": {
                                 "name": "Results",
-                                "value": "@{concat('Not changed: could not read the object (HTTP ', string(coalesce(outputs('Get_object')?['statusCode'], 'no response')), ' ', coalesce(body('Get_object')?['error']?['message'], ''), '): ', outputs('Credential')?['objectType'], ' ', outputs('Credential')?['objectId'], ', key id ', outputs('Credential')?['keyId'])}"
+                                "value": "@{concat(if(equals(outputs('Get_object')?['statusCode'], 404), 'Not changed: the object no longer exists', 'NOT removed: could not read the object'), ' (HTTP ', string(coalesce(outputs('Get_object')?['statusCode'], 'no response')), ' ', coalesce(body('Get_object')?['error']?['message'], ''), '): ', outputs('Credential')?['objectType'], ' ', outputs('Credential')?['objectId'], ', key id ', outputs('Credential')?['keyId'])}"
                               },
                               "runAfter": {
                                 "Get_object": [
@@ -437,20 +437,45 @@
                                 ]
                               },
                               "actions": {
-                                "Remove_secret": {
-                                  "type": "Http",
-                                  "inputs": {
-                                    "method": "POST",
-                                    "uri": "https://graph.microsoft.com/v1.0/@{if(equals(toLower(outputs('Credential')?['objectType']), 'application'), 'applications', 'servicePrincipals')}/@{outputs('Credential')?['objectId']}/removePassword",
-                                    "headers": {
-                                      "Content-Type": "application/json"
+                                "Remove_until_not_busy": {
+                                  "type": "Until",
+                                  "expression": "@not(equals(outputs('Remove_secret')?['statusCode'], 409))",
+                                  "limit": {
+                                    "count": 6,
+                                    "timeout": "PT5M"
+                                  },
+                                  "actions": {
+                                    "Remove_secret": {
+                                      "type": "Http",
+                                      "inputs": {
+                                        "method": "POST",
+                                        "uri": "https://graph.microsoft.com/v1.0/@{if(equals(toLower(outputs('Credential')?['objectType']), 'application'), 'applications', 'servicePrincipals')}/@{outputs('Credential')?['objectId']}/removePassword",
+                                        "headers": {
+                                          "Content-Type": "application/json"
+                                        },
+                                        "body": {
+                                          "keyId": "@{outputs('Credential')?['keyId']}"
+                                        },
+                                        "authentication": {
+                                          "type": "ManagedServiceIdentity",
+                                          "audience": "https://graph.microsoft.com"
+                                        }
+                                      },
+                                      "runAfter": {}
                                     },
-                                    "body": {
-                                      "keyId": "@{outputs('Credential')?['keyId']}"
-                                    },
-                                    "authentication": {
-                                      "type": "ManagedServiceIdentity",
-                                      "audience": "https://graph.microsoft.com"
+                                    "Wait_before_retry": {
+                                      "type": "Wait",
+                                      "inputs": {
+                                        "interval": {
+                                          "count": 20,
+                                          "unit": "Second"
+                                        }
+                                      },
+                                      "runAfter": {
+                                        "Remove_secret": [
+                                          "Failed"
+                                        ]
+                                      }
                                     }
                                   },
                                   "runAfter": {}
@@ -462,7 +487,7 @@
                                     "value": "@{concat(if(equals(outputs('Remove_secret')?['statusCode'], 204), 'Secret removed', concat('Secret NOT removed (HTTP ', string(coalesce(outputs('Remove_secret')?['statusCode'], 'no response')), ' ', coalesce(body('Remove_secret')?['error']?['message'], ''), ')')), ': ', outputs('Credential')?['objectType'], ' ', outputs('Credential')?['objectId'], ', key id ', outputs('Credential')?['keyId'])}"
                                   },
                                   "runAfter": {
-                                    "Remove_secret": [
+                                    "Remove_until_not_busy": [
                                       "Succeeded",
                                       "Failed",
                                       "TimedOut"
@@ -490,7 +515,7 @@
                                 "type": "AppendToArrayVariable",
                                 "inputs": {
                                   "name": "Results",
-                                  "value": "@{concat('Not changed (not a readable client secret with valid ids; remove certificates and keys by hand): alert ', outputs('Credential')?['alert'], ', key type ', replace(outputs('Credential')?['keyType'], '<', ''))}"
+                                  "value": "@{concat(if(or(equals(toLower(outputs('Credential')?['keyType']), ''), equals(toLower(outputs('Credential')?['keyType']), 'password'), equals(toLower(outputs('Credential')?['keyType']), 'unknown')), 'NOT removed: the alert does not identify a removable secret, check the object by hand', 'Not changed (certificate or key, out of scope: remove it by hand)'), ': alert ', outputs('Credential')?['alert'], ', key type ', replace(outputs('Credential')?['keyType'], '<', ''))}"
                                 },
                                 "runAfter": {}
                               }
@@ -598,6 +623,40 @@
                     "runError": {
                       "code": "Rejected",
                       "message": "@{outputs('Payload_problem')}"
+                    }
+                  },
+                  "runAfter": {}
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Stop_if_not_removed": {
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "contains": [
+                      "@join(variables('Results'), ' ')",
+                      "NOT removed"
+                    ]
+                  }
+                ]
+              },
+              "runAfter": {
+                "Stop_if_rejected": [
+                  "Succeeded"
+                ]
+              },
+              "actions": {
+                "Fail_run_not_removed": {
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Failed",
+                    "runError": {
+                      "code": "NotRemoved",
+                      "message": "A credential may still be active; see the incident comment."
                     }
                   },
                   "runAfter": {}

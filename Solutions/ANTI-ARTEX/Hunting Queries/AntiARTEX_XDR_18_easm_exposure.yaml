@@ -211,4 +211,4 @@ query: |-
   union Results, NoData
   | order by Rank asc, ExploitedCves desc
   | project-away Rank
-version: '3.5.2'
+version: '3.5.3'

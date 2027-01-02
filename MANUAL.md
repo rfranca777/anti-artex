@@ -2,7 +2,7 @@
 
 [Start page](README.md) | [Português (Brasil)](MANUAL-PT.md) | [Catalog](CATALOG.md) | [Guide](GUIDE.md)
 
-Version 3.5.2. Community project, not a Microsoft product, without official support.
+Version 3.5.3. Community project, not a Microsoft product, without official support.
 
 ## 1. Before you start
 

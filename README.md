@@ -3,7 +3,7 @@
 
 **English** | [Português (Brasil)](LEIA-ME.md)
 
-![Version](https://img.shields.io/badge/version-3.5.2-0078D4) ![Analytics rules](https://img.shields.io/badge/analytics_rules-15-D13438) ![Hunting queries](https://img.shields.io/badge/hunting_queries-54-8764B8) ![Workbooks](https://img.shields.io/badge/workbooks-4-107C10) ![MITRE ATT&CK](https://img.shields.io/badge/ATT%26CK_techniques-24-5C2D91) ![License](https://img.shields.io/badge/license-MIT-555555)
+![Version](https://img.shields.io/badge/version-3.5.3-0078D4) ![Analytics rules](https://img.shields.io/badge/analytics_rules-15-D13438) ![Hunting queries](https://img.shields.io/badge/hunting_queries-54-8764B8) ![Workbooks](https://img.shields.io/badge/workbooks-4-107C10) ![MITRE ATT&CK](https://img.shields.io/badge/ATT%26CK_techniques-24-5C2D91) ![License](https://img.shields.io/badge/license-MIT-555555)
 
 ### AI agents attack at machine speed. ANTI-ARTEX watches how they behave, from identity to cloud, and helps you answer.
 
@@ -15,7 +15,7 @@ It looks for the behavior seen in attacks driven by AI agents: fast tool bursts,
 
 This is a community project, not a Microsoft product, with no official support. License: [MIT](LICENSE). It has been proposed to the Microsoft Sentinel Content Hub as a community solution ([Azure-Sentinel#16082](https://github.com/Azure/Azure-Sentinel/pull/16082), in review).
 
-**By [Rafael França](https://github.com/rfranca777)**, built with GitHub Copilot agents in separate roles. Current version 3.5.2: see [what changed](#versions) and the [contact](#author-and-contact).
+**By [Rafael França](https://github.com/rfranca777)**, built with GitHub Copilot agents in separate roles. Current version 3.5.3: see [what changed](#versions) and the [contact](#author-and-contact).
 
 ## One solution, one loop
 
@@ -289,7 +289,7 @@ To remove or update it, see [update and remove](GUIDE.md#update-and-remove).
 - **Noise control:** a rule alerts only on evidence ingested since its previous run; watchlists describe your own egress addresses, analyst machines and decoys.
 - **Silent failures:** `union isfuzzy=true` keeps a query running when a table is missing, and also hides a broken part. We run the parts on a workspace and compare column names with the real schema; that is how we found parts that returned nothing without any error.
 - **Attack surface:** Defender EASM exposure compared export by export, exploited CVEs from CISA KEV and the Defender exposure graph, to show which open door leads to a critical asset.
-- **Checks:** offline tests rebuild the package and compare it byte by byte with the sources; queries run in an isolated lab workspace; test data proves the EASM logic; an independent AI reviewer from a different model family challenges the design. Version 3.5.2: deployed over the previous version in an isolated lab workspace, where the 15 rules stayed enabled and ran without failure, the Defender XDR queries changed since 3.5.0 ran, and the revoke playbook removed only the test secret named in the alert; nothing was tested against a real attack. The solution proposed to the Content Hub (3.5.1) was checked with the official Azure-Sentinel tools.
+- **Checks:** offline tests rebuild the package and compare it byte by byte with the sources; queries run in an isolated lab workspace; test data proves the EASM logic; an independent AI reviewer from a different model family challenges the design. Version 3.5.2: deployed over the previous version in an isolated lab workspace, where the 15 rules stayed enabled and ran without failure, the Defender XDR queries changed since 3.5.0 ran, and the revoke playbook removed only the test secret named in the alert; nothing was tested against a real attack. Version 3.5.3 changes only that playbook: the retry after HTTP 409 was tested in the same lab with several secrets; its failure paths were checked offline, and Azure accepted the template. The solution proposed to the Content Hub (3.5.1) was checked with the official Azure-Sentinel tools.
 
 **Built on public work.** Queries and rules cite their sources. The main ones:
 
@@ -306,7 +306,8 @@ To remove or update it, see [update and remove](GUIDE.md#update-and-remove).
 
 | Version | Date | What changed |
 |---|---|---|
-| **3.5.2** (current) | 30 Dec 2026 | Public IPv6 sources are seen, identities are grouped by object id, failed operations no longer count and a later AKS chain is no longer hidden; adds a [manual](MANUAL.md) with a process-event adapter for other EDRs. |
+| **3.5.3** (current) | 1 Jan 2027 | Revoke playbook only: retries when Microsoft Graph refuses a removal with HTTP 409, and the run fails when a client secret may still be active. |
+| 3.5.2 | 30 Dec 2026 | Public IPv6 sources are seen, identities are grouped by object id, failed operations no longer count and a later AKS chain is no longer hidden; adds a [manual](MANUAL.md) with a process-event adapter for other EDRs. |
 | 3.5.1 | 29 Dec 2026 | Fixes from the Content Hub review; the secret revocation playbook now deploys. |
 | 3.5.0 | 28 Dec 2026 | Microsoft Graph API: 4 rules, a hunting query and the revocation playbook. |
 | 3.4 | 28 Dec 2026 | External attack surface with Defender EASM: rule, hunt, intrusion graph and workbook. |
@@ -328,7 +329,7 @@ Created and maintained by **Rafael França** ([@rfranca777](https://github.com/r
 | [CATALOG.md](CATALOG.md), [CATALOGO.md](CATALOGO.md) | Every rule, query and workbook, what it looks for and its file. |
 | [GUIDE.md](GUIDE.md), [GUIA.md](GUIA.md) | Noise, known limits, watchlists, playbook, detections, update and removal. |
 | [Solutions/ANTI-ARTEX/](Solutions/ANTI-ARTEX/) | The solution: the package you deploy and the source of each item. |
-| [Solutions/ANTI-ARTEX/Package/](Solutions/ANTI-ARTEX/Package/) | `mainTemplate.json` (what gets deployed), `createUiDefinition.json` (the portal form) and `3.5.2.zip` (both). |
+| [Solutions/ANTI-ARTEX/Package/](Solutions/ANTI-ARTEX/Package/) | `mainTemplate.json` (what gets deployed), `createUiDefinition.json` (the portal form) and `3.5.3.zip` (both). |
 | [Solutions/ANTI-ARTEX/ReleaseNotes.md](Solutions/ANTI-ARTEX/ReleaseNotes.md) | Version history. |
 | [coverage/](coverage/) | For each attack scenario: data source, table, license and cost. |
 | [images/](images/) | The screenshots on this page, with sample names. |

@@ -3,7 +3,7 @@
 
 [English](README.md) | **Português (Brasil)**
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-3.5.2-0078D4) ![Regras analíticas](https://img.shields.io/badge/regras_anal%C3%ADticas-15-D13438) ![Consultas de caça](https://img.shields.io/badge/consultas_de_ca%C3%A7a-54-8764B8) ![Workbooks](https://img.shields.io/badge/workbooks-4-107C10) ![MITRE ATT&CK](https://img.shields.io/badge/t%C3%A9cnicas_ATT%26CK-24-5C2D91) ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-555555)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-3.5.3-0078D4) ![Regras analíticas](https://img.shields.io/badge/regras_anal%C3%ADticas-15-D13438) ![Consultas de caça](https://img.shields.io/badge/consultas_de_ca%C3%A7a-54-8764B8) ![Workbooks](https://img.shields.io/badge/workbooks-4-107C10) ![MITRE ATT&CK](https://img.shields.io/badge/t%C3%A9cnicas_ATT%26CK-24-5C2D91) ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-555555)
 
 ### Agentes de IA atacam na velocidade da máquina. O ANTI-ARTEX observa como eles se comportam, da identidade à nuvem, e ajuda você a responder.
 
@@ -15,7 +15,7 @@ Ele procura o comportamento visto em ataques conduzidos por agentes de IA: rajad
 
 É um projeto da comunidade, não um produto da Microsoft, e não tem suporte oficial. Licença: [MIT](LICENSE). Foi proposto ao Content Hub do Microsoft Sentinel como solução da comunidade ([Azure-Sentinel#16082](https://github.com/Azure/Azure-Sentinel/pull/16082), em revisão).
 
-**Por [Rafael França](https://github.com/rfranca777)**, com agentes do GitHub Copilot em papéis separados. Versão atual 3.5.2: veja [o que mudou](#versões) e o [contato](#autor-e-contato).
+**Por [Rafael França](https://github.com/rfranca777)**, com agentes do GitHub Copilot em papéis separados. Versão atual 3.5.3: veja [o que mudou](#versões) e o [contato](#autor-e-contato).
 
 ## Uma solução, um ciclo
 
@@ -289,7 +289,7 @@ Para atualizar ou remover, veja [atualizar e remover](GUIA.md#atualizar-e-remove
 - **Controle de ruído:** a regra só alerta sobre evidência ingerida desde a execução anterior; as watchlists descrevem os seus endereços de saída, máquinas de analistas e decoys.
 - **Falhas silenciosas:** `union isfuzzy=true` mantém a consulta de pé quando falta uma tabela e também esconde uma parte quebrada. Rodamos as partes num workspace e conferimos os nomes de coluna com o esquema real; assim achamos partes que não devolviam nada sem erro nenhum.
 - **Superfície externa:** exposição do Defender EASM comparada exportação a exportação, CVEs exploradas do CISA KEV e o grafo de exposição do Defender, para mostrar qual porta aberta leva a um ativo crítico.
-- **Verificação:** testes offline regeram o pacote e o comparam byte a byte com as fontes; as consultas rodam num workspace de laboratório isolado; dados de teste provam a lógica do EASM; um revisor de IA independente, de outra família de modelo, ataca o desenho. Versão 3.5.2: implantada sobre a anterior num workspace de laboratório isolado, onde as 15 regras continuaram habilitadas e rodaram sem falha, as consultas do Defender XDR alteradas desde a 3.5.0 rodaram e o playbook de revogação removeu só o segredo de teste citado no alerta; nada foi testado contra um ataque real. A solução proposta ao Content Hub (3.5.1) foi conferida com as ferramentas oficiais do Azure-Sentinel.
+- **Verificação:** testes offline regeram o pacote e o comparam byte a byte com as fontes; as consultas rodam num workspace de laboratório isolado; dados de teste provam a lógica do EASM; um revisor de IA independente, de outra família de modelo, ataca o desenho. Versão 3.5.2: implantada sobre a anterior num workspace de laboratório isolado, onde as 15 regras continuaram habilitadas e rodaram sem falha, as consultas do Defender XDR alteradas desde a 3.5.0 rodaram e o playbook de revogação removeu só o segredo de teste citado no alerta; nada foi testado contra um ataque real. A versão 3.5.3 muda só esse playbook: a nova tentativa depois do HTTP 409 foi testada no mesmo laboratório com vários segredos; os caminhos de falha foram conferidos offline, e o Azure aceitou o modelo. A solução proposta ao Content Hub (3.5.1) foi conferida com as ferramentas oficiais do Azure-Sentinel.
 
 **Construído sobre trabalho público.** As consultas e regras citam as fontes. As principais:
 
@@ -306,7 +306,8 @@ Para atualizar ou remover, veja [atualizar e remover](GUIA.md#atualizar-e-remove
 
 | Versão | Data | O que mudou |
 |---|---|---|
-| **3.5.2** (atual) | 30/12/2026 | Origens IPv6 públicas passam a ser vistas, identidades são agrupadas pelo id, operações que falharam não contam e uma cadeia posterior no AKS não fica mais escondida; traz um [manual](MANUAL-PT.md) com adaptador de eventos de processo para outros EDRs. |
+| **3.5.3** (atual) | 01/01/2027 | Só o playbook de revogação: tenta de novo quando o Microsoft Graph recusa uma remoção com HTTP 409, e a execução falha quando um client secret pode continuar ativo. |
+| 3.5.2 | 30/12/2026 | Origens IPv6 públicas passam a ser vistas, identidades são agrupadas pelo id, operações que falharam não contam e uma cadeia posterior no AKS não fica mais escondida; traz um [manual](MANUAL-PT.md) com adaptador de eventos de processo para outros EDRs. |
 | 3.5.1 | 29/12/2026 | Correções da revisão do Content Hub; o playbook de revogação de segredo passa a ser implantado. |
 | 3.5.0 | 28/12/2026 | Microsoft Graph API: 4 regras, uma consulta de caça e o playbook de revogação. |
 | 3.4 | 28/12/2026 | Superfície externa com Defender EASM: regra, caça, grafo de intrusão e workbook. |
@@ -328,7 +329,7 @@ Criado e mantido por **Rafael França** ([@rfranca777](https://github.com/rfranc
 | [CATALOG.md](CATALOG.md), [CATALOGO.md](CATALOGO.md) | Cada regra, consulta e workbook, o que procura e o arquivo. |
 | [GUIDE.md](GUIDE.md), [GUIA.md](GUIA.md) | Ruído, limites conhecidos, watchlists, playbook, detecções, atualização e remoção. |
 | [Solutions/ANTI-ARTEX/](Solutions/ANTI-ARTEX/) | A solução: o pacote que você implanta e o arquivo de cada item. |
-| [Solutions/ANTI-ARTEX/Package/](Solutions/ANTI-ARTEX/Package/) | `mainTemplate.json` (o que é implantado), `createUiDefinition.json` (o formulário do portal) e `3.5.2.zip` (os dois). |
+| [Solutions/ANTI-ARTEX/Package/](Solutions/ANTI-ARTEX/Package/) | `mainTemplate.json` (o que é implantado), `createUiDefinition.json` (o formulário do portal) e `3.5.3.zip` (os dois). |
 | [Solutions/ANTI-ARTEX/ReleaseNotes.md](Solutions/ANTI-ARTEX/ReleaseNotes.md) | Histórico de versões (em inglês). |
 | [coverage/](coverage/) | Para cada cenário de ataque: fonte de dados, tabela, licença e custo. |
 | [images/](images/) | Os prints desta página, com nomes de exemplo. |

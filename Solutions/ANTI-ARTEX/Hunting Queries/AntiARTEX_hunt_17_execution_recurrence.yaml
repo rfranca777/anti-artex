@@ -184,4 +184,4 @@ query: |-
   //
   union (Findings | order by IqrRatio asc, Events desc | take 199), CoverageRow
   | order by case(Priority == "Coverage", 2, 1) asc, IqrRatio asc, Events desc
-version: '3.5.2'
+version: '3.5.3'

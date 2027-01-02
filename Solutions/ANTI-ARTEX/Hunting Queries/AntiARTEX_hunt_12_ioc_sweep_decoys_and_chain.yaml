@@ -188,4 +188,4 @@ query: |-
   //
   union isfuzzy=true C_Decoy_Touch, C_Network_Ioc, C_Attack_Chain
   | order by Priority asc, LastSeen desc
-version: '3.5.2'
+version: '3.5.3'

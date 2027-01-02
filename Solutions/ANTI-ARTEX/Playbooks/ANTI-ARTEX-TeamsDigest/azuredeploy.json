@@ -16,7 +16,7 @@
       "4. Confirm the destination with its owner, then authorize the Microsoft Teams connection (API connection > Edit API connection > Authorize > Save). PT-BR: confirme o destino com o responsável e só então autorize a conexão do Microsoft Teams.",
       "5. Turn the schedule on only with a separate approval. Turning it on can send the digest immediately, because the Recurrence trigger has no startTime (https://learn.microsoft.com/en-us/azure/connectors/connectors-native-recurrence), so do not run the trigger manually afterwards. PT-BR: ligue a agenda só com uma aprovação separada. Ligar pode enviar o resumo imediatamente, porque o gatilho Recurrence não tem startTime (https://learn.microsoft.com/en-us/azure/connectors/connectors-native-recurrence); por isso, não dispare o gatilho manualmente depois."
     ],
-    "lastUpdateTime": "2026-12-30T00:00:00.000Z",
+    "lastUpdateTime": "2027-01-01T00:00:00.000Z",
     "tags": [
       "Notification"
     ],
@@ -28,7 +28,7 @@
     },
     "releaseNotes": [
       {
-        "version": "3.5.2",
+        "version": "3.5.3",
         "title": "ANTI-ARTEX: Teams digest",
         "notes": [
           "Packaged in the ANTI-ARTEX solution. PT-BR: Incluído na solução ANTI-ARTEX."
@@ -225,7 +225,7 @@
       "location": "[resourceGroup().location]",
       "tags": {
         "hidden-SentinelTemplateName": "ARTEX-Teams-Digest",
-        "hidden-SentinelTemplateVersion": "3.5.2"
+        "hidden-SentinelTemplateVersion": "3.5.3"
       },
       "identity": {
         "type": "SystemAssigned"

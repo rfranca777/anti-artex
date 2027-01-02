@@ -2,7 +2,7 @@
 
 [Página inicial](LEIA-ME.md) | [English](MANUAL.md) | [Catálogo](CATALOGO.md) | [Guia](GUIA.md)
 
-Versão 3.5.2. Projeto da comunidade, não é produto Microsoft e não tem suporte oficial.
+Versão 3.5.3. Projeto da comunidade, não é produto Microsoft e não tem suporte oficial.
 
 ## 1. Antes de começar
 
